@@ -152,3 +152,13 @@
  .catalog .meets-catalog-image-grid.catalog-card-grid{grid-template-columns:minmax(0,1fr);gap:8px}
  .catalog .catalog-long-running .catalog-card-grid{padding:0 8px 8px}
 }
+
+/* ---------- Analytics consent on phones: at most about 120px tall ---------- */
+@media(max-width:760px){
+ .meets-consent{flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:6px;padding:8px 12px}
+ .meets-consent>div:first-child{flex:none}
+ .meets-consent h2{font-size:14px;margin:0 0 1px;line-height:1.2}
+ .meets-consent p{font-size:13px;line-height:1.3}
+ .meets-consent-actions{flex:none;flex-wrap:nowrap}
+ .meets-consent-actions .button{min-height:44px;padding-top:0;padding-bottom:0}
+}

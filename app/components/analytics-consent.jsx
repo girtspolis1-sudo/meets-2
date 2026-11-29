@@ -64,7 +64,9 @@ export default function AnalyticsConsent(){
   {allowed&&open&&<section className="meets-consent" role="dialog" aria-modal="false" aria-labelledby="meets-consent-title">
    <div>
     <h2 id="meets-consent-title">Vai drīkstam skaitīt apmeklējumus?</h2>
-    <p>Ar Google Analytics uzzinām, kuras lapas un pasākumi noder. Analītikas sīkdatnes izmantojam tikai tad, ja piekrīti; reklāmām tās netiek lietotas. <Link href="/privatums#p3">Privātuma politika</Link></p>
+    <p className="desktop-only">Ar Google Analytics uzzinām, kuras lapas un pasākumi noder. Analītikas sīkdatnes izmantojam tikai tad, ja piekrīti; reklāmām tās netiek lietotas. <Link href="/privatums#p3">Privātuma politika</Link></p>
+    {/* Phones: the same in two short lines, so the card does not cover the page's first choices. */}
+    <p className="phone-only">Google Analytics sīkdatnes tikai ar tavu piekrišanu, ne reklāmām. <Link href="/privatums#p3">Privātuma politika</Link></p>
    </div>
    <div className="meets-consent-actions">
     <button type="button" className="button" onClick={decline}>Noraidīt</button>
