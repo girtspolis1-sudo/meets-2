@@ -34,7 +34,7 @@ import {QUICK_PLACES} from '../../lib/event-calendar.js';
 import MunicipalityHeatmap,{MunicipalityCard} from './municipality-heatmap.jsx';
 import DayHistogram from './day-histogram.jsx';
 import {dailyCounts} from '../../lib/day-histogram.js';
-import {municipalityCounts,parseMunicipalityParam,municipalityParam,municipalityByName,regionTitle,areaOf,areaGroups} from '../../lib/lv-municipalities.js';
+import {MUNICIPALITIES,municipalityCounts,parseMunicipalityParam,municipalityParam,municipalityByName,regionTitle,areaOf,areaGroups} from '../../lib/lv-municipalities.js';
 
 const MAP_STYLES={
  positron:{label:'Positron',url:'https://tiles.openfreemap.org/styles/positron'},
@@ -970,6 +970,9 @@ export default function OsmEventMap(){
  // The heat map counts events under the current "Ko" filters, whatever place is chosen.
  const placeScopeEvents=useMemo(()=>panel==='where'?events.filter(e=>matchesWith(e,{radius:0,anyPlace:true})):[],[panel,events,matchesWith]);
  const heatCounts=useMemo(()=>municipalityCounts(placeScopeEvents),[placeScopeEvents]);
+ // "Visa Latvija ▾" in the Kur panel: places with events, most events first.
+ const placeAreas=useMemo(()=>MUNICIPALITIES.map(m=>({name:m.name,label:m.short,count:heatCounts.get(m.name)||0})).filter(a=>a.count>0)
+  .sort((a,b)=>b.count-a.count||a.label.localeCompare(b.label,'lv')),[heatCounts]);
  // The day chart counts the same events on any day, so it shows when there is most to choose from.
  const dayBars=useMemo(()=>panel==='where'?dailyCounts(events.filter(e=>matchesWith(e,{radius:0,anyPlace:true,from:'',to:''})),rigaTodayIso(clockNow),30,publicTo):[],[panel,events,matchesWith,clockNow,publicTo]);
  function chooseDays(start,end){setPeriodMode('manual');setFrom(start);setTo(end);}
@@ -1043,7 +1046,7 @@ export default function OsmEventMap(){
     {panel==='where'&&onTop(<WherePanel portal={isPhone} panelRef={wherePanelRef} onClose={()=>setPanel('')} query={locationQuery} setQuery={v=>{setLocationQuery(v);setLocationResults([]);}}
      onSearch={searchLocation} searching={locationSearching} places={placeSuggestions(locationChoices,locationQuery)} results={locationResults}
      onPick={place=>{selectLocation(place);setPanel('');}} message={locationMessage} onLocate={()=>{useCurrentLocation();setPanel('');}}
-     onWholeCountry={()=>{chooseRiga();setMunicipality('');setPanel('');}} origin={placeList.length?null:origin} radiusKm={radiusKm} setRadius={pickRadius} count={countLabel(activeEvents.length)} quickPlaces={CITIES}
+     onWholeCountry={()=>{chooseRiga();setMunicipality('');setPanel('');}} origin={placeList.length?null:origin} radiusKm={radiusKm} setRadius={pickRadius} count={countLabel(activeEvents.length)} areas={placeAreas} areaTotal={placeScopeEvents.length} chosen={placeList} onArea={openMunicipality}
      wide={!isPhone} histogram={!isPhone?dayChart(true):null}
      card={!isPhone?<MunicipalityCard name={heatFocus} counts={heatCounts} topics={heatTopics} selected={placeList} onOpen={openMunicipality} onToggle={toggleMunicipality}/>:null}>
      {isPhone&&!locationQuery.trim()&&!locationResults.length&&dayChart(false)}
