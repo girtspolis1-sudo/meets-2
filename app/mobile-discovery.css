@@ -1,0 +1,183 @@
+/* Phones: events near the visitor and in their local government
+   (prompt-mobile-uzlabojumi.md). Everything here is for screens up to 760px,
+   the catalogue's phone width; wider screens keep their own layout. */
+
+/* Parts drawn only on phones, and parts that phones leave out. */
+@media(min-width:761px){.phone-only{display:none!important}}
+@media(max-width:760px){.desktop-only{display:none!important}}
+
+/* ---------- The place button ("Ogre · 30 km") ---------- */
+.loc-pill{display:inline-flex;align-items:center;gap:6px;min-height:44px;max-width:100%;padding:0 14px 0 12px;border:1px solid var(--migla);border-radius:999px;
+ background:white;color:var(--tinte);font:inherit;font-size:14px;font-weight:750;cursor:pointer}
+.loc-pill.is-set{background:var(--tinte);border-color:var(--tinte);color:white}
+.loc-pill-text{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.loc-pill svg{flex:none}
+
+/* ---------- Bottom sheet ---------- */
+.msheet-layer{position:fixed;inset:0;z-index:10000;display:flex;align-items:flex-end;justify-content:center}
+.msheet-backdrop{position:absolute;inset:0;border:0;padding:0;margin:0;background:rgba(27,36,48,.45);cursor:default}
+.msheet{position:relative;width:100%;max-width:560px;max-height:88vh;max-height:88dvh;display:flex;flex-direction:column;background:white;color:var(--tinte);
+ border-radius:20px 20px 0 0;box-shadow:0 -12px 40px rgba(27,36,48,.25);padding-bottom:env(safe-area-inset-bottom,0px);
+ animation:msheet-rise .22s ease-out;transition:transform .18s ease-out;outline:none}
+.msheet.is-dragging{transition:none}
+@keyframes msheet-rise{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){.msheet{animation:none;transition:none}}
+.msheet-grab{flex:none;display:flex;justify-content:center;padding:8px 0 4px;touch-action:none;cursor:grab}
+.msheet-grab span{width:40px;height:4px;border-radius:4px;background:var(--migla)}
+.msheet-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 8px 8px 18px}
+.msheet-head strong{font-size:17px}
+.msheet-close{display:inline-grid;place-items:center;width:44px;height:44px;border:0;border-radius:50%;background:transparent;color:var(--tinte);cursor:pointer}
+.msheet-options{display:flex;flex-direction:column;padding:0 12px 14px;overflow:auto}
+.msheet-options button{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 12px;border:0;border-radius:12px;background:transparent;color:var(--tinte);
+ font:inherit;font-size:15px;font-weight:650;text-align:left;cursor:pointer}
+.msheet-options button span{flex:1}
+.msheet-options button small{color:var(--teksts-2);font-weight:600}
+.msheet-options button.on{background:var(--karmins-soft);color:var(--karmins-dark)}
+.msheet-options button svg{flex:none}
+
+/* The "Kur meklēt" panel inside the sheet. */
+.msheet-where .mloc-panel{position:static;flex:1;min-height:0;margin:0;max-width:none;max-height:none;border:0;border-radius:0;box-shadow:none}
+.msheet-where .msearch-panel-head{padding:0 8px 6px 18px;border-bottom:1px solid var(--migla)}
+.msheet-where .msearch-panel-body{flex:1;min-height:0;overflow:auto;padding:12px 16px 16px}
+.msheet-where .msearch-panel-foot{padding:10px 16px}
+.msheet-where .msearch-show{flex:1}
+.mloc-radius{margin-top:4px}
+.mloc-group{margin-top:16px}
+.mloc-group h3,.mloc-radius h3{margin:0 0 6px;font-size:12px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--teksts-2)}
+.mloc-list{list-style:none;margin:0;padding:0}
+.mloc-list li+li{border-top:1px solid var(--migla)}
+.mloc-list button{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:46px;padding:0 4px;border:0;background:transparent;color:var(--tinte);
+ font:inherit;font-size:15px;font-weight:600;text-align:left;cursor:pointer}
+.mloc-list button small{color:var(--teksts-2);font-weight:600;font-variant-numeric:tabular-nums}
+.mloc-list button.on{color:var(--karmins);font-weight:800}
+
+/* ---------- Compact event row (phone lists) ---------- */
+.cev-list{display:flex;flex-direction:column;gap:8px;margin:0;padding:0}
+.cev-row{position:relative;display:grid;grid-template-columns:46px minmax(0,1fr) auto;align-items:center;gap:10px;min-height:72px;padding:8px 6px 8px 8px;
+ background:white;border:1px solid var(--migla);border-radius:14px;color:var(--tinte)}
+.cev-row:focus-within{border-color:var(--tinte)}
+.cev-icon{display:grid;place-items:center;width:46px;height:46px;border-radius:11px;color:white}
+.cev-main{min-width:0;display:flex;flex-direction:column;gap:1px}
+.cev-when{display:flex;align-items:center;gap:6px;margin:0;line-height:1.2;font-size:12px}
+.cev-when .when-chip{padding:0;border:0;background:none;font-size:12px;font-weight:800;min-height:0}
+.cev-free{font-size:12px;font-weight:700;color:var(--priede)}
+.cev-title{margin:0;font-family:var(--font-body);font-size:14.5px;font-weight:750;line-height:1.25;letter-spacing:0;
+ display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+/* The whole row opens the event; the heart sits above that link. */
+.cev-link{color:inherit;text-decoration:none}
+.cev-link::after{content:"";position:absolute;inset:0;border-radius:14px}
+.cev-link:focus-visible{outline:none}
+.cev-link:focus-visible::after{outline:2px solid var(--karmins);outline-offset:2px}
+.cev-place{margin:0;font-size:12.5px;line-height:1.3;color:var(--teksts-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cev-place b{color:var(--tinte);font-weight:800}
+.cev-row .meets-card-favorite{position:relative;z-index:1}
+.cev-row .meets-card-favorite-button{width:44px;height:44px;border:0;background:transparent;color:var(--teksts-2)}
+.cev-row .meets-card-favorite-button.is-saved{color:var(--karmins)}
+.cev-row .meets-card-favorite-button.is-saved svg{fill:var(--karmins-soft)}
+.cev-row .meets-card-favorite-status{position:absolute;right:0;top:100%;z-index:2;white-space:nowrap;font-size:12px}
+
+/* ---------- Home page on phones ---------- */
+.meets-home-desktop{display:contents}
+.phone-collapse-toggle{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:48px;padding:0 14px;border:1px solid var(--migla);
+ border-radius:14px;background:white;color:var(--tinte);font:inherit;font-size:15px;font-weight:750;cursor:pointer}
+.phone-collapse.is-open .phone-collapse-toggle svg{transform:rotate(180deg)}
+@media(max-width:760px){
+ .phone-collapse:not(.is-open) .phone-collapse-body{display:none}
+ .phone-collapse-body{display:grid;gap:12px;padding-top:12px}
+ .meets-home-browse>h2{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+ /* The hero: one line and a sub-line; the map and list buttons are in the bottom bar. */
+ .meets-discovery-hero{min-height:0;padding:14px 16px 13px;border-radius:18px;grid-template-columns:minmax(0,1fr)}
+ .meets-discovery-hero .meets-hero-message h1{font-size:22px;line-height:1.15;letter-spacing:-.6px;margin:0 0 3px}
+ .meets-discovery-hero .meets-hero-message h1 br,.meets-discovery-hero .meets-hero-message h1 em{display:none}
+ .meets-discovery-hero .meets-hero-message>p{margin:0;font-size:13px}
+ .meets-discovery-hero .meets-hero-ctas,.meets-discovery-hero .meets-hero-chips{display:none}
+}
+.mhome{display:flex;flex-direction:column;gap:12px;margin:12px 0 8px}
+.mhome-ask{display:flex;flex-direction:column;gap:8px;padding:14px;border:1.5px solid var(--karmins);border-radius:16px;background:white}
+.mhome-ask h2{margin:0;font-family:var(--font-body);font-size:17px;font-weight:800;letter-spacing:0}
+.mhome-ask p{margin:0 0 2px;font-size:13.5px;line-height:1.45;color:var(--teksts-2)}
+.mhome-ask-primary,.mhome-ask-secondary{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:46px;border-radius:12px;font:inherit;font-size:14.5px;font-weight:800;cursor:pointer}
+.mhome-ask-primary{border:0;background:var(--karmins);color:white}
+.mhome-ask-primary:disabled{opacity:.75}
+.mhome-ask-secondary{border:1px solid var(--migla);background:white;color:var(--tinte)}
+.mhome-note{font-size:13px;color:var(--teksts-2)}
+.mhome-bar{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+.mhome-days{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;width:100%;padding:3px;border:1px solid var(--migla);border-radius:13px;background:white}
+.mhome-days button{min-height:40px;border:0;border-radius:10px;background:transparent;color:var(--teksts-2);font:inherit;font-size:13.5px;font-weight:750;cursor:pointer}
+.mhome-days button.on{background:var(--tinte);color:white}
+.mhome-head{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin-top:4px}
+.mhome-head h2{margin:0;font-size:19px;line-height:1.2;letter-spacing:-.02em}
+.mhome-head p{margin:2px 0 0;font-size:12.5px;color:var(--teksts-2);line-height:1.3}
+.mhome-count{color:var(--teksts-2);font-weight:600}
+.mhome-all{display:inline-flex;align-items:center;min-height:44px;flex:none;color:var(--karmins);font-size:13.5px;font-weight:800;text-decoration:none}
+.mhome-section{display:flex;flex-direction:column;gap:10px;margin-top:8px}
+.mhome-empty{display:flex;flex-direction:column;gap:6px;padding:16px;border:1px dashed var(--migla);border-radius:14px;background:white}
+.mhome-empty p{margin:0;font-size:13.5px;color:var(--teksts-2)}
+.mhome-loading{padding:16px;color:var(--teksts-2);font-size:14px}
+.mhome-towns{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mhome-towns a{display:flex;flex-direction:column;justify-content:center;min-height:56px;padding:8px 12px;border:1px solid var(--migla);border-radius:12px;background:white;color:var(--tinte);text-decoration:none}
+.mhome-towns strong{font-size:13.5px;line-height:1.25}
+.mhome-towns small{font-size:12px;color:var(--teksts-2)}
+/* Section links on the wider home page: at least 44px tall to tap (WCAG 2.5.8). */
+@media(max-width:760px){.meets-home-section-header a,.meets-home-games-links a{display:inline-flex;align-items:center;min-height:44px}}
+
+/* ---------- Catalogue on phones ---------- */
+.msheet-options a{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 12px;border-radius:12px;color:var(--tinte);font-size:15px;font-weight:650;text-decoration:none}
+.msearch-where-first .loc-pill{width:100%;justify-content:flex-start}
+.msearch-where-first .loc-pill .loc-pill-text{flex:1;text-align:left}
+@media(max-width:760px){
+ .catalog>.eyebrow,.catalog>.lead{display:none}
+ .catalog.section{padding-top:4px}
+ /* The bar names what the list shows; the page title stays for screen readers. */
+ .catalog>h1{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+ .catalog .catalog-long-running.is-closed{display:none}
+ .catalog>.catalog-card-grid{margin-top:4px}
+ /* 44px to tap; the pill inside is smaller. */
+ .mcat-long{display:inline-flex;align-items:center;min-height:44px;margin-left:4px;padding:0 2px;border:0;background:transparent;color:var(--karmins-dark);
+  font:inherit;font-size:12.5px;font-weight:800;vertical-align:middle;cursor:pointer}
+ .mcat-long span{display:inline-flex;align-items:center;min-height:30px;padding:0 10px;border:1px solid var(--migla);border-radius:999px;background:white}
+ /* So that the first events show on the first screen: one-line long-running bar, smaller day headings. */
+ .catalog .catalog-long-running-toggle{min-height:48px;padding:6px 12px}
+ .catalog .catalog-long-running-toggle small{display:none}
+ .catalog .catalog-long-running{margin:2px 0}
+ .catalog .catalog-day-heading{gap:10px;margin-top:6px;padding:8px 0 6px}
+ .catalog .catalog-day-heading .day-number{font-size:30px}
+ .catalog .catalog-day-heading .day-label{font-size:15px}
+ .catalog .catalog-day-heading .day-count{font-size:12px}
+ .mcat-bar{position:sticky;top:0;z-index:6;display:grid;grid-template-columns:minmax(0,1fr) auto auto 44px;gap:5px;align-items:center;
+  margin:0 -16px;padding:8px 16px;background:var(--sniegs);border-bottom:1px solid transparent}
+ .mcat-bar .loc-pill{width:100%;gap:5px;padding:0 10px 0 9px;font-size:13.5px}
+ .mcat-bar .loc-pill>svg:last-child{display:none}
+ .mcat-chip{display:inline-flex;align-items:center;justify-content:center;gap:2px;min-height:44px;max-width:26vw;padding:0 8px 0 10px;border:1px solid var(--migla);border-radius:999px;
+  background:white;color:var(--tinte);font:inherit;font-size:13.5px;font-weight:750;cursor:pointer;position:relative}
+ .mcat-chip span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .mcat-chip svg{flex:none}
+ /* Room for the place: the period and theme buttons go without their arrows. */
+ .mcat-chip:not(.mcat-filters) svg{display:none}
+ .mcat-chip:not(.mcat-filters){padding:0 12px}
+ .mcat-chip.on{border-color:var(--tinte);background:var(--tinte);color:white}
+ .mcat-filters{width:44px;padding:0}
+ .mcat-count{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:var(--karmins);color:white;font-size:12px;font-weight:800;line-height:20px}
+ .catalog .catalog-search{margin:2px 0 4px}
+ .catalog .catalog-search-field{flex:1}
+ .mcat-result{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 0 4px}
+ .mcat-result p{margin:0;font-size:14px;line-height:1.35}
+ .mcat-more{flex:none;display:grid;place-items:center;width:44px;height:44px;border:1px solid var(--migla);border-radius:50%;background:white;color:var(--tinte);cursor:pointer}
+ .catalog .sync-text{min-height:0;margin:0}
+ .catalog .sync-text:empty{display:none}
+ /* Day headings stay under the bar, not behind it. */
+ .catalog .catalog-day-heading{top:60px;z-index:5}
+ .catalog .meets-catalog-image-grid.catalog-card-grid{grid-template-columns:minmax(0,1fr);gap:8px}
+ .catalog .catalog-long-running .catalog-card-grid{padding:0 8px 8px}
+}
+
+/* ---------- Analytics consent on phones: at most about 120px tall ---------- */
+@media(max-width:760px){
+ .meets-consent{flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:6px;padding:8px 12px}
+ .meets-consent>div:first-child{flex:none}
+ .meets-consent h2{font-size:14px;margin:0 0 1px;line-height:1.2}
+ .meets-consent p{font-size:13px;line-height:1.3}
+ .meets-consent-actions{flex:none;flex-wrap:nowrap}
+ .meets-consent-actions .button{min-height:44px;padding-top:0;padding-bottom:0}
+}

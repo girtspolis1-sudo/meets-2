@@ -1,4 +1,5 @@
 'use client';
+import Icon from './line-icon.jsx';
 import {useEffect,useState} from 'react';
 import {placeFromEvent} from '../../lib/location-follow.js';
 
@@ -24,7 +25,8 @@ async function account(action,token,fields={}){
  if(!r.ok)throw Error(b.error||'Neizdevās saglabāt norises vietu.');
  return b;
 }
-export default function EventVenueFavorite({event,compact=false,fullLabel=false,asAction=false}){
+// pin: the event page shows a pin, since a bell reads as a reminder about this event.
+export default function EventVenueFavorite({event,compact=false,fullLabel=false,asAction=false,pin=false}){
  const place=placeFromEvent(event);
  const [following,setFollowing]=useState(false),[busy,setBusy]=useState(false),[ready,setReady]=useState(false),[status,setStatus]=useState('');
  useEffect(()=>{let live=true;
@@ -54,7 +56,7 @@ export default function EventVenueFavorite({event,compact=false,fullLabel=false,
  }
  // A bell, as for following on the home page: outlined to follow, filled while
  // following. The route button beside it keeps the pin.
- const icon=<svg viewBox="0 0 24 24" width="18" height="18" fill={following?'currentColor':'none'}
+ const icon=pin?<Icon name={following?'check':'pin'} size={18}/>:<svg viewBox="0 0 24 24" width="18" height="18" fill={following?'currentColor':'none'}
   stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
   <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>
  </svg>;

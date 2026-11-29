@@ -1,7 +1,7 @@
 'use client';
 import Icon from '../components/line-icon.jsx';
 import {track} from '../../lib/analytics.js';
-import {useEffect,useMemo,useRef,useState} from 'react';
+import {useEffect,useMemo,useRef,useState,useSyncExternalStore} from 'react';
 import {createPortal} from 'react-dom';
 import Link from 'next/link';
 import {columns,display,filterEventsByColumns,prices} from '../../lib/catalog.js';
@@ -20,6 +20,11 @@ import {whatFilterCount} from '../../lib/map-search.js';
 import {isOver,listDay,splitForList} from '../../lib/catalog-list.js';
 import {NEAR_PLACES,distanceKm,nearPlace,withinRadius} from '../../lib/event-calendar.js';
 import {eventPath} from '../../lib/seo.js';
+import {WHOLE_COUNTRY,choiceForMunicipality,eventDistanceKm,isNovadsChoice,isPointChoice,matchesChoice,resultPhrase} from '../../lib/location-choice.js';
+import LocationPicker from '../components/location-picker.jsx';
+import BottomSheet,{ChoiceSheet} from '../components/bottom-sheet.jsx';
+import CompactEventRow from '../components/compact-event-row.jsx';
+import {readLocationChoice,saveLocationChoice} from '../../lib/location-store.js';
 import EventCalendar from './event-calendar.jsx';
 
 // The same time windows as the map.
@@ -34,7 +39,6 @@ const VIEWS=[['cards','Saraksts'],['calendar','Kalendārs']];
 // The public table: no review status, no map point column.
 const TABLE_COLUMNS=columns.filter(([key])=>!['status','map_status'].includes(key));
 const GROUPS=HOME_GROUP_KEYS.map(key=>({key,...HOME_CATEGORY_FILTERS[key]}));
-const LOCATION_CHOICE_KEY='meets_location_choice_v1';
 
 const pageSize=50;
 const mobileFilterKeys=new Set(['date_from','title','municipality','primary_category','price_status']);
@@ -51,6 +55,14 @@ function dayParts(day,today){
  const prefix=day===today?'Šodien, ':day===tomorrow?'Rīt, ':'';
  return {number:date.getUTCDate(),label:prefix+(prefix?weekday:weekday.charAt(0).toUpperCase()+weekday.slice(1)),month:dayFormat({month:'long'}).format(date)};
 }
+
+const PHONE_QUERY='(max-width:760px)';
+function subscribePhone(callback){
+ const query=window.matchMedia(PHONE_QUERY);
+ query.addEventListener?.('change',callback);
+ return()=>query.removeEventListener?.('change',callback);
+}
+const phoneNow=()=>window.matchMedia(PHONE_QUERY).matches;
 
 function eventCountLabel(n){
  const count=Number(n)||0;
@@ -76,13 +88,10 @@ export default function EventCatalog({fallback=null}){
  const [filtersOpen,setFiltersOpen]=useState(false);
  const [showLong,setShowLong]=useState(false);
  const [onlineOnly,setOnlineOnly]=useState(false);
- const [isPhone,setIsPhone]=useState(false);
+ const isPhone=useSyncExternalStore(subscribePhone,phoneNow,()=>false);
+ // Phones: the period, theme and view sheets of the bar above the list.
+ const [sheet,setSheet]=useState('');
  const filtersRef=useRef(null),filtersButtonRef=useRef(null);
- useEffect(()=>{
-  const query=window.matchMedia('(max-width:760px)');
-  const update=()=>setIsPhone(query.matches);update();
-  query.addEventListener?.('change',update);return()=>query.removeEventListener?.('change',update);
- },[]);
  usePanelDismiss(filtersOpen,()=>setFiltersOpen(false),filtersRef,filtersButtonRef);
  // Sports competition level (?level=all|youth); adults by default, as on the map.
  const [level,setLevel]=useState(DEFAULT_LEVEL);
@@ -97,13 +106,18 @@ export default function EventCatalog({fallback=null}){
   setOnlineOnly(p.get('online')==='1');
   if(['calendar','table'].includes(p.get('view')))setViewMode(p.get('view'));
   const filters={};
+  // The address names the place when it was shared; otherwise the place chosen
+  // on any page of the site (home, map, here) is the place here too.
+  const urlPlace=p.has('radius')||p.has('municipality')||p.has('lat');
+  const stored=urlPlace?null:readLocationChoice();
+  if(isNovadsChoice(stored))filters.municipality=stored.municipality;
   for(const [from,to] of [['q','title'],['price','price_status'],['municipality','municipality'],['country','country_code'],['subcategory','primary_category'],['type','event_type']]){
    if(p.get(from))filters[to]=p.get(from);
   }
   setColumnFilters(filters);
   const chosen=LEGACY_PERIODS[p.get('period')]||p.get('period');
   setPeriod(PERIODS.has(chosen)?chosen:'all');
-  const radius=Number(p.get('radius')||0);
+  const radius=p.has('radius')?Number(p.get('radius')||0):isPointChoice(stored)?stored.radiusKm:0;
   setShared({
    group:p.get('category')||'',
    audience:p.get('audience')||'',
@@ -118,10 +132,8 @@ export default function EventCatalog({fallback=null}){
     setSharedOrigin({lat,lon});return;
    }
   }
-  try{
-   const raw=JSON.parse(localStorage.getItem('meets_location_choice_v1')||'null');
-   if(Number.isFinite(raw?.lat)&&Number.isFinite(raw?.lon))setSharedOrigin(raw);
-  }catch{}
+  const remembered=stored||readLocationChoice();
+  if(isPointChoice(remembered))setSharedOrigin(remembered);
  },[]);
 
  // Filters are kept in the address, so a search can be shared and survives going back.
@@ -156,11 +168,11 @@ export default function EventCatalog({fallback=null}){
   eventTypes:[...new Set(rows.map(event=>event.event_type).filter(Boolean))].sort((a,b)=>String(a).localeCompare(String(b),'lv'))
  }),[rows]);
 
- // Every filter except the time window: the calendar picks its own days.
- const matching=useMemo(()=>{
+ // Every filter except the place and the time window: the calendar picks its own days.
+ const baseMatching=useMemo(()=>{
  const query=String(columnFilters.title||'').trim().toLocaleLowerCase('lv');
  const otherFilters={...columnFilters};
- delete otherFilters.title;
+ delete otherFilters.title;delete otherFilters.municipality;
  return filterEventsByColumns(rows,otherFilters).filter(event=>{
   if(query&&![event.title,event.venue_name,event.address_raw,event.settlement,event.municipality]
    .some(value=>String(value||'').toLocaleLowerCase('lv').includes(query)))return false;
@@ -174,10 +186,16 @@ export default function EventCatalog({fallback=null}){
   if(onlineOnly&&!['online','hybrid'].includes(event.attendance_mode))return false;
   if(shared.from&&String(event.date_to||event.date_from||'')<shared.from)return false;
   if(shared.to&&String(event.date_from||'')>shared.to)return false;
-  if(shared.radius>0&&!withinRadius(event,sharedOrigin||nearPlace('riga'),shared.radius))return false;
   return true;
  });
- },[rows,columnFilters,shared,sharedOrigin,placeFilter,onlineOnly]);
+ },[rows,columnFilters,shared.group,shared.audience,shared.types,shared.competition,shared.from,shared.to,placeFilter,onlineOnly]);
+ // The place: a local government, or a radius around a point.
+ const inPlace=useMemo(()=>event=>{
+  if(columnFilters.municipality&&String(event.municipality||'')!==String(columnFilters.municipality).trim())return false;
+  if(shared.radius>0&&!withinRadius(event,sharedOrigin||nearPlace('riga'),shared.radius))return false;
+  return true;
+ },[columnFilters.municipality,shared.radius,sharedOrigin]);
+ const matching=useMemo(()=>baseMatching.filter(inPlace),[baseMatching,inPlace]);
  const filtered=useMemo(()=>{
  return matching.filter(event=>{
   if(period==='all')return true;
@@ -306,16 +324,24 @@ export default function EventCatalog({fallback=null}){
   :!(shared.radius>0)||!sharedOrigin?'':sharedOrigin.source==='browser'?'me'
   :NEAR_PLACES.find(place=>distanceKm(place,sharedOrigin)<1)?.key||'custom';
  const nearLabel=nearKey&&nearKey!=='custom'&&nearKey!=='me'&&!nearKey.startsWith('novads:')?nearPlace(nearKey).label:sharedOrigin?.label||'Izvēlētā vieta';
- function chooseNear(origin,radius){
+ function chooseNear(origin,radius,save=true){
+  const km=origin?(radius||shared.radius||DEFAULT_RADIUS):0;
   setSharedOrigin(origin);
-  setShared(current=>({...current,radius:origin?(radius||current.radius||DEFAULT_RADIUS):0}));
+  setShared(current=>({...current,radius:km}));
   if(origin)setColumnFilters(filters=>({...filters,municipality:''}));
   setShown(CARD_PAGE);setPage(0);setNearMessage('');
-  if(origin)try{localStorage.setItem(LOCATION_CHOICE_KEY,JSON.stringify(origin));}catch{}
+  if(save)saveLocationChoice(origin?{...origin,radiusKm:km}:WHOLE_COUNTRY);
+ }
+ // A choice from the place sheet (phones) or the "Kur" select: shown here and kept for the other pages.
+ function applyChoice(next){
+  if(isNovadsChoice(next)){chooseNear(null,0,false);changeColumn('municipality',next.municipality);}
+  else if(isPointChoice(next)&&next.radiusKm>0)chooseNear(next,next.radiusKm,false);
+  else{chooseNear(null,0,false);changeColumn('municipality','');}
+  saveLocationChoice(next||WHOLE_COUNTRY);
  }
  function changeNear(value){
-  if(!value){chooseNear(null);changeColumn('municipality','');return;}
-  if(value.startsWith('novads:')){chooseNear(null);changeColumn('municipality',value.slice(7));return;}
+  if(!value){applyChoice(WHOLE_COUNTRY);return;}
+  if(value.startsWith('novads:')){applyChoice(choiceForMunicipality(value.slice(7)));return;}
   if(value==='me'){
    if(!navigator.geolocation){setNearMessage('Pārlūks nevar noteikt atrašanās vietu. Izvēlies pilsētu.');return;}
    setNearMessage('Nosaka atrašanās vietu…');
@@ -328,6 +354,20 @@ export default function EventCatalog({fallback=null}){
   const place=nearPlace(value);
   if(place)chooseNear({lat:place.lat,lon:place.lon,label:place.label,source:'place'});
  }
+ const currentChoice=useMemo(()=>{
+  if(columnFilters.municipality)return choiceForMunicipality(columnFilters.municipality);
+  if(shared.radius>0&&sharedOrigin){
+   const town=sharedOrigin.label?null:NEAR_PLACES.find(place=>distanceKm(place,sharedOrigin)<1);
+   return {...sharedOrigin,label:sharedOrigin.label||town?.label||'Izvēlētā vieta',source:sharedOrigin.source||'place',radiusKm:shared.radius};
+  }
+  return WHOLE_COUNTRY;
+ },[columnFilters.municipality,shared.radius,sharedOrigin]);
+ // How many events a place would show with the other filters as they are.
+ const countForChoice=choice=>{
+  const inPeriod=period==='all'?null:periodRange(period,today);
+  const list=baseMatching.filter(event=>matchesChoice(event,choice)&&(!inPeriod||(String(event.date_from||'')<=inPeriod.to&&String(event.date_to||event.date_from||'')>=inPeriod.from)));
+  return splitForList(list,today,clock).current.length;
+ };
  const resetPage=()=>{setPage(0);setShown(CARD_PAGE);};
  const changeLevel=key=>{setLevel(key);resetPage();};
  const changeShared=patch=>{setShared(current=>({...current,...patch}));resetPage();};
@@ -351,10 +391,10 @@ export default function EventCatalog({fallback=null}){
  const panelValues={category:shared.group||'',audience:shared.audience||'',level,price:columnFilters.price_status||'',onlineOnly,showLong,
   eventTypes:shared.types||[],competition:shared.competition||'',subcategory:columnFilters.primary_category||'',country:columnFilters.country_code||''};
  const filterCount=whatFilterCount({...panelValues,showLong:true})+(placeFilter?1:0)+(sort!=='date_from'?1:0);
- const resetAll=()=>{setColumnFilters({});setPeriod('all');setPlaceFilter('');setShared({});setSharedOrigin(null);setLevel(DEFAULT_LEVEL);setOnlineOnly(false);setSort('date_from');setDirection(1);resetPage();};
+ const resetAll=()=>{setColumnFilters({});setPeriod('all');setPlaceFilter('');setShared({});setSharedOrigin(null);setLevel(DEFAULT_LEVEL);setOnlineOnly(false);setSort('date_from');setDirection(1);resetPage();saveLocationChoice(WHOLE_COUNTRY);};
  // Chips for each active choice, so one can be removed without opening the filters.
  const activeChips=[
-  columnFilters.municipality&&{label:columnFilters.municipality,clear:()=>changeColumn('municipality','')},
+  columnFilters.municipality&&{label:columnFilters.municipality,clear:()=>applyChoice(WHOLE_COUNTRY),place:true},
   columnFilters.event_type&&{label:display({event_type:columnFilters.event_type},'event_type'),clear:()=>changeColumn('event_type','')},
   columnFilters.price_status&&{label:prices[columnFilters.price_status]||columnFilters.price_status,clear:()=>changeColumn('price_status','')},
   columnFilters.primary_category&&{label:columnFilters.primary_category,clear:()=>changeColumn('primary_category','')},
@@ -364,7 +404,7 @@ export default function EventCatalog({fallback=null}){
   onlineOnly&&{label:'Tiešsaistē',clear:()=>{setOnlineOnly(false);resetPage();}},
   level!==DEFAULT_LEVEL&&{label:LEVEL_CHIPS[level],clear:()=>changeLevel(DEFAULT_LEVEL)},
   placeFilter&&{label:availablePlaces.find(place=>place.key===placeFilter)?.name||'Norises vieta',clear:()=>{setPlaceFilter('');setShown(CARD_PAGE);}},
-  shared.radius>0&&{label:(nearKey==='me'?'Mana vieta':nearLabel)+' · līdz '+shared.radius+' km',clear:()=>chooseNear(null)},
+  shared.radius>0&&{label:(nearKey==='me'?'Mana vieta':nearLabel)+' · līdz '+shared.radius+' km',clear:()=>chooseNear(null),place:true},
   (shared.from||shared.to)&&{label:'Datumi no kartes',clear:()=>changeShared({from:'',to:''})}
  ].filter(Boolean);
  const resultCount=viewMode==='calendar'?calendarSplit.current.length:viewMode==='table'?tableRows.length:listed.current.length;
@@ -378,6 +418,7 @@ export default function EventCatalog({fallback=null}){
   periods={PERIOD_CHIPS.map(([key,label])=>({key,label}))} periodMode={period} changePeriod={v=>{setPeriod(v);resetPage();}}
   audienceOptions={audienceOptions} sportTypes={SPORT_TYPES} sourceCounts={sourceCounts} singleEventType={singleType} competitionOptions={competitionOptions}
   categories={subcategories} countries={options.countries} countryLabel={code=>display({country_code:code},'country_code')} onReset={resetAll} onlineCount={onlineCount}
+  where={isPhone?<LocationPicker choice={currentChoice} onChange={applyChoice} events={rows} countFor={countForChoice}/>:null}
   more={<>
    <label><span>Pašvaldība</span>{filterControl('municipality','Pašvaldība')}</label>
    <label><span>Norises vieta</span><select value={placeFilter} onChange={e=>{setPlaceFilter(e.target.value);resetPage();}}><option value="">Visas vietas</option>
@@ -388,6 +429,33 @@ export default function EventCatalog({fallback=null}){
  return <>
   {error&&<div className="error-message" role="alert">{error} {data&&'Zemāk saglabāti pēdējie veiksmīgi ielādētie dati.'}</div>}
 
+
+  {/* Phones: one bar that stays at the top — the place, when, the theme and the filters. */}
+  <div className="mcat-bar phone-only" role="group" aria-label="Kur, kad un kas">
+   <LocationPicker choice={currentChoice} onChange={applyChoice} events={rows} countFor={countForChoice} className="mcat-place" short/>
+   {viewMode!=='calendar'&&<button type="button" className={'mcat-chip'+(period!=='all'?' on':'')} aria-haspopup="dialog" onClick={()=>setSheet('period')}
+    aria-label={'Kad: '+(period==='all'?'visi datumi':PERIOD_CHIPS.find(([key])=>key===period)?.[1])}>
+    <span>{period==='all'?'Kad':PERIOD_CHIPS.find(([key])=>key===period)?.[1]}</span><Icon name="chevron-down" size={15}/></button>}
+   <button type="button" className={'mcat-chip'+(shared.group?' on':'')} aria-haspopup="dialog" onClick={()=>setSheet('theme')}
+    aria-label={'Tēma: '+(shared.group?HOME_CATEGORY_FILTERS[shared.group]?.title:'visas tēmas')}>
+    <span>{shared.group?HOME_CATEGORY_FILTERS[shared.group]?.title:'Tēma'}</span><Icon name="chevron-down" size={15}/></button>
+   <button type="button" className={'mcat-chip mcat-filters'+(filterCount?' on':'')} aria-expanded={filtersOpen} aria-controls="msearch-what-panel"
+    aria-label={'Filtri'+(filterCount?', ieslēgti '+filterCount:'')} onClick={()=>setFiltersOpen(open=>!open)}>
+    <Icon name="sliders" size={18}/>{filterCount>0&&<span className="mcat-count">{filterCount}</span>}</button>
+  </div>
+  <ChoiceSheet open={sheet==='period'} onClose={()=>setSheet('')} title="Kad" value={period}
+   options={PERIOD_CHIPS.map(([key,label])=>({key,label:key==='all'?'Visi datumi':label}))} onChoose={value=>{setPeriod(value);resetPage();}}/>
+  <ChoiceSheet open={sheet==='theme'} onClose={()=>setSheet('')} title="Tēma" value={shared.group||''}
+   options={[{key:'',label:'Visas tēmas'},...GROUPS.map(group=>({key:group.key,label:group.title,icon:<CategoryIcon name={group.key}/>}))]} onChoose={value=>changeShared({group:value})}/>
+  <BottomSheet open={sheet==='view'} onClose={()=>setSheet('')} label="Skats" className="msheet-choice">
+   <div className="msheet-head"><strong>Skats</strong><button type="button" className="msheet-close" onClick={()=>setSheet('')} aria-label="Aizvērt: Skats"><Icon name="close" size={22}/></button></div>
+   <div className="msheet-options">
+    {VIEWS.map(([value,label])=><button key={value} type="button" aria-pressed={viewMode===value} className={viewMode===value?'on':''}
+     onClick={()=>{setViewMode(value);setShown(CARD_PAGE);setSheet('');}}><Icon name={value==='calendar'?'calendar':'list'} size={20}/><span>{label}</span></button>)}
+    <a href={mapHref}><Icon name="map" size={20}/><span>Skatīt kartē</span></a>
+   </div>
+  </BottomSheet>
+
   <div className="catalog-search" role="search">
    <label className="catalog-search-field">
     <span className="sr-only">Meklēt pasākumu</span>
@@ -395,24 +463,24 @@ export default function EventCatalog({fallback=null}){
     <input type="search" value={columnFilters.title||''} onChange={e=>changeColumn('title',e.target.value)}
      placeholder="Ko meklē?" enterKeyHint="search" aria-label="Meklēt pasākumu, vietu vai pilsētu"/>
    </label>
-   <button type="button" ref={filtersButtonRef} className={'catalog-filter-toggle'+(filterCount?' has-filters':'')} aria-expanded={filtersOpen}
+   <button type="button" ref={filtersButtonRef} className={'catalog-filter-toggle desktop-only'+(filterCount?' has-filters':'')} aria-expanded={filtersOpen}
     aria-controls="msearch-what-panel" onClick={()=>setFiltersOpen(open=>!open)}><Icon name="sliders" size={18}/>Filtri{filterCount?<span>{filterCount}</span>:null}</button>
   </div>
   {panel&&(isPhone&&typeof document!=='undefined'?createPortal(panel,document.body):<div className="catalog-filter-panel">{panel}</div>)}
 
   {/* The same eight themes as the map and the home page (?category=). */}
-  <div className="map-chip-row catalog-theme-chips" role="group" aria-label="Tēma">
+  <div className="map-chip-row catalog-theme-chips desktop-only" role="group" aria-label="Tēma">
    <button type="button" aria-pressed={!shared.group} className={!shared.group?'active':''} onClick={()=>changeShared({group:''})}>Visas tēmas</button>
    {GROUPS.map(group=><button key={group.key} type="button" aria-pressed={shared.group===group.key} className={shared.group===group.key?'active':''}
     onClick={()=>changeShared({group:shared.group===group.key?'':group.key})}><CategoryIcon name={group.key}/>{group.title}</button>)}
   </div>
 
-  {viewMode!=='calendar'&&<div className="map-chip-row catalog-period-chips" role="group" aria-label="Kad">
+  {viewMode!=='calendar'&&<div className="map-chip-row catalog-period-chips desktop-only" role="group" aria-label="Kad">
    {PERIOD_CHIPS.map(([value,label])=><button key={value} type="button" aria-pressed={period===value} className={period===value?'active':''}
     onClick={()=>{setPeriod(value);resetPage();}}>{label}</button>)}
   </div>}
 
-  <div className="catalog-near" role="group" aria-label="Kur">
+  <div className="catalog-near desktop-only" role="group" aria-label="Kur">
    <label className="catalog-near-place"><span>Kur</span>
     <select value={nearKey} onChange={e=>changeNear(e.target.value)}>
      <option value="">Visa Latvija</option>
@@ -423,7 +491,7 @@ export default function EventCatalog({fallback=null}){
     </select>
    </label>
    {shared.radius>0&&<label className="catalog-near-radius"><span>Cik tālu</span>
-    <select value={shared.radius} onChange={e=>{const km=Number(e.target.value);if(km)changeShared({radius:km});else chooseNear(null);}}>
+    <select value={shared.radius} onChange={e=>{const km=Number(e.target.value);if(km){changeShared({radius:km});if(sharedOrigin)saveLocationChoice({...sharedOrigin,radiusKm:km});}else chooseNear(null);}}>
      {[...new Set([...RADII.filter(Boolean),shared.radius])].sort((a,b)=>a-b).map(km=><option key={km} value={km}>{km} km</option>)}
      <option value={0}>Visa Latvija</option>
     </select>
@@ -431,15 +499,23 @@ export default function EventCatalog({fallback=null}){
    {nearMessage&&<small role="status">{nearMessage}</small>}
   </div>
 
-  {activeChips.length>0&&<div className="catalog-active-chips" aria-label="Aktīvie filtri">
-   {activeChips.map((chip,i)=><button key={i} type="button" onClick={chip.clear} aria-label={'Noņemt filtru: '+chip.label}>{chip.label} <Icon name="close" size={14}/></button>)}
+  {activeChips.length>0&&<div className={'catalog-active-chips'+(activeChips.every(chip=>chip.place)?' desktop-only':'')} aria-label="Aktīvie filtri">
+   {activeChips.map((chip,i)=><button key={i} type="button" className={chip.place?'desktop-only':undefined} onClick={chip.clear} aria-label={'Noņemt filtru: '+chip.label}>{chip.label} <Icon name="close" size={14}/></button>)}
    <button type="button" className="text-button" onClick={resetAll}>Notīrīt visu</button>
   </div>}
 
   {shared.group==='sport'&&<LevelSwitch level={level} onLevel={changeLevel} className="catalog-level-switch"/>}
 
-  <div className="catalog-result-line">
-   <p aria-live="polite">{data?<><strong>{countLabel(resultCount)}</strong>{period!=='all'&&viewMode!=='calendar'?' '+PERIOD_CHIPS.find(([key])=>key===period)?.[1].toLocaleLowerCase('lv'):''}</>:'Ielādē pasākumus…'}</p>
+  <div className="mcat-result phone-only">
+   <p aria-live={isPhone?'polite':'off'}>{data?<strong>{resultPhrase(resultCount,currentChoice,viewMode==='calendar'?'':period)}</strong>:'Ielādē pasākumus…'}
+    {/* Long exhibitions as on the map ("+ 11 ilgstoši"): opens the list of them below. */}
+    {viewMode==='cards'&&data&&listed.longRunning.length>0&&<button type="button" className="mcat-long" aria-expanded={showLong} aria-controls="long-running-list"
+     onClick={()=>setShowLong(open=>!open)}><span>{showLong?'− ':'+ '}{listed.longRunning.length} ilgstoši</span></button>}</p>
+   <button type="button" className="mcat-more" aria-haspopup="dialog" aria-label="Skats un karte" onClick={()=>setSheet('view')}>
+    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="5" cy="12" r="1.8" fill="currentColor"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><circle cx="19" cy="12" r="1.8" fill="currentColor"/></svg></button>
+  </div>
+  <div className="catalog-result-line desktop-only">
+   <p aria-live={isPhone?'off':'polite'}>{data?<><strong>{countLabel(resultCount)}</strong>{period!=='all'&&viewMode!=='calendar'?' '+PERIOD_CHIPS.find(([key])=>key===period)?.[1].toLocaleLowerCase('lv'):''}</>:'Ielādē pasākumus…'}</p>
    <div className="catalog-result-links">
     <a href={mapHref}>Skatīt kartē</a>
     <button type="button" className="text-button catalog-excel" disabled={!data||!tableRows.length||exporting} onClick={exportExcel}>
@@ -467,12 +543,14 @@ export default function EventCatalog({fallback=null}){
 
   {!data&&loading&&(fallback||<div className="catalog-card-grid catalog-skeleton" aria-hidden="true">{Array.from({length:6},(_,i)=><div key={i} className="catalog-skeleton-card"/>)}</div>)}
 
-  {viewMode==='cards'&&data&&listed.longRunning.length>0&&<section className={'catalog-long-running'+(showLong?' open':'')} aria-labelledby="long-running-title">
+  {viewMode==='cards'&&data&&listed.longRunning.length>0&&<section className={'catalog-long-running'+(showLong?' open':' is-closed')} aria-labelledby="long-running-title">
    <button type="button" className="catalog-long-running-toggle" aria-expanded={showLong} onClick={()=>setShowLong(open=>!open)}>
-    <span><strong id="long-running-title">Izstādes un ilgstoši pasākumi</strong><small>{countLabel(listed.longRunning.length)}, kas jau notiek un ilgst vairākas nedēļas</small></span>
+    <span><strong id="long-running-title">Izstādes un ilgstoši pasākumi<span className="phone-only"> · {listed.longRunning.length}</span></strong><small>{countLabel(listed.longRunning.length)}, kas jau notiek un ilgst vairākas nedēļas</small></span>
     <span aria-hidden="true">{showLong?'−':'+'}</span>
    </button>
-   {showLong&&<div className="catalog-card-grid meets-catalog-image-grid">{listed.longRunning.map(event=><DiscoveryEventCard key={event.id} event={event} actions/>)}</div>}
+   {showLong&&<div id="long-running-list" className="catalog-card-grid meets-catalog-image-grid">{listed.longRunning.map(event=>isPhone
+    ?<CompactEventRow key={event.id} event={event} today={today} distanceKm={eventDistanceKm(event,currentChoice)}/>
+    :<DiscoveryEventCard key={event.id} event={event} actions/>)}</div>}
   </section>}
 
   {data&&resultCount===0
@@ -497,7 +575,8 @@ export default function EventCatalog({fallback=null}){
         <span className="day-count" aria-hidden="true">{parts.month} · {eventCountLabel(dayCounts.get(day))}</span>
         <span className="sr-only">, {eventCountLabel(dayCounts.get(day))}</span></span>
       </>:<span className="day-label">{dayHeading(event,today)}</span>)(dayParts(day,today))}</h2>,
-      <DiscoveryEventCard key={event.id} event={event} actions/>];
+      isPhone?<CompactEventRow key={event.id} event={event} today={today} distanceKm={eventDistanceKm(event,currentChoice)}/>
+       :<DiscoveryEventCard key={event.id} event={event} actions/>];
     })}</div>}
     {viewMode==='cards'&&listed.current.length>shown&&<div className="catalog-more">
      <button type="button" className="button" onClick={()=>setShown(n=>n+CARD_PAGE)}>Rādīt vēl {Math.min(CARD_PAGE,listed.current.length-shown)}</button>
