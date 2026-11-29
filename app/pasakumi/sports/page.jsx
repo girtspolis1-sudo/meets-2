@@ -54,7 +54,7 @@ export default async function SportsPage(){
   <SportLevelLinks current="senior" page/>
   {sports.length>0&&<nav className="sport-type-chips" aria-label="Sporta veids">{sports.map(s=>{
    const type=typeOf(s.label);
-   return <Link key={s.label} href={'/pasakumi?category=sport'+(type?'&types='+type.value:'')}>{type&&<Icon name={type.icon} size={16}/>}{s.label} <small>{s.count}</small></Link>;
+   return <Link key={s.label} href={'/pasakumi?category=sport'+(type?'&types='+type.value:'')}>{s.icon&&<Icon name={s.icon} size={16}/>}{s.label} <small>{s.count}</small></Link>;
   })}</nav>}
   {leagues.length>0&&<section className="sport-section" aria-labelledby="sport-leagues-title">
    <h2 id="sport-leagues-title">Līgas</h2>

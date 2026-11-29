@@ -7,6 +7,7 @@ import {topicArt} from '../../lib/topic-art.js';
 import WhenChip from './when-chip.jsx';
 import {priceLabel} from '../../lib/map-nearby.js';
 import {isYouthSport,sportLine} from '../../lib/sport-line.js';
+import {sportIcon} from '../../lib/event-map-icons.js';
 import Icon from './line-icon.jsx';
 import './event-card.css';
 
@@ -41,7 +42,7 @@ export default function EventCardMedia({event,today,title,saved,onSave,className
     {event.price_status==='free'&&<span className="ec-price free">Bezmaksas</span>}
    </div>
    <Heading className="ec-title">{title}</Heading>
-   {league&&<p className="ec-sportline"><Icon name="trophy" size={14}/><span>{league}</span>{isYouthSport(event)&&<span className="sport-youth">Jaunieši</span>}</p>}
+   {league&&<p className="ec-sportline"><Icon name={sportIcon(event)?.icon||'sport'} size={14}/><span>{league}</span>{isYouthSport(event)&&<span className="sport-youth">Jaunieši</span>}</p>}
    {fullDate&&<p className="ec-fulldate">{fullDate}</p>}
   </div>
  </div>;
