@@ -156,12 +156,10 @@ export function LevelSwitch({level,onLevel,className=''}){
  </div>;
 }
 
-export function WherePanel({portal=false,wide=false,className='',modal=false,histogram=null,card=null,panelRef,onClose,query,setQuery,onSearch,searching,places,results,onPick,message,onLocate,onWholeCountry,origin,radiusKm,setRadius,count,quickPlaces=[],children}){
+export function WherePanel({portal=false,wide=false,className='',modal=false,histogram=null,card=null,panelRef,onClose,query,setQuery,onSearch,searching,places,results,onPick,message,onLocate,onWholeCountry,origin,radiusKm,setRadius,count,areas=[],areaTotal=0,chosen=[],onArea,children}){
  const list=results.length?results:places;
- // The towns offered first (the same as the catalogue's "Kur" and the home page), while nothing is typed.
- const towns=!query.trim()&&!results.length&&quickPlaces.length>0&&<div className="msearch-pills mwhere-towns" role="group" aria-label="Pilsētas">
-  {quickPlaces.map(place=><Pill key={place.label} on={origin?.label===place.label} onClick={()=>onPick({...place,displayName:place.label})}>{place.label}</Pill>)}
- </div>;
+ // "Visa Latvija" opens the list of places (local governments) with events, most events first.
+ const towns=<PlaceDropdown areas={areas} total={areaTotal} chosen={chosen} origin={origin} onWholeCountry={onWholeCountry} onArea={onArea}/>;
  const placeList=list.length>0&&<ul className="msearch-places" aria-label="Atrastās vietas">
   {list.map(place=><li key={place.id||place.displayName||place.label}><button type="button" onClick={()=>onPick(place)}>
    {I.pin}<span><strong>{place.label||place.displayName}</strong>{place.displayName&&place.displayName!==place.label&&<small>{place.displayName}</small>}</span>
@@ -181,11 +179,11 @@ export function WherePanel({portal=false,wide=false,className='',modal=false,his
    </div>
    {message&&<p className="msearch-message" role="status">{message}</p>}
    {towns}
-   <section className="mwhere-block"><h3>{origin?'Cik tālu no: '+origin.label:'Kur'}</h3>
-    {origin?<div className="mwhere-seg" role="group" aria-label="Cik tālu">
+   {origin&&<section className="mwhere-block"><h3>{'Cik tālu no: '+origin.label}</h3>
+    <div className="mwhere-seg" role="group" aria-label="Cik tālu">
      {RADII.map(km=><button key={km} type="button" aria-pressed={radiusKm===km} className={radiusKm===km?'on':''} onClick={()=>setRadius(km)} title={radiusLabel(km)}>{km?(km===50?'50 km':km):'LV'}</button>)}
-    </div>:<button type="button" className="mwhere-all" onClick={onWholeCountry}>Visa Latvija</button>}
-   </section>
+    </div>
+   </section>}
    {histogram}
    <div className="mwhere-bottom">{card}<button type="button" className="msearch-show" onClick={onClose}>Rādīt {count}</button></div>
   </div>
@@ -204,10 +202,9 @@ export function WherePanel({portal=false,wide=false,className='',modal=false,his
      <button type="button" onClick={onSearch} disabled={searching} aria-label="Meklēt vietu">{searching?'…':I.search}</button>
     </label>
     <button type="button" className="msearch-near" onClick={onLocate}>{I.locate}Tuvumā man</button>
-    <button type="button" className="msearch-all" onClick={onWholeCountry}>Visa Latvija</button>
+    {towns}
    </div>
    {placeList}
-   {towns}
    {message&&<p className="msearch-message" role="status">{message}</p>}
    {origin&&<section className="msearch-section"><h3>Cik tālu no: {origin.label}</h3><div className="msearch-pills" role="group" aria-label="Cik tālu">
     {RADII.map(km=><Pill key={km} on={radiusKm===km} onClick={()=>setRadius(km)} title={radiusLabel(km)}>{km?km+' km':'Visa Latvija'}</Pill>)}
@@ -215,6 +212,23 @@ export function WherePanel({portal=false,wide=false,className='',modal=false,his
    {children}
   </div>
   <div className="msearch-panel-foot"><span/><button type="button" className="msearch-show" onClick={onClose}>Rādīt {count}</button></div>
+ </div>;
+}
+
+// "Visa Latvija ▾": a list of the places that have events, most events first. The button
+// names the current choice; the list opens under the tools and pushes nothing else away.
+export function PlaceDropdown({areas,total,chosen,origin,onWholeCountry,onArea}){
+ const [open,setOpen]=useState(false);
+ const current=chosen.length===1?areas.find(a=>a.name===chosen[0])?.label||chosen[0]:chosen.length>1?chosen.length+' vietas':origin?origin.label:'Visa Latvija';
+ const pick=fn=>{setOpen(false);fn();};
+ return <div className={'mplace'+(open?' open':'')}>
+  <button type="button" className="msearch-all mplace-button" aria-expanded={open} aria-controls="mplace-list" onClick={()=>setOpen(v=>!v)}>
+   <span>{current}</span><svg className="mplace-chevron" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+  </button>
+  {open&&<ul id="mplace-list" className="mplace-list" aria-label="Vietas pēc pasākumu skaita">
+   <li><button type="button" className={!chosen.length&&!origin?'on':''} onClick={()=>pick(onWholeCountry)}><span>Visa Latvija</span><b>{total}</b></button></li>
+   {areas.map(a=><li key={a.name}><button type="button" className={chosen.includes(a.name)?'on':''} onClick={()=>pick(()=>onArea(a.name))}><span>{a.label}</span><b>{a.count}</b></button></li>)}
+  </ul>}
  </div>;
 }
 

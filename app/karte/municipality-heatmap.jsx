@@ -1,15 +1,14 @@
 'use client';
 import Icon from '../components/line-icon.jsx';
 import {useState} from 'react';
-import {MUNICIPALITIES,REGIONS,TILE_COLUMNS,TILE_ROWS,heatLevels} from '../../lib/lv-municipalities.js';
+import {MUNICIPALITIES,TILE_COLUMNS,TILE_ROWS,heatLevels} from '../../lib/lv-municipalities.js';
 import {countLabel} from '../../lib/map-nearby.js';
 import {LV_OUTLINE,LV_VIEWBOX,lvPoint} from '../../lib/lv-outline.js';
 
-// "Kur" panel: where events are, as a heat map of local governments (schematic tiles) or a list by region.
+// "Kur" panel: where events are, as a heat map of local governments (the list is the "Visa Latvija" dropdown).
 // `wide` (desktop K1 layout): the tiles take the whole column and the top list runs below them; the
 // card of the pointed local government is drawn by the panel (MunicipalityCard), so focus can be passed in.
 export default function MunicipalityHeatmap({counts,topics,selected,onOpen,onToggle,tapFirst,compact=false,wide=false,focus:focusIn,onFocus}){
- const [view,setView]=useState('map');
  const [ownFocus,setOwnFocus]=useState(()=>selected[0]||'');
  const focus=focusIn??ownFocus;
  const setFocus=onFocus||setOwnFocus;
@@ -24,14 +23,10 @@ export default function MunicipalityHeatmap({counts,topics,selected,onOpen,onTog
  }
  return <div className="mheat">
   <div className="mheat-head">
-   <div role="tablist" aria-label="Skats" className="mheat-tabs">
-    <button type="button" role="tab" aria-selected={view==='map'} onClick={()=>setView('map')}>Karte</button>
-    <button type="button" role="tab" aria-selected={view==='list'} onClick={()=>setView('list')}>Saraksts</button>
-   </div>
    <div className="mheat-legend" aria-hidden="true">mazāk {[1,2,3,4].map(l=><i key={l} className={'lvl-'+l}/>)} vairāk pasākumu</div>
   </div>
-  {view==='map'&&compact?<LatviaMap counts={counts} levels={levels} selected={selected} focus={focus} onTap={tile} current={current} topics={topics} onOpen={onOpen} onToggle={onToggle}/>
-  :view==='map'&&wide?<div className="mheat-wide">
+  {compact?<LatviaMap counts={counts} levels={levels} selected={selected} focus={focus} onTap={tile} current={current} topics={topics} onOpen={onOpen} onToggle={onToggle}/>
+  :wide?<div className="mheat-wide">
    <div className="mheat-grid" style={{gridTemplateColumns:`repeat(${TILE_COLUMNS},minmax(0,1fr))`,gridTemplateRows:`repeat(${TILE_ROWS},auto)`}}>
     {MUNICIPALITIES.map(m=>{
      const n=counts.get(m.name)||0;
@@ -46,7 +41,7 @@ export default function MunicipalityHeatmap({counts,topics,selected,onOpen,onTog
    <div className="mheat-topwide"><h3>Visvairāk</h3><ol>{top.slice(0,6).map(m=><li key={m.name}><button type="button" className={isSelected(m.name)?'on':''} onClick={()=>onOpen(m.name)} onMouseEnter={()=>setFocus(m.name)}>
     <span>{m.name}</span><b>{counts.get(m.name)}</b></button></li>)}</ol></div>
   </div>
-  :view==='map'?<div className="mheat-body">
+  :<div className="mheat-body">
    <div className="mheat-grid" style={{gridTemplateColumns:`repeat(${TILE_COLUMNS},minmax(0,1fr))`,gridTemplateRows:`repeat(${TILE_ROWS},auto)`}}>
     {MUNICIPALITIES.map(m=>{
      const n=counts.get(m.name)||0;
@@ -71,15 +66,6 @@ export default function MunicipalityHeatmap({counts,topics,selected,onOpen,onTog
     <ol className="mheat-top">{top.map(m=><li key={m.name}><button type="button" className={isSelected(m.name)?'on':''} onClick={()=>onOpen(m.name)} onMouseEnter={()=>setFocus(m.name)}>
      <span>{m.name}</span><b>{counts.get(m.name)}</b></button></li>)}</ol>
    </aside>
-  </div>:<div className="mheat-regions">
-   {REGIONS.map(r=>{
-    const items=MUNICIPALITIES.filter(m=>m.region===r.key).sort((a,b)=>(counts.get(b.name)||0)-(counts.get(a.name)||0)||a.name.localeCompare(b.name,'lv'));
-    const total=items.reduce((s,m)=>s+(counts.get(m.name)||0),0);
-    return <section key={r.key}><h3>{r.title} <small>{total}</small></h3><div className="mheat-chips">
-     {items.map(m=><button key={m.name} type="button" className={isSelected(m.name)?'on':''} disabled={!counts.get(m.name)} onClick={()=>onOpen(m.name)}>
-      {m.short}<small>{counts.get(m.name)||0}</small></button>)}
-    </div></section>;
-   })}
   </div>}
  </div>;
 }
