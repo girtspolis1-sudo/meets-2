@@ -55,3 +55,16 @@ test('sitemap: both sports pages and youth league pages once they have enough ga
  assert.deepEqual(sportPages(events,today),[]);
  assert.ok(indexableListings(many,today).some(l=>/^\/pasakumi\/sports\/u16-puisi/.test(l.path)),'the youth league page is in the sitemap');
 });
+
+test('sport chips carry the sport icon',()=>{
+ const today='2026-12-01';
+ const games=[
+  {id:'1',title:'A – B',date_from:today,event_type:'sports_match',sport_format:'basketball',governing_body:'LBS'},
+  {id:'2',title:'C – D',date_from:today,event_type:'sports_match',sport_format:'ice_hockey',governing_body:'LHF'},
+  {id:'3',title:'Vieglatlētikas sacensības',date_from:today,event_type:'sports_competition',sources:[{source:'athletics.lv'}]}
+ ];
+ const byLabel=Object.fromEntries(sportsOf(games).map(s=>[s.label,s.icon]));
+ assert.equal(byLabel.Basketbols,'basketball');
+ assert.equal(byLabel.Hokejs,'hockey');
+ assert.equal(byLabel['Vieglatlētika'],'athletics');
+});
