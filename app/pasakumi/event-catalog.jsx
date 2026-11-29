@@ -20,6 +20,8 @@ import {whatFilterCount} from '../../lib/map-search.js';
 import {isOver,listDay,splitForList} from '../../lib/catalog-list.js';
 import {NEAR_PLACES,distanceKm,nearPlace,withinRadius} from '../../lib/event-calendar.js';
 import {eventPath} from '../../lib/seo.js';
+import {WHOLE_COUNTRY,choiceForMunicipality,isNovadsChoice,isPointChoice} from '../../lib/location-choice.js';
+import {readLocationChoice,saveLocationChoice} from '../../lib/location-store.js';
 import EventCalendar from './event-calendar.jsx';
 
 // The same time windows as the map.
@@ -34,7 +36,6 @@ const VIEWS=[['cards','Saraksts'],['calendar','Kalendārs']];
 // The public table: no review status, no map point column.
 const TABLE_COLUMNS=columns.filter(([key])=>!['status','map_status'].includes(key));
 const GROUPS=HOME_GROUP_KEYS.map(key=>({key,...HOME_CATEGORY_FILTERS[key]}));
-const LOCATION_CHOICE_KEY='meets_location_choice_v1';
 
 const pageSize=50;
 const mobileFilterKeys=new Set(['date_from','title','municipality','primary_category','price_status']);
@@ -97,13 +98,18 @@ export default function EventCatalog({fallback=null}){
   setOnlineOnly(p.get('online')==='1');
   if(['calendar','table'].includes(p.get('view')))setViewMode(p.get('view'));
   const filters={};
+  // The address names the place when it was shared; otherwise the place chosen
+  // on any page of the site (home, map, here) is the place here too.
+  const urlPlace=p.has('radius')||p.has('municipality')||p.has('lat');
+  const stored=urlPlace?null:readLocationChoice();
+  if(isNovadsChoice(stored))filters.municipality=stored.municipality;
   for(const [from,to] of [['q','title'],['price','price_status'],['municipality','municipality'],['country','country_code'],['subcategory','primary_category'],['type','event_type']]){
    if(p.get(from))filters[to]=p.get(from);
   }
   setColumnFilters(filters);
   const chosen=LEGACY_PERIODS[p.get('period')]||p.get('period');
   setPeriod(PERIODS.has(chosen)?chosen:'all');
-  const radius=Number(p.get('radius')||0);
+  const radius=p.has('radius')?Number(p.get('radius')||0):isPointChoice(stored)?stored.radiusKm:0;
   setShared({
    group:p.get('category')||'',
    audience:p.get('audience')||'',
@@ -118,10 +124,8 @@ export default function EventCatalog({fallback=null}){
     setSharedOrigin({lat,lon});return;
    }
   }
-  try{
-   const raw=JSON.parse(localStorage.getItem('meets_location_choice_v1')||'null');
-   if(Number.isFinite(raw?.lat)&&Number.isFinite(raw?.lon))setSharedOrigin(raw);
-  }catch{}
+  const remembered=stored||readLocationChoice();
+  if(isPointChoice(remembered))setSharedOrigin(remembered);
  },[]);
 
  // Filters are kept in the address, so a search can be shared and survives going back.
@@ -156,11 +160,11 @@ export default function EventCatalog({fallback=null}){
   eventTypes:[...new Set(rows.map(event=>event.event_type).filter(Boolean))].sort((a,b)=>String(a).localeCompare(String(b),'lv'))
  }),[rows]);
 
- // Every filter except the time window: the calendar picks its own days.
- const matching=useMemo(()=>{
+ // Every filter except the place and the time window: the calendar picks its own days.
+ const baseMatching=useMemo(()=>{
  const query=String(columnFilters.title||'').trim().toLocaleLowerCase('lv');
  const otherFilters={...columnFilters};
- delete otherFilters.title;
+ delete otherFilters.title;delete otherFilters.municipality;
  return filterEventsByColumns(rows,otherFilters).filter(event=>{
   if(query&&![event.title,event.venue_name,event.address_raw,event.settlement,event.municipality]
    .some(value=>String(value||'').toLocaleLowerCase('lv').includes(query)))return false;
@@ -174,10 +178,16 @@ export default function EventCatalog({fallback=null}){
   if(onlineOnly&&!['online','hybrid'].includes(event.attendance_mode))return false;
   if(shared.from&&String(event.date_to||event.date_from||'')<shared.from)return false;
   if(shared.to&&String(event.date_from||'')>shared.to)return false;
-  if(shared.radius>0&&!withinRadius(event,sharedOrigin||nearPlace('riga'),shared.radius))return false;
   return true;
  });
- },[rows,columnFilters,shared,sharedOrigin,placeFilter,onlineOnly]);
+ },[rows,columnFilters,shared.group,shared.audience,shared.types,shared.competition,shared.from,shared.to,placeFilter,onlineOnly]);
+ // The place: a local government, or a radius around a point.
+ const inPlace=useMemo(()=>event=>{
+  if(columnFilters.municipality&&String(event.municipality||'')!==String(columnFilters.municipality).trim())return false;
+  if(shared.radius>0&&!withinRadius(event,sharedOrigin||nearPlace('riga'),shared.radius))return false;
+  return true;
+ },[columnFilters.municipality,shared.radius,sharedOrigin]);
+ const matching=useMemo(()=>baseMatching.filter(inPlace),[baseMatching,inPlace]);
  const filtered=useMemo(()=>{
  return matching.filter(event=>{
   if(period==='all')return true;
@@ -306,16 +316,24 @@ export default function EventCatalog({fallback=null}){
   :!(shared.radius>0)||!sharedOrigin?'':sharedOrigin.source==='browser'?'me'
   :NEAR_PLACES.find(place=>distanceKm(place,sharedOrigin)<1)?.key||'custom';
  const nearLabel=nearKey&&nearKey!=='custom'&&nearKey!=='me'&&!nearKey.startsWith('novads:')?nearPlace(nearKey).label:sharedOrigin?.label||'Izvēlētā vieta';
- function chooseNear(origin,radius){
+ function chooseNear(origin,radius,save=true){
+  const km=origin?(radius||shared.radius||DEFAULT_RADIUS):0;
   setSharedOrigin(origin);
-  setShared(current=>({...current,radius:origin?(radius||current.radius||DEFAULT_RADIUS):0}));
+  setShared(current=>({...current,radius:km}));
   if(origin)setColumnFilters(filters=>({...filters,municipality:''}));
   setShown(CARD_PAGE);setPage(0);setNearMessage('');
-  if(origin)try{localStorage.setItem(LOCATION_CHOICE_KEY,JSON.stringify(origin));}catch{}
+  if(save)saveLocationChoice(origin?{...origin,radiusKm:km}:WHOLE_COUNTRY);
+ }
+ // A choice from the place sheet (phones) or the "Kur" select: shown here and kept for the other pages.
+ function applyChoice(next){
+  if(isNovadsChoice(next)){chooseNear(null,0,false);changeColumn('municipality',next.municipality);}
+  else if(isPointChoice(next)&&next.radiusKm>0)chooseNear(next,next.radiusKm,false);
+  else{chooseNear(null,0,false);changeColumn('municipality','');}
+  saveLocationChoice(next||WHOLE_COUNTRY);
  }
  function changeNear(value){
-  if(!value){chooseNear(null);changeColumn('municipality','');return;}
-  if(value.startsWith('novads:')){chooseNear(null);changeColumn('municipality',value.slice(7));return;}
+  if(!value){applyChoice(WHOLE_COUNTRY);return;}
+  if(value.startsWith('novads:')){applyChoice(choiceForMunicipality(value.slice(7)));return;}
   if(value==='me'){
    if(!navigator.geolocation){setNearMessage('Pārlūks nevar noteikt atrašanās vietu. Izvēlies pilsētu.');return;}
    setNearMessage('Nosaka atrašanās vietu…');
@@ -351,10 +369,10 @@ export default function EventCatalog({fallback=null}){
  const panelValues={category:shared.group||'',audience:shared.audience||'',level,price:columnFilters.price_status||'',onlineOnly,showLong,
   eventTypes:shared.types||[],competition:shared.competition||'',subcategory:columnFilters.primary_category||'',country:columnFilters.country_code||''};
  const filterCount=whatFilterCount({...panelValues,showLong:true})+(placeFilter?1:0)+(sort!=='date_from'?1:0);
- const resetAll=()=>{setColumnFilters({});setPeriod('all');setPlaceFilter('');setShared({});setSharedOrigin(null);setLevel(DEFAULT_LEVEL);setOnlineOnly(false);setSort('date_from');setDirection(1);resetPage();};
+ const resetAll=()=>{setColumnFilters({});setPeriod('all');setPlaceFilter('');setShared({});setSharedOrigin(null);setLevel(DEFAULT_LEVEL);setOnlineOnly(false);setSort('date_from');setDirection(1);resetPage();saveLocationChoice(WHOLE_COUNTRY);};
  // Chips for each active choice, so one can be removed without opening the filters.
  const activeChips=[
-  columnFilters.municipality&&{label:columnFilters.municipality,clear:()=>changeColumn('municipality','')},
+  columnFilters.municipality&&{label:columnFilters.municipality,clear:()=>applyChoice(WHOLE_COUNTRY)},
   columnFilters.event_type&&{label:display({event_type:columnFilters.event_type},'event_type'),clear:()=>changeColumn('event_type','')},
   columnFilters.price_status&&{label:prices[columnFilters.price_status]||columnFilters.price_status,clear:()=>changeColumn('price_status','')},
   columnFilters.primary_category&&{label:columnFilters.primary_category,clear:()=>changeColumn('primary_category','')},
@@ -423,7 +441,7 @@ export default function EventCatalog({fallback=null}){
     </select>
    </label>
    {shared.radius>0&&<label className="catalog-near-radius"><span>Cik tālu</span>
-    <select value={shared.radius} onChange={e=>{const km=Number(e.target.value);if(km)changeShared({radius:km});else chooseNear(null);}}>
+    <select value={shared.radius} onChange={e=>{const km=Number(e.target.value);if(km){changeShared({radius:km});if(sharedOrigin)saveLocationChoice({...sharedOrigin,radiusKm:km});}else chooseNear(null);}}>
      {[...new Set([...RADII.filter(Boolean),shared.radius])].sort((a,b)=>a-b).map(km=><option key={km} value={km}>{km} km</option>)}
      <option value={0}>Visa Latvija</option>
     </select>

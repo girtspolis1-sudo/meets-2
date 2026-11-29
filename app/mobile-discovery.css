@@ -1,0 +1,52 @@
+/* Phones: events near the visitor and in their local government
+   (prompt-mobile-uzlabojumi.md). Everything here is for screens up to 760px,
+   the catalogue's phone width; wider screens keep their own layout. */
+
+/* Parts drawn only on phones, and parts that phones leave out. */
+@media(min-width:761px){.phone-only{display:none!important}}
+@media(max-width:760px){.desktop-only{display:none!important}}
+
+/* ---------- The place button ("Ogre · 30 km") ---------- */
+.loc-pill{display:inline-flex;align-items:center;gap:6px;min-height:44px;max-width:100%;padding:0 14px 0 12px;border:1px solid var(--migla);border-radius:999px;
+ background:white;color:var(--tinte);font:inherit;font-size:14px;font-weight:750;cursor:pointer}
+.loc-pill.is-set{background:var(--tinte);border-color:var(--tinte);color:white}
+.loc-pill-text{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.loc-pill svg{flex:none}
+
+/* ---------- Bottom sheet ---------- */
+.msheet-layer{position:fixed;inset:0;z-index:10000;display:flex;align-items:flex-end;justify-content:center}
+.msheet-backdrop{position:absolute;inset:0;border:0;padding:0;margin:0;background:rgba(27,36,48,.45);cursor:default}
+.msheet{position:relative;width:100%;max-width:560px;max-height:88vh;max-height:88dvh;display:flex;flex-direction:column;background:white;color:var(--tinte);
+ border-radius:20px 20px 0 0;box-shadow:0 -12px 40px rgba(27,36,48,.25);padding-bottom:env(safe-area-inset-bottom,0px);
+ animation:msheet-rise .22s ease-out;transition:transform .18s ease-out;outline:none}
+.msheet.is-dragging{transition:none}
+@keyframes msheet-rise{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){.msheet{animation:none;transition:none}}
+.msheet-grab{flex:none;display:flex;justify-content:center;padding:8px 0 4px;touch-action:none;cursor:grab}
+.msheet-grab span{width:40px;height:4px;border-radius:4px;background:var(--migla)}
+.msheet-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 8px 8px 18px}
+.msheet-head strong{font-size:17px}
+.msheet-close{display:inline-grid;place-items:center;width:44px;height:44px;border:0;border-radius:50%;background:transparent;color:var(--tinte);cursor:pointer}
+.msheet-options{display:flex;flex-direction:column;padding:0 12px 14px;overflow:auto}
+.msheet-options button{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 12px;border:0;border-radius:12px;background:transparent;color:var(--tinte);
+ font:inherit;font-size:15px;font-weight:650;text-align:left;cursor:pointer}
+.msheet-options button span{flex:1}
+.msheet-options button small{color:var(--teksts-2);font-weight:600}
+.msheet-options button.on{background:var(--karmins-soft);color:var(--karmins-dark)}
+.msheet-options button svg{flex:none}
+
+/* The "Kur meklēt" panel inside the sheet. */
+.msheet-where .mloc-panel{position:static;flex:1;min-height:0;margin:0;max-width:none;max-height:none;border:0;border-radius:0;box-shadow:none}
+.msheet-where .msearch-panel-head{padding:0 8px 6px 18px;border-bottom:1px solid var(--migla)}
+.msheet-where .msearch-panel-body{flex:1;min-height:0;overflow:auto;padding:12px 16px 16px}
+.msheet-where .msearch-panel-foot{padding:10px 16px}
+.msheet-where .msearch-show{flex:1}
+.mloc-radius{margin-top:4px}
+.mloc-group{margin-top:16px}
+.mloc-group h3,.mloc-radius h3{margin:0 0 6px;font-size:11px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--teksts-2)}
+.mloc-list{list-style:none;margin:0;padding:0}
+.mloc-list li+li{border-top:1px solid var(--migla)}
+.mloc-list button{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:46px;padding:0 4px;border:0;background:transparent;color:var(--tinte);
+ font:inherit;font-size:15px;font-weight:600;text-align:left;cursor:pointer}
+.mloc-list button small{color:var(--teksts-2);font-weight:600;font-variant-numeric:tabular-nums}
+.mloc-list button.on{color:var(--karmins);font-weight:800}

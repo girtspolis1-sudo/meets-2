@@ -24,6 +24,8 @@ import {useEvents} from '../../lib/use-events.js';
 import {eventDateState,hasEventEnded,rigaClockMinutes,rigaTodayIso} from '../../lib/event-date.js';
 import {addRasterLayer,enableMapLibre,hasWebGL,loadLeaflet,removeLayerSafe,requestedMapMode} from '../../lib/leaflet-runtime.js';
 import {eventPath} from '../../lib/seo.js';
+import {WHOLE_COUNTRY,choiceForMunicipality,parseLocationChoice} from '../../lib/location-choice.js';
+import {saveLocationChoice} from '../../lib/location-store.js';
 import {scheduleDots,scheduleText} from '../../lib/pin-schedule.js';
 import {suggestionAction,matchesText,eventSuggestions,placeSuggestions,whatFilterCount,shortWhen} from '../../lib/map-search.js';
 import {SearchBar,WhatPanel,WherePanel,NovadsCard,AreaChips,CompactBar,RadiusChip,RadiusPopover,LevelSwitch,usePanelDismiss} from './map-search.jsx';
@@ -233,12 +235,17 @@ export default function OsmEventMap(){
    // known: a shared or remembered place; "Visa Latvija" is remembered as the fallback centre.
    let known=hasShared,wholeCountry=false;
    if(hasShared){setUserLocation({lat:sharedLat,lon:sharedLon,label:'Izvēlētā vieta',source:'shared'});setLocationQuery('Izvēlētā vieta');}
-   const saved=hasShared?null:JSON.parse(window.localStorage.getItem(LOCATION_CHOICE_KEY)||'null');
-   if(saved&&Number.isFinite(saved.lat)&&Number.isFinite(saved.lon)&&insideBalticView(saved.lat,saved.lon)){
-    known=true;wholeCountry=saved.source==='fallback';
+   // The place chosen on any page of the site (lib/location-store.js), with its radius.
+   const saved=hasShared?null:parseLocationChoice(window.localStorage.getItem(LOCATION_CHOICE_KEY));
+   let savedRadius=DEFAULT_RADIUS;
+   if(saved?.source==='novads'){
+    known=true;savedRadius=0;
+    if(!searchParams.has('municipality'))setPlaceList([saved.municipality]);
+   }else if(saved&&Number.isFinite(saved.lat)&&Number.isFinite(saved.lon)&&insideBalticView(saved.lat,saved.lon)){
+    known=true;wholeCountry=saved.source==='fallback';savedRadius=saved.radiusKm;
     setUserLocation(saved);setLocationQuery(wholeCountry?'':saved.label);
    }
-   setRadiusKm(current=>current??(known&&!wholeCountry?DEFAULT_RADIUS:0));
+   setRadiusKm(current=>current??(known&&!wholeCountry?savedRadius:0));
    // First visit: offer a place. If the browser already allows location, use it without asking.
    if(searchParams.has('org'))setRadiusKm(0);
    if(!known&&!searchParams.has('municipality')&&!searchParams.has('event')&&!searchParams.has('org')){
@@ -264,8 +271,20 @@ export default function OsmEventMap(){
    }
   }catch{/* Local favorites remain available until account session is renewed. */}
  }
+ // The place the visitor picks here is the place on the home page and in the
+ // catalogue too: saved after each of their own changes of place, radius or local government.
+ const placeTouched=useRef(false);
+ const touchPlace=()=>{placeTouched.current=true;};
+ const pickRadius=km=>{touchPlace();setRadiusKm(km);};
+ useEffect(()=>{
+  if(!placeTouched.current)return;
+  if(placeList.length>1||userLocation?.source==='search')return;
+  if(placeList.length===1)saveLocationChoice(choiceForMunicipality(placeList[0]));
+  else if(!userLocation||userLocation.source==='fallback')saveLocationChoice(WHOLE_COUNTRY);
+  else saveLocationChoice({...userLocation,radiusKm:radiusKm??0});
+ },[userLocation,radiusKm,placeList]);
  // "Visa Latvija": no centre point, no radius.
- function chooseRiga(){setUserLocation(DEFAULT_LOCATION);setRadiusKm(0);setLocationQuery('');setLocationResults([]);setLocationPrompt(false);try{localStorage.setItem(LOCATION_CHOICE_KEY,JSON.stringify(DEFAULT_LOCATION));}catch{}}
+ function chooseRiga(){touchPlace();setUserLocation(DEFAULT_LOCATION);setRadiusKm(0);setLocationQuery('');setLocationResults([]);setLocationPrompt(false);}
  function calendarDownload(event){
   const from=String(event.date_from||'');if(!/^\d{4}-\d{2}-\d{2}$/.test(from))return;
   const escapeIcs=value=>String(value||'').replace(/\\/g,'\\\\').replace(/\n/g,'\\n').replace(/,/g,'\\,').replace(/;/g,'\\;');
@@ -825,7 +844,7 @@ export default function OsmEventMap(){
    pos=>{
     const lat=pos.coords.latitude,lon=pos.coords.longitude;
     if(!insideBalticView(lat,lon)){setLocationMessage('Atrašanās vieta ir ārpus Baltijas. Izvēlies pilsētu.');setLocationPrompt(true);return;}
-    const chosen={lat,lon,label:'Mana atrašanās vieta',source:'browser'};setUserLocation(chosen);setRadiusKm(DEFAULT_RADIUS);try{localStorage.setItem(LOCATION_CHOICE_KEY,JSON.stringify(chosen));}catch{}
+    const chosen={lat,lon,label:'Mana atrašanās vieta',source:'browser'};touchPlace();setUserLocation(chosen);setRadiusKm(DEFAULT_RADIUS);
     setLocationQuery('Mana atrašanās vieta');setLocationResults([]);setLocationMessage('');setLocationPrompt(false);
    },
    ()=>{setLocationMessage('Atrašanās vietu neizdevās noteikt. Izvēlies pilsētu vai ieraksti vietu.');setLocationPrompt(true);},
@@ -842,8 +861,7 @@ export default function OsmEventMap(){
    return;
   }
   if(action.kind!=='place')return;
-  setUserLocation(action.location);
-  try{localStorage.setItem(LOCATION_CHOICE_KEY,JSON.stringify(action.location));}catch{}
+  touchPlace();setUserLocation(action.location);
   setRadiusKm(DEFAULT_RADIUS);setLocationQuery(action.location.label);
  }
  async function searchLocation(){
@@ -895,7 +913,7 @@ export default function OsmEventMap(){
   category&&{key:'subcategory',label:category,clear:()=>setCategory('')},
   eventSearch&&{key:'q',label:'„'+eventSearch+'”',clear:()=>setEventSearch('')},
   price&&price!=='paid'&&{key:'price',label:{free:'Bezmaksas',paid:'Maksas',mixed:'Daļēji maksas',unknown:'Maksa nav zināma'}[price]||price,clear:()=>setPrice('')},
-  municipality&&{key:'municipality',label:placeList.join(', '),clear:()=>setMunicipality('')},
+  municipality&&{key:'municipality',label:placeList.join(', '),clear:()=>{touchPlace();setMunicipality('');}},
   country&&{key:'country',label:countryLabel(country),clear:()=>setCountry('')},
   orgFilter&&{key:'org',label:'Rīkotājs: '+(orgName||'izvēlētais'),clear:()=>setOrgFilter('')}
  ].filter(Boolean);
@@ -935,7 +953,7 @@ export default function OsmEventMap(){
  // The radius is its own small chip next to the place name, on phones too.
  const radiusChip=Boolean(origin)&&!placeList.length;
  const whereLabel=placeList.length?placeList[0]+(placeList.length>1?' +'+(placeList.length-1):''):origin?(userLocation.label+(radiusKm>0&&!radiusChip?' · '+radiusKm+' km':'')):'Visa Latvija';
- function clearWhere(){if(municipality)setMunicipality('');else chooseRiga();}
+ function clearWhere(){if(municipality){touchPlace();setMunicipality('');}else chooseRiga();}
  function submitWhat(){setEventSearch(whatQuery.trim());setPanel('');setBarOpen(false);}
  function pickSuggestedEvent(event){setPanel('');setBarOpen(false);showOnMap(event);}
  // Suggestions stay inside the chosen local government, if there is one.
@@ -966,8 +984,8 @@ export default function OsmEventMap(){
   for(const e of placeScopeEvents){const g=eventGroup(e);if(!g||!HOME_CATEGORY_FILTERS[g])continue;const m=by.get(e.municipality)||new Map();m.set(g,(m.get(g)||0)+1);by.set(e.municipality,m);}
   return new Map([...by].map(([name,m])=>[name,[...m].sort((a,b)=>b[1]-a[1]).slice(0,2).map(([g])=>HOME_CATEGORY_FILTERS[g].title)]));
  },[placeScopeEvents]);
- function openMunicipality(name){setMunicipality(name);setRadiusKm(0);setPanel('');}
- function toggleMunicipality(name){setPlaceList(list=>list.includes(name)?list.filter(x=>x!==name):[...list,name]);setRadiusKm(0);}
+ function openMunicipality(name){touchPlace();setMunicipality(name);setRadiusKm(0);setPanel('');}
+ function toggleMunicipality(name){touchPlace();setPlaceList(list=>list.includes(name)?list.filter(x=>x!==name):[...list,name]);setRadiusKm(0);}
  usePanelDismiss(panel==='what',closePanel,whatPanelRef,whatButtonRef);
  usePanelDismiss(panel==='where',closePanel,wherePanelRef,whereButtonRef);
  usePanelDismiss(panel==='radius',closePanel,radiusPanelRef,radiusChipRef);
@@ -981,7 +999,7 @@ export default function OsmEventMap(){
  const emptyState=<div className="nearby-empty" role="status">
   <strong>{radiusKm>0&&origin?'Šajā laikā līdz '+radiusKm+' km pasākumu nav.':'Šajos filtros pasākumu nav.'}</strong>
   {wider.length>0?<div className="nearby-empty-actions">{wider.map(option=><button key={option.label} type="button" className="button compact"
-   onClick={()=>{if(option.radius!==undefined)setRadiusKm(option.radius);if(option.period)changePeriod(option.period);}}>
+   onClick={()=>{if(option.radius!==undefined)pickRadius(option.radius);if(option.period)changePeriod(option.period);}}>
    {option.label} <span>({countLabel(option.count)})</span></button>)}</div>
    :<span>Pamēģini citu laiku vai noņem kādu filtru.</span>}
   {activeChips.length>0&&<button type="button" className="text-button" onClick={resetFilters}>Notīrīt filtrus</button>}
@@ -1002,7 +1020,7 @@ export default function OsmEventMap(){
      onWhere={()=>setPanel('where')} onSearch={()=>setBarOpen(true)} onFilters={()=>setPanel('what')}/>
     :<SearchBar radiusControl={radiusChip?<>
       <RadiusChip km={radiusKm} open={panel==='radius'} onToggle={()=>setPanel(panel==='radius'?'':'radius')} chipRef={radiusChipRef}/>
-      {panel==='radius'&&<RadiusPopover panelRef={radiusPanelRef} km={radiusKm} onChange={setRadiusKm} onAll={()=>setRadiusKm(0)}
+      {panel==='radius'&&<RadiusPopover panelRef={radiusPanelRef} km={radiusKm} onChange={pickRadius} onAll={()=>pickRadius(0)}
        count={countLabel(activeEvents.length)} onClose={()=>setPanel('')}/>}</>:null}
      whereLabel={whereLabel} whereActive={whereActive} onClearWhere={clearWhere} panel={panel} setPanel={setPanel}
      whatQuery={whatQuery} setWhatQuery={setWhatQuery} filterCount={filterCount} onSubmit={submitWhat}
@@ -1012,7 +1030,7 @@ export default function OsmEventMap(){
 
     {!panel&&!isPhone&&placeList.length===1&&<NovadsCard name={placeList[0]} region={regionTitle(municipalityByName(placeList[0])?.region)}
      count={countLabel(novadsAreas.reduce((sum,g)=>sum+g.count,0))} areas={novadsAreas.filter(g=>g.name!=='Citur').slice(0,6)} area={areaFilter}
-     onArea={chooseArea} onBack={()=>setPanel('where')} onClear={()=>setMunicipality('')}/>}
+     onArea={chooseArea} onBack={()=>setPanel('where')} onClear={()=>{touchPlace();setMunicipality('');}}/>}
 
     {panel==='what'&&onTop(<WhatPanel portal={isPhone} panelRef={whatPanelRef} onClose={()=>setPanel('')} count={countLabel(activeEvents.length)}
      f={{category:homeCategory,audience,level,price,onlineOnly,showLong,eventTypes,competition,subcategory:category,country}}
@@ -1025,7 +1043,7 @@ export default function OsmEventMap(){
     {panel==='where'&&onTop(<WherePanel portal={isPhone} panelRef={wherePanelRef} onClose={()=>setPanel('')} query={locationQuery} setQuery={v=>{setLocationQuery(v);setLocationResults([]);}}
      onSearch={searchLocation} searching={locationSearching} places={placeSuggestions(locationChoices,locationQuery)} results={locationResults}
      onPick={place=>{selectLocation(place);setPanel('');}} message={locationMessage} onLocate={()=>{useCurrentLocation();setPanel('');}}
-     onWholeCountry={()=>{chooseRiga();setMunicipality('');setPanel('');}} origin={placeList.length?null:origin} radiusKm={radiusKm} setRadius={setRadiusKm} count={countLabel(activeEvents.length)} quickPlaces={CITIES}
+     onWholeCountry={()=>{chooseRiga();setMunicipality('');setPanel('');}} origin={placeList.length?null:origin} radiusKm={radiusKm} setRadius={pickRadius} count={countLabel(activeEvents.length)} quickPlaces={CITIES}
      wide={!isPhone} histogram={!isPhone?dayChart(true):null}
      card={!isPhone?<MunicipalityCard name={heatFocus} counts={heatCounts} topics={heatTopics} selected={placeList} onOpen={openMunicipality} onToggle={toggleMunicipality}/>:null}>
      {isPhone&&!locationQuery.trim()&&!locationResults.length&&dayChart(false)}

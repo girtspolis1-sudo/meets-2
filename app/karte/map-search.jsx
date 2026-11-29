@@ -153,7 +153,7 @@ export function LevelSwitch({level,onLevel,className=''}){
  </div>;
 }
 
-export function WherePanel({portal=false,wide=false,histogram=null,card=null,panelRef,onClose,query,setQuery,onSearch,searching,places,results,onPick,message,onLocate,onWholeCountry,origin,radiusKm,setRadius,count,quickPlaces=[],children}){
+export function WherePanel({portal=false,wide=false,className='',modal=false,histogram=null,card=null,panelRef,onClose,query,setQuery,onSearch,searching,places,results,onPick,message,onLocate,onWholeCountry,origin,radiusKm,setRadius,count,quickPlaces=[],children}){
  const list=results.length?results:places;
  // The towns offered first (the same as the catalogue's "Kur" and the home page), while nothing is typed.
  const towns=!query.trim()&&!results.length&&quickPlaces.length>0&&<div className="msearch-pills mwhere-towns" role="group" aria-label="Pilsētas">
@@ -191,7 +191,7 @@ export function WherePanel({portal=false,wide=false,histogram=null,card=null,pan
    {placeList||children}
   </div>
  </div>;
- return <div id="msearch-where-panel" ref={panelRef} className={'msearch-panel msearch-panel-where'+(portal?' msearch-portal':'')} role="dialog" aria-label="Kur meklēt">
+ return <div id="msearch-where-panel" ref={panelRef} className={'msearch-panel msearch-panel-where'+(portal?' msearch-portal':'')+(className?' '+className:'')} role="dialog" aria-modal={modal||undefined} aria-label="Kur meklēt">
   <div className="msearch-panel-head"><strong>Kur meklēt</strong><button type="button" className="msearch-close" onClick={onClose} aria-label="Aizvērt vietas izvēli">{I.close}</button></div>
   <div className="msearch-panel-body">
    <div className="msearch-where-tools">
