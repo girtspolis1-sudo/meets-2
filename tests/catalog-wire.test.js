@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {LIST_FIELDS,LIST_DESCRIPTION_CHARS,calendarDescription,decodeCatalog,encodeCatalog,listEvent} from '../lib/catalog-wire.js';
+import {LIST_FIELDS,LIST_DESCRIPTION_CHARS,calendarDescription,decodeCatalog,encodeCatalog,listEvent,catalogEtag,sameEtag} from '../lib/catalog-wire.js';
 import {publicEvent} from '../lib/catalog.js';
 
 const longText='Vārds '.repeat(120).trim();
@@ -61,4 +61,20 @@ test('calendar description points to the event page when shortened',()=>{
  // The event address carries the name and the first 8 characters of the id.
  assert.match(calendarDescription(row,'https://meets.lv'),/Pilns apraksts: https:\/\/meets\.lv\/pasakumi\/[a-z0-9-]+-9847198c$/);
  assert.equal(calendarDescription({id:'x',description:'Īss.'}),'Īss.');
+});
+
+test('the list keeps each source once, with its first link',()=>{
+ const row=listEvent({id:'1',title:'A',sources:[{source:'ljbl.basket.lv',url:'https://ljbl.basket.lv/a'},{source:'ljbl.basket.lv',url:'https://ljbl.basket.lv/a?~w=long'},{source:'lff.lv',url:'https://lff.lv/x'}]});
+ assert.deepEqual(row.sources,[{source:'ljbl.basket.lv',url:'https://ljbl.basket.lv/a'},{source:'lff.lv',url:'https://lff.lv/x'}]);
+});
+
+test('the catalogue version is its build time, and a matching If-None-Match is recognised',()=>{
+ const etag=catalogEtag({fetchedAt:'2026-11-29T06:00:00.000Z'});
+ assert.match(etag,/^W\/"c\d+-[0-9a-z]+"$/);
+ assert.notEqual(catalogEtag({fetchedAt:'2026-11-29T06:00:00.000Z'},true),etag);
+ assert.equal(catalogEtag({}),'');
+ assert.equal(sameEtag(etag,etag),true);
+ assert.equal(sameEtag('"x", '+etag.slice(2),etag),true);
+ assert.equal(sameEtag('W/"other"',etag),false);
+ assert.equal(sameEtag('',etag),false);
 });
