@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
  WHOLE_COUNTRY,parseLocationChoice,serializeLocationChoice,isWholeCountry,isPointChoice,choiceForMunicipality,choiceAround,
- choiceKey,pushRecent,choiceLabel,matchesChoice,eventDistanceKm,formatDistance,locativeOf,resultPhrase,placeGroups,
+ choiceKey,pushRecent,choiceLabel,choiceShortLabel,matchesChoice,eventDistanceKm,formatDistance,locativeOf,resultPhrase,placeGroups,
  searchPlaces,nearbyMunicipalities,municipalityAt,locationFromUrl,plainText
 } from '../lib/location-choice.js';
 
@@ -55,6 +55,9 @@ test('labels for the place button',()=>{
  assert.equal(choiceLabel({...ogre,radiusKm:30}),'Ogre · 30 km');
  assert.equal(choiceLabel({...ogre,source:'browser',radiusKm:10}),'Mana vieta · 10 km');
  assert.equal(choiceLabel(choiceForMunicipality('Ogres novads')),'Ogres novads');
+ assert.equal(choiceShortLabel({...ogre,source:'browser',radiusKm:30}),'Tuvumā 30 km');
+ assert.equal(choiceShortLabel({...ogre,radiusKm:10}),'Ogre 10 km');
+ assert.equal(choiceShortLabel(null),'Visa Latvija');
 });
 
 test('events within the chosen place',()=>{

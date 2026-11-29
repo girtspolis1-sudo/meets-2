@@ -113,7 +113,7 @@ export default async function EventPage({params}){
    {/* The same facts as on the map card; the date chip and the full date are in the picture band. */}
    <div className="meets-detail-key-facts event-facts-page">
     <EventFacts event={event} today={today} clock={rigaClockMinutes()} hideWhen/>
-    <EventVenueFavorite event={event} compact fullLabel/>
+    <EventVenueFavorite event={event} compact fullLabel pin/>
    </div>
    {game&&<section className="meets-detail-game" aria-labelledby="game-title">
     <h2 id="game-title">Spēle</h2>

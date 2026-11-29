@@ -26,7 +26,8 @@ export function usePanelDismiss(open,onClose,panelRef,openerRef){
   function key(e){if(e.key==='Escape'){onClose();openerRef.current?.focus();}}
   function down(e){
    if(panelRef.current?.contains(e.target)||openerRef.current?.contains(e.target))return;
-   if(e.target.closest?.('.msearch-bar'))return;
+   // The bar, and a sheet opened from inside the panel (the place sheet), do not close it.
+   if(e.target.closest?.('.msearch-bar')||e.target.closest?.('.msheet-layer'))return;
    onClose();
   }
   document.addEventListener('keydown',key);
@@ -89,12 +90,14 @@ function Pill({on,onClick,children,title}){
 // Maksa · Citi · Sporta veids, then "Vēl" (the map's selects, the catalogue's own
 // choices in `more`). Sections whose options are not passed are left out.
 export function WhatPanel({portal=false,panelRef,onClose,count,f,set,periods=PERIODS,periodMode,changePeriod,from,to,today,publicTo,setFrom,setTo,setPeriodMode,
- audienceOptions=[],sportTypes=[],sourceCounts={},singleEventType='',competitionOptions=[],categories=[],countries=[],countryLabel=code=>code,onReset,onlineCount=null,more=null}){
+ audienceOptions=[],sportTypes=[],sourceCounts={},singleEventType='',competitionOptions=[],categories=[],countries=[],countryLabel=code=>code,onReset,onlineCount=null,more=null,where=null}){
  const sports=sportTypes.filter(t=>(sourceCounts[t.value]||0)>0||f.eventTypes?.includes(t.value));
  const selects=(singleEventType&&competitionOptions.length>0)||categories.length>0||countries.length>1;
  return <div id="msearch-what-panel" ref={panelRef} className={'msearch-panel msearch-panel-what'+(portal?' msearch-portal':'')} role="dialog" aria-label="Filtri">
   <div className="msearch-panel-head"><strong>Filtri</strong><button type="button" className="msearch-close" onClick={onClose} aria-label="Aizvērt filtrus">{I.close}</button></div>
   <div className="msearch-panel-body">
+   {/* The catalogue on phones: the place first, the same button as above the list. */}
+   {where&&<section className="msearch-section msearch-where-first"><h3>Kur</h3>{where}</section>}
    <Pills label="Kad">
     {periods.map(p=><Pill key={p.key} on={periodMode===p.key} onClick={()=>changePeriod(p.key)}>{p.label}</Pill>)}
    </Pills>

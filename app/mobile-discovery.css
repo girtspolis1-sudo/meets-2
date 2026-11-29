@@ -121,3 +121,34 @@
 .mhome-towns small{font-size:12px;color:var(--teksts-2)}
 /* Section links on the wider home page: at least 44px tall to tap (WCAG 2.5.8). */
 @media(max-width:760px){.meets-home-section-header a,.meets-home-games-links a{display:inline-flex;align-items:center;min-height:44px}}
+
+/* ---------- Catalogue on phones ---------- */
+.msheet-options a{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 12px;border-radius:12px;color:var(--tinte);font-size:15px;font-weight:650;text-decoration:none}
+.msearch-where-first .loc-pill{width:100%;justify-content:flex-start}
+.msearch-where-first .loc-pill .loc-pill-text{flex:1;text-align:left}
+@media(max-width:760px){
+ .catalog>.eyebrow,.catalog>.lead{display:none}
+ .catalog>h1{font-size:24px;line-height:1.15;margin:6px 0 4px;letter-spacing:-.6px}
+ .mcat-bar{position:sticky;top:0;z-index:6;display:grid;grid-template-columns:minmax(0,1fr) auto auto 44px;gap:5px;align-items:center;
+  margin:0 -16px;padding:8px 16px;background:var(--sniegs);border-bottom:1px solid transparent}
+ .mcat-bar .loc-pill{width:100%;gap:5px;padding:0 10px 0 9px;font-size:13.5px}
+ .mcat-bar .loc-pill>svg:last-child{display:none}
+ .mcat-chip{display:inline-flex;align-items:center;justify-content:center;gap:2px;min-height:44px;max-width:26vw;padding:0 8px 0 10px;border:1px solid var(--migla);border-radius:999px;
+  background:white;color:var(--tinte);font:inherit;font-size:13.5px;font-weight:750;cursor:pointer;position:relative}
+ .mcat-chip span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .mcat-chip svg{flex:none}
+ .mcat-chip.on{border-color:var(--tinte);background:var(--tinte);color:white}
+ .mcat-filters{width:44px;padding:0}
+ .mcat-count{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:var(--karmins);color:white;font-size:12px;font-weight:800;line-height:20px}
+ .catalog .catalog-search{margin:2px 0 4px}
+ .catalog .catalog-search-field{flex:1}
+ .mcat-result{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 0 4px}
+ .mcat-result p{margin:0;font-size:14px;line-height:1.35}
+ .mcat-more{flex:none;display:grid;place-items:center;width:44px;height:44px;border:1px solid var(--migla);border-radius:50%;background:white;color:var(--tinte);cursor:pointer}
+ .catalog .sync-text{min-height:0;margin:0}
+ .catalog .sync-text:empty{display:none}
+ /* Day headings stay under the bar, not behind it. */
+ .catalog .catalog-day-heading{top:60px}
+ .catalog .meets-catalog-image-grid.catalog-card-grid{grid-template-columns:minmax(0,1fr);gap:8px}
+ .catalog .catalog-long-running .catalog-card-grid{padding:0 8px 8px}
+}

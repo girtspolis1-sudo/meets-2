@@ -23,7 +23,8 @@ export default function BottomSheet({open,onClose,label='',className='',children
   const root=document.documentElement,overflow=root.style.overflow;
   root.style.overflow='hidden';
   function key(e){
-   if(e.key==='Escape'){e.preventDefault();closeRef.current();return;}
+   // Escape closes this sheet only, not a panel it was opened from.
+   if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();closeRef.current();return;}
    if(e.key!=='Tab'||!sheet)return;
    const items=[...sheet.querySelectorAll(FOCUSABLE)].filter(el=>el.offsetParent!==null);
    if(!items.length)return;
@@ -31,9 +32,9 @@ export default function BottomSheet({open,onClose,label='',className='',children
    if(e.shiftKey&&(document.activeElement===firstItem||document.activeElement===sheet)){e.preventDefault();last.focus();}
    else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();firstItem.focus();}
   }
-  document.addEventListener('keydown',key);
+  document.addEventListener('keydown',key,true);
   return()=>{
-   document.removeEventListener('keydown',key);
+   document.removeEventListener('keydown',key,true);
    root.style.overflow=overflow;
    const back=returnRef.current;
    if(back&&document.contains(back))back.focus({preventScroll:true});

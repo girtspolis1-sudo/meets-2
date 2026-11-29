@@ -5,14 +5,15 @@ import BottomSheet from './bottom-sheet.jsx';
 import {WherePanel} from '../karte/map-search.jsx';
 import {useLocationChoice} from '../../lib/location-store.js';
 import {DEFAULT_RADIUS,RADII,countLabel} from '../../lib/map-nearby.js';
-import {WHOLE_COUNTRY,choiceAround,choiceForMunicipality,choiceKey,choiceLabel,choiceName,isNovadsChoice,isPointChoice,placeGroups,searchPlaces} from '../../lib/location-choice.js';
+import {WHOLE_COUNTRY,choiceAround,choiceForMunicipality,choiceKey,choiceLabel,choiceName,choiceShortLabel,isNovadsChoice,isPointChoice,placeGroups,searchPlaces} from '../../lib/location-choice.js';
 
 // The place button on phones ("Ogre · 30 km") and its "Kur meklēt" sheet: the
 // map's WherePanel with the browser's position, all of Latvia, a search, the
 // recent places, every local government once with its number of events, and
 // the radius. Controlled: the page passes the choice it shows and gets the new one.
 // trigger(open): another opener instead of the place button (the home page's first-visit card).
-export default function LocationPicker({choice,onChange,events=[],countFor=null,className='',trigger=null}){
+// short: the narrow button of the catalogue's bar ("Tuvumā 30 km").
+export default function LocationPicker({choice,onChange,events=[],countFor=null,className='',trigger=null,short=false}){
  const [open,setOpen]=useState(false),[query,setQuery]=useState(''),[message,setMessage]=useState(''),[locating,setLocating]=useState(false);
  const {recent}=useLocationChoice();
  const groups=useMemo(()=>placeGroups(events),[events]);
@@ -49,7 +50,7 @@ export default function LocationPicker({choice,onChange,events=[],countFor=null,
  return <>
   {trigger?trigger(()=>setOpen(true)):<button type="button" className={'loc-pill'+(current&&current.source!=='fallback'?' is-set':'')+(className?' '+className:'')} aria-haspopup="dialog" aria-expanded={open}
    aria-label={'Vieta: '+choiceLabel(current)+'. Mainīt vietu'} onClick={()=>setOpen(true)}>
-   <Icon name="pin" size={17}/><span className="loc-pill-text">{choiceLabel(current)}</span><Icon name="chevron-down" size={15}/>
+   <Icon name="pin" size={17}/><span className="loc-pill-text">{short?choiceShortLabel(current):choiceLabel(current)}</span><Icon name="chevron-down" size={15}/>
   </button>}
   <BottomSheet open={open} onClose={close} className="msheet-where">
    <WherePanel className="mloc-panel" modal onClose={close} query={query} setQuery={setQuery} searching={locating}
