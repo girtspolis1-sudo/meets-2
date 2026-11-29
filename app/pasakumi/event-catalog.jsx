@@ -507,7 +507,10 @@ export default function EventCatalog({fallback=null}){
   {shared.group==='sport'&&<LevelSwitch level={level} onLevel={changeLevel} className="catalog-level-switch"/>}
 
   <div className="mcat-result phone-only">
-   <p aria-live={isPhone?'polite':'off'}>{data?<strong>{resultPhrase(resultCount,currentChoice,viewMode==='calendar'?'':period)}</strong>:'Ielādē pasākumus…'}</p>
+   <p aria-live={isPhone?'polite':'off'}>{data?<strong>{resultPhrase(resultCount,currentChoice,viewMode==='calendar'?'':period)}</strong>:'Ielādē pasākumus…'}
+    {/* Long exhibitions as on the map ("+ 11 ilgstoši"): opens the list of them below. */}
+    {viewMode==='cards'&&data&&listed.longRunning.length>0&&<button type="button" className="mcat-long" aria-expanded={showLong} aria-controls="long-running-list"
+     onClick={()=>setShowLong(open=>!open)}><span>{showLong?'− ':'+ '}{listed.longRunning.length} ilgstoši</span></button>}</p>
    <button type="button" className="mcat-more" aria-haspopup="dialog" aria-label="Skats un karte" onClick={()=>setSheet('view')}>
     <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="5" cy="12" r="1.8" fill="currentColor"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><circle cx="19" cy="12" r="1.8" fill="currentColor"/></svg></button>
   </div>
@@ -540,12 +543,12 @@ export default function EventCatalog({fallback=null}){
 
   {!data&&loading&&(fallback||<div className="catalog-card-grid catalog-skeleton" aria-hidden="true">{Array.from({length:6},(_,i)=><div key={i} className="catalog-skeleton-card"/>)}</div>)}
 
-  {viewMode==='cards'&&data&&listed.longRunning.length>0&&<section className={'catalog-long-running'+(showLong?' open':'')} aria-labelledby="long-running-title">
+  {viewMode==='cards'&&data&&listed.longRunning.length>0&&<section className={'catalog-long-running'+(showLong?' open':' is-closed')} aria-labelledby="long-running-title">
    <button type="button" className="catalog-long-running-toggle" aria-expanded={showLong} onClick={()=>setShowLong(open=>!open)}>
-    <span><strong id="long-running-title">Izstādes un ilgstoši pasākumi</strong><small>{countLabel(listed.longRunning.length)}, kas jau notiek un ilgst vairākas nedēļas</small></span>
+    <span><strong id="long-running-title">Izstādes un ilgstoši pasākumi<span className="phone-only"> · {listed.longRunning.length}</span></strong><small>{countLabel(listed.longRunning.length)}, kas jau notiek un ilgst vairākas nedēļas</small></span>
     <span aria-hidden="true">{showLong?'−':'+'}</span>
    </button>
-   {showLong&&<div className="catalog-card-grid meets-catalog-image-grid">{listed.longRunning.map(event=>isPhone
+   {showLong&&<div id="long-running-list" className="catalog-card-grid meets-catalog-image-grid">{listed.longRunning.map(event=>isPhone
     ?<CompactEventRow key={event.id} event={event} today={today} distanceKm={eventDistanceKm(event,currentChoice)}/>
     :<DiscoveryEventCard key={event.id} event={event} actions/>)}</div>}
   </section>}
