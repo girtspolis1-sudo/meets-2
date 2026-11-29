@@ -52,6 +52,9 @@ const CITIES=QUICK_PLACES.map(place=>({label:place.label,latitude:place.lat,long
 const FAR_DAYS=15;
 function esc(v=''){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]));}
 function norm(v=''){return String(v).toLocaleLowerCase('lv').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();}
+// Phones have 3 screen pixels per CSS pixel; drawing the map at 2 looks the same
+// and is less than half the GPU work on every move.
+function mapPixelRatio(){return Math.min(typeof window!=='undefined'&&window.devicePixelRatio||1,2);}
 function countryLabel(code){return ({LV:'Latvija',EE:'Igaunija',LT:'Lietuva'})[code]||'';}
 function insideBalticView(lat,lon){return lat>=BALTIC_VIEW.south&&lat<=BALTIC_VIEW.north&&lon>=BALTIC_VIEW.west&&lon<=BALTIC_VIEW.east;}
 function isSupportedMapEvent(e){
@@ -221,6 +224,7 @@ export default function OsmEventMap(){
  const defaultsSetRef=useRef(false);
  const focusEventId=searchParams.get('event')||'';
  const focusDatesSetRef=useRef(false),focusOpenedRef=useRef(false),markerByEventRef=useRef(new Map());
+ const markerStoreRef=useRef(new Map()),canvasRendererRef=useRef(null);
 
  useEffect(()=>{
   try{
@@ -302,7 +306,7 @@ export default function OsmEventMap(){
 
 
  useEffect(()=>{
-  const timer=window.setInterval(()=>setClockNow(new Date()),30000);
+  const timer=window.setInterval(()=>setClockNow(new Date()),60000);
   return()=>window.clearInterval(timer);
  },[]);
 
@@ -492,7 +496,7 @@ export default function OsmEventMap(){
       const maplibreGL=await enableMapLibre(L);
       if(cancelled)return;
       const style=MAP_STYLES[mapStyle]||MAP_STYLES.positron;
-      baseMapLayerRef.current=maplibreGL({style:style.url}).addTo(map);
+      baseMapLayerRef.current=maplibreGL({style:style.url,pixelRatio:mapPixelRatio()}).addTo(map);
       map.attributionControl.addAttribution('<a href="https://openfreemap.org/" target="_blank" rel="noopener noreferrer">OpenFreeMap</a> © OpenMapTiles · Data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a>');
       setMapMode('vector');
       setMapReady(true);
@@ -571,98 +575,131 @@ export default function OsmEventMap(){
   const style=MAP_STYLES[mapStyle]||MAP_STYLES.positron;
   removeLayerSafe(baseMapLayerRef.current);
   try{
-   baseMapLayerRef.current=L.maplibreGL({style:style.url}).addTo(mapRef.current);
+   baseMapLayerRef.current=L.maplibreGL({style:style.url,pixelRatio:mapPixelRatio()}).addTo(mapRef.current);
   }catch(error){
    console.warn('map_style_failed_switching_to_raster',error);
    setMapRetry(value=>value+1);
   }
  },[mapReady,mapMode,mapStyle]);
 
+ // Clicking a place opens its events; the handler reads the latest state through a ref,
+ // so a marker can stay on the map while the filters around it change.
+ const openPlaceRef=useRef(null);
+ openPlaceRef.current=(key,eventId)=>{
+  setHighlightedId(String(eventId||''));
+  setPlaceKey(key);
+  setLocationPrompt(false);
+  setPanel('');
+  setLocationResults([]);
+  setLocationMessage('');
+ };
+ // The two marker layers live as long as the map. Places outside the chosen
+ // filters are grey dots drawn together on one canvas; the chosen ones are pins.
  useEffect(()=>{
   if(!mapReady||!mapRef.current)return;
   const L=leafletRef.current,map=mapRef.current;
-  backgroundLayerRef.current?.remove();activeLayerRef.current?.remove();
+  const renderer=L.canvas({pane:'backgroundMarkers',padding:0.3});
   const bg=L.layerGroup(),active=L.layerGroup();
   if(!hidePinsRef.current){bg.addTo(map);active.addTo(map);}
   backgroundLayerRef.current=bg;activeLayerRef.current=active;
+  canvasRendererRef.current=renderer;
+  markerStoreRef.current=new Map();
+  return()=>{bg.remove();active.remove();renderer.remove?.();backgroundLayerRef.current=null;activeLayerRef.current=null;canvasRendererRef.current=null;markerStoreRef.current=new Map();};
+ },[mapReady]);
 
+ useEffect(()=>{
+  const bg=backgroundLayerRef.current,active=activeLayerRef.current;
+  if(!mapReady||!mapRef.current||!bg||!active)return;
+  const L=leafletRef.current;
+  const store=markerStoreRef.current;
+  const seen=new Set();
   const indexByCoordinate=new Map();
-  markerByEventRef.current=new Map();
-  const built=[];
+  const byEvent=new Map();
+  const todayIso=rigaTodayIso(clockNow);
   for(const group of locationGroups){
    const [displayLat,displayLon]=groupPosition(group,indexByCoordinate);
    const activeInGroup=group.events.filter(e=>activeIds.has(e.id));
    const isActive=activeInGroup.length>0;
    const chosenEvents=isActive?activeInGroup:group.events;
-   const todayIso=rigaTodayIso(clockNow);
    // The day's own events lead the pin; a running exhibition only when nothing else is there.
    const foreground=chosenEvents.filter(e=>!isBackgroundLong(e,todayIso));
    const nearest=closestFirst(foreground.length?foreground:chosenEvents)[0]||chosenEvents[0];
-   const longPin=!foreground.length;
-   const running=String(nearest.date_from||'')<todayIso&&durationKind(nearest)!=='short';
-   const term=eventTerm(nearest,rigaTodayIso(clockNow),clockNow);
-   const shownCount=isActive?activeInGroup.length:group.events.length;
-   const dimmed=!isActive;
-   // More than 15 days ahead: kept in the background, faint and grey, so the near events stand out.
-   const far=term.days!=null&&term.days>FAR_DAYS;
-   const saved=group.events.some(e=>favorites.has(String(e.id)));
-   const group0=eventGroup(nearest);
-   // A pin whose events are all one sport shows that sport (⚽ 🏀 🏒 …).
-   const sport=groupedSportIcon(chosenEvents);
-   const pinIcon=sport?'<span class="c3-pin-sport" title="'+esc(sport.label)+'">'+iconSvg(sport.icon,22)+'</span>':categoryIconSvg(group0,22);
-   // C3 "minimal duo icon": the category icon leads, the days badge is a small
-   // accent. Only events at the very same place share a pin (with a count).
-   // Exhibitions and other long events: a framed pin with no countdown, kept below the rest.
-   // Festival weeks and an exhibition's last days show until when instead of "0d".
-   const badge=longPin?'':running?'<span class="c3-pin-days c3-pin-until">'+esc(untilBadge(nearest))+'</span>':null;
-   const html='<span class="c3-pin tone-'+esc(term.tone)+(dimmed?' dimmed':'')+(far?' far':'')+(longPin?' long':'')+'">'+
-     (longPin?'<svg class="c3-pin-shape" width="44" height="56" viewBox="0 0 44 56" aria-hidden="true"><path d="M9 6h26a6 6 0 0 1 6 6v24a6 6 0 0 1-6 6h-8l-5 10-5-10H9a6 6 0 0 1-6-6V12a6 6 0 0 1 6-6Z"/></svg>'
-      :'<svg class="c3-pin-shape" width="44" height="56" viewBox="0 0 44 56" aria-hidden="true"><path d="M22 54C22 54 4 35 4 21.5A18 18 0 1 1 40 21.5C40 35 22 54 22 54Z"/></svg>')+
-     '<span class="c3-pin-icon">'+pinIcon+'</span>'+
-     (badge!==null?badge:term.days===0?'<span class="c3-pin-days c3-pin-now'+(term.tone==='ended'?' ended':'')+'" aria-hidden="true"></span>':'<span class="c3-pin-days">'+esc(term.badge)+'</span>')+
-     (saved?'<span class="c3-pin-saved" title="Saglabāts"><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.8a5.3 5.3 0 0 0-7.5 0L12 6.1l-1.3-1.3a5.3 5.3 0 0 0-7.5 7.5L12 21l8.8-8.7a5.3 5.3 0 0 0 0-7.5Z"/></svg></span>':'')+
-     // Several events here: dots under the pin, one per event from the soonest, coloured like the legend.
-     (shownCount>1&&!dimmed?pinDots(chosenEvents,todayIso):shownCount>1?'<span class="c3-pin-count">'+shownCount+'</span>':'')+
-   '</span>';
-   const size=dimmed?[34,44]:[44,56];
-   const icon=L.divIcon({className:'c3-pin-wrap',html,iconSize:size,iconAnchor:[size[0]/2,size[1]-2],tooltipAnchor:[size[0]/2,-size[1]/2]});
-   const label=nearest.title+', '+term.label+(shownCount>1?', šajā vietā '+shownCount+' pasākumi: '+scheduleText(chosenEvents,todayIso):'');
-   const marker=L.marker([displayLat,displayLon],{icon,pane:!isActive?'backgroundMarkers':far||longPin?'farMarkers':'activeMarkers',keyboard:isActive,title:label,alt:label,riseOnHover:true});
-   if(canHover){
-    const place=[nearest.venue_name,nearest.settlement||nearest.municipality].filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i).join(', ');
-    const image=String(nearest.cover_image_url||'').startsWith('https://')?nearest.cover_image_url:'';
-    const category=sport?.label||HOME_CATEGORY_FILTERS[group0]?.title||nearest.primary_category||'';
-    const time=String(nearest.time_from||'').slice(0,5);
-    marker.bindTooltip('<div class="c3-preview">'+
-     (image?'<img src="'+esc(image)+'" alt="" loading="lazy">':'')+
-     '<div class="c3-preview-body"><span class="c3-preview-term tone-'+esc(term.tone)+'">'+esc(term.label)+'</span>'+
-     '<strong>'+esc(nearest.title)+'</strong>'+
-     (time?'<span>'+esc(time)+'</span>':'')+(place?'<span>'+esc(place)+'</span>':'')+
-     (shownCount>1?'<span class="c3-preview-more">Vēl '+(shownCount-1)+' šajā vietā</span>':'')+
-     '</div>'+(category?'<div class="c3-preview-category">'+categoryIconSvg(group0,15)+esc(category)+'</div>':'')+
-    '</div>',{direction:'right',offset:[10,0],opacity:1,className:'c3-preview-tooltip'});
+   let sig,build;
+   if(!isActive){
+    // Outside the filters: a small grey dot on the shared canvas, still clickable.
+    sig='bg|'+displayLat+','+displayLon;
+    build=()=>L.circleMarker([displayLat,displayLon],{renderer:canvasRendererRef.current,radius:5,weight:1.5,color:'#ffffff',opacity:1,fillColor:'#a3abb5',fillOpacity:.95,bubblingMouseEvents:false});
+   }else{
+    const longPin=!foreground.length;
+    const running=String(nearest.date_from||'')<todayIso&&durationKind(nearest)!=='short';
+    const term=eventTerm(nearest,todayIso,clockNow);
+    const shownCount=activeInGroup.length;
+    // More than 15 days ahead: kept in the background, faint and grey, so the near events stand out.
+    const far=term.days!=null&&term.days>FAR_DAYS;
+    const saved=group.events.some(e=>favorites.has(String(e.id)));
+    const group0=eventGroup(nearest);
+    // A pin whose events are all one sport shows that sport (⚽ 🏀 🏒 …).
+    const sport=groupedSportIcon(chosenEvents);
+    const pinIcon=sport?'<span class="c3-pin-sport" title="'+esc(sport.label)+'">'+iconSvg(sport.icon,22)+'</span>':categoryIconSvg(group0,22);
+    // C3 "minimal duo icon": the category icon leads, the days badge is a small
+    // accent. Only events at the very same place share a pin (with a count).
+    // Exhibitions and other long events: a framed pin with no countdown, kept below the rest.
+    // Festival weeks and an exhibition's last days show until when instead of "0d".
+    const badge=longPin?'':running?'<span class="c3-pin-days c3-pin-until">'+esc(untilBadge(nearest))+'</span>':null;
+    const shapePath=longPin?'M9 6h26a6 6 0 0 1 6 6v24a6 6 0 0 1-6 6h-8l-5 10-5-10H9a6 6 0 0 1-6-6V12a6 6 0 0 1 6-6Z':'M22 54C22 54 4 35 4 21.5A18 18 0 1 1 40 21.5C40 35 22 54 22 54Z';
+    // The shadow is a plain offset shape, not a CSS filter: a filter on hundreds of
+    // pins is redrawn on every map move and keeps a phone's GPU busy.
+    const html='<span class="c3-pin tone-'+esc(term.tone)+(far?' far':'')+(longPin?' long':'')+'">'+
+      '<svg class="c3-pin-shade" width="44" height="56" viewBox="0 0 44 56" aria-hidden="true"><path d="'+shapePath+'"/></svg>'+
+      '<svg class="c3-pin-shape" width="44" height="56" viewBox="0 0 44 56" aria-hidden="true"><path d="'+shapePath+'"/></svg>'+
+      '<span class="c3-pin-icon">'+pinIcon+'</span>'+
+      (badge!==null?badge:term.days===0?'<span class="c3-pin-days c3-pin-now'+(term.tone==='ended'?' ended':'')+'" aria-hidden="true"></span>':'<span class="c3-pin-days">'+esc(term.badge)+'</span>')+
+      (saved?'<span class="c3-pin-saved" title="Saglabāts"><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.8a5.3 5.3 0 0 0-7.5 0L12 6.1l-1.3-1.3a5.3 5.3 0 0 0-7.5 7.5L12 21l8.8-8.7a5.3 5.3 0 0 0 0-7.5Z"/></svg></span>':'')+
+      // Several events here: dots under the pin, one per event from the soonest, coloured like the legend.
+      (shownCount>1?pinDots(chosenEvents,todayIso):'')+
+    '</span>';
+    const label=nearest.title+', '+term.label+(shownCount>1?', šajā vietā '+shownCount+' pasākumi: '+scheduleText(chosenEvents,todayIso):'');
+    const pane=far||longPin?'farMarkers':'activeMarkers';
+    let tooltip='';
+    if(canHover){
+     const place=[nearest.venue_name,nearest.settlement||nearest.municipality].filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i).join(', ');
+     const image=String(nearest.cover_image_url||'').startsWith('https://')?nearest.cover_image_url:'';
+     const category=sport?.label||HOME_CATEGORY_FILTERS[group0]?.title||nearest.primary_category||'';
+     const time=String(nearest.time_from||'').slice(0,5);
+     tooltip='<div class="c3-preview">'+
+      (image?'<img src="'+esc(image)+'" alt="" loading="lazy">':'')+
+      '<div class="c3-preview-body"><span class="c3-preview-term tone-'+esc(term.tone)+'">'+esc(term.label)+'</span>'+
+      '<strong>'+esc(nearest.title)+'</strong>'+
+      (time?'<span>'+esc(time)+'</span>':'')+(place?'<span>'+esc(place)+'</span>':'')+
+      (shownCount>1?'<span class="c3-preview-more">Vēl '+(shownCount-1)+' šajā vietā</span>':'')+
+      '</div>'+(category?'<div class="c3-preview-category">'+categoryIconSvg(group0,15)+esc(category)+'</div>':'')+
+     '</div>';
+    }
+    sig=['pin',displayLat,displayLon,pane,html,label,tooltip].join('|');
+    build=()=>{
+     const icon=L.divIcon({className:'c3-pin-wrap',html,iconSize:[44,56],iconAnchor:[22,54],tooltipAnchor:[22,-28]});
+     const marker=L.marker([displayLat,displayLon],{icon,pane,keyboard:true,title:label,alt:label,riseOnHover:true});
+     if(tooltip)marker.bindTooltip(tooltip,{direction:'right',offset:[10,0],opacity:1,className:'c3-preview-tooltip'});
+     return marker;
+    };
    }
-   marker.on('click',()=>{
-    marker.closeTooltip?.();
-    setHighlightedId(String(nearest?.id||''));
-    setPlaceKey(group.key);
-    setLocationPrompt(false);
-    setPanel('');
-    setLocationResults([]);
-    setLocationMessage('');
-   });
-   for(const e of group.events)markerByEventRef.current.set(String(e.id),marker);
-   built.push({marker,isActive,events:group.events});
+   seen.add(group.key);
+   let item=store.get(group.key);
+   if(!item||item.sig!==sig){
+    item?.marker.remove();
+    const marker=build();
+    const nearestId=String(nearest?.id||'');
+    marker.on('click',()=>{marker.closeTooltip?.();openPlaceRef.current?.(group.key,nearestId);});
+    marker.addTo(isActive?active:bg);
+    item={sig,marker};
+    store.set(group.key,item);
+   }
+   for(const e of group.events)byEvent.set(String(e.id),item.marker);
   }
-
-  // Every place keeps its own pin at every zoom level: no count bubbles that
-  // merge different places.
-  const shown=new Map();
-  for(const item of built){
-   item.marker.addTo(item.isActive?active:bg);
-   for(const e of item.events)shown.set(String(e.id),item.marker);
-  }
-  shownMarkerRef.current=shown;
+  // Places that are no longer in the catalogue.
+  for(const [key,item] of store)if(!seen.has(key)){item.marker.remove();store.delete(key);}
+  markerByEventRef.current=byEvent;
+  shownMarkerRef.current=byEvent;
  },[mapReady,locationGroups,activeIds,clockNow,favorites,canHover]);
 
  useEffect(()=>{
@@ -739,7 +776,7 @@ export default function OsmEventMap(){
    const icon=L.divIcon({className:'marea-wrap',html,iconSize:[size,size],iconAnchor:[size/2,size/2]});
    L.marker([g.lat,g.lon],{icon,pane:'activeMarkers',title:g.name+', '+countLabel(g.count),alt:g.name,keyboard:true,riseOnHover:true}).on('click',()=>chooseArea(g.name)).addTo(layer);
   });
- },[mapReady,showAreas,novadsAreas,locationGroups,activeIds,clockNow,favorites,canHover]);
+ },[mapReady,showAreas,novadsAreas]);
 
  useEffect(()=>{
   if(focusOpenedRef.current||!focusEventId||!mapReady||!mapRef.current)return;
