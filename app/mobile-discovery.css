@@ -43,10 +43,81 @@
 .msheet-where .msearch-show{flex:1}
 .mloc-radius{margin-top:4px}
 .mloc-group{margin-top:16px}
-.mloc-group h3,.mloc-radius h3{margin:0 0 6px;font-size:11px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--teksts-2)}
+.mloc-group h3,.mloc-radius h3{margin:0 0 6px;font-size:12px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--teksts-2)}
 .mloc-list{list-style:none;margin:0;padding:0}
 .mloc-list li+li{border-top:1px solid var(--migla)}
 .mloc-list button{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:46px;padding:0 4px;border:0;background:transparent;color:var(--tinte);
  font:inherit;font-size:15px;font-weight:600;text-align:left;cursor:pointer}
 .mloc-list button small{color:var(--teksts-2);font-weight:600;font-variant-numeric:tabular-nums}
 .mloc-list button.on{color:var(--karmins);font-weight:800}
+
+/* ---------- Compact event row (phone lists) ---------- */
+.cev-list{display:flex;flex-direction:column;gap:8px;margin:0;padding:0}
+.cev-row{position:relative;display:grid;grid-template-columns:46px minmax(0,1fr) auto;align-items:center;gap:10px;min-height:72px;padding:8px 6px 8px 8px;
+ background:white;border:1px solid var(--migla);border-radius:14px;color:var(--tinte)}
+.cev-row:focus-within{border-color:var(--tinte)}
+.cev-icon{display:grid;place-items:center;width:46px;height:46px;border-radius:11px;color:white}
+.cev-main{min-width:0;display:flex;flex-direction:column;gap:1px}
+.cev-when{display:flex;align-items:center;gap:6px;margin:0;line-height:1.2;font-size:12px}
+.cev-when .when-chip{padding:0;border:0;background:none;font-size:12px;font-weight:800;min-height:0}
+.cev-free{font-size:12px;font-weight:700;color:var(--priede)}
+.cev-title{margin:0;font-family:var(--font-body);font-size:14.5px;font-weight:750;line-height:1.25;letter-spacing:0;
+ display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+/* The whole row opens the event; the heart sits above that link. */
+.cev-link{color:inherit;text-decoration:none}
+.cev-link::after{content:"";position:absolute;inset:0;border-radius:14px}
+.cev-link:focus-visible{outline:none}
+.cev-link:focus-visible::after{outline:2px solid var(--karmins);outline-offset:2px}
+.cev-place{margin:0;font-size:12.5px;line-height:1.3;color:var(--teksts-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cev-place b{color:var(--tinte);font-weight:800}
+.cev-row .meets-card-favorite{position:relative;z-index:1}
+.cev-row .meets-card-favorite-button{width:44px;height:44px;border:0;background:transparent;color:var(--teksts-2)}
+.cev-row .meets-card-favorite-button.is-saved{color:var(--karmins)}
+.cev-row .meets-card-favorite-button.is-saved svg{fill:var(--karmins-soft)}
+.cev-row .meets-card-favorite-status{position:absolute;right:0;top:100%;z-index:2;white-space:nowrap;font-size:12px}
+
+/* ---------- Home page on phones ---------- */
+.meets-home-desktop{display:contents}
+.phone-collapse-toggle{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:48px;padding:0 14px;border:1px solid var(--migla);
+ border-radius:14px;background:white;color:var(--tinte);font:inherit;font-size:15px;font-weight:750;cursor:pointer}
+.phone-collapse.is-open .phone-collapse-toggle svg{transform:rotate(180deg)}
+@media(max-width:760px){
+ .phone-collapse:not(.is-open) .phone-collapse-body{display:none}
+ .phone-collapse-body{display:grid;gap:12px;padding-top:12px}
+ .meets-home-browse>h2{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+ /* The hero: one line and a sub-line; the map and list buttons are in the bottom bar. */
+ .meets-discovery-hero{min-height:0;padding:14px 16px 13px;border-radius:18px;grid-template-columns:minmax(0,1fr)}
+ .meets-discovery-hero .meets-hero-message h1{font-size:22px;line-height:1.15;letter-spacing:-.6px;margin:0 0 3px}
+ .meets-discovery-hero .meets-hero-message h1 br,.meets-discovery-hero .meets-hero-message h1 em{display:none}
+ .meets-discovery-hero .meets-hero-message>p{margin:0;font-size:13px}
+ .meets-discovery-hero .meets-hero-ctas,.meets-discovery-hero .meets-hero-chips{display:none}
+}
+.mhome{display:flex;flex-direction:column;gap:12px;margin:12px 0 8px}
+.mhome-ask{display:flex;flex-direction:column;gap:8px;padding:14px;border:1.5px solid var(--karmins);border-radius:16px;background:white}
+.mhome-ask h2{margin:0;font-family:var(--font-body);font-size:17px;font-weight:800;letter-spacing:0}
+.mhome-ask p{margin:0 0 2px;font-size:13.5px;line-height:1.45;color:var(--teksts-2)}
+.mhome-ask-primary,.mhome-ask-secondary{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:46px;border-radius:12px;font:inherit;font-size:14.5px;font-weight:800;cursor:pointer}
+.mhome-ask-primary{border:0;background:var(--karmins);color:white}
+.mhome-ask-primary:disabled{opacity:.75}
+.mhome-ask-secondary{border:1px solid var(--migla);background:white;color:var(--tinte)}
+.mhome-note{font-size:13px;color:var(--teksts-2)}
+.mhome-bar{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+.mhome-days{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;width:100%;padding:3px;border:1px solid var(--migla);border-radius:13px;background:white}
+.mhome-days button{min-height:40px;border:0;border-radius:10px;background:transparent;color:var(--teksts-2);font:inherit;font-size:13.5px;font-weight:750;cursor:pointer}
+.mhome-days button.on{background:var(--tinte);color:white}
+.mhome-head{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin-top:4px}
+.mhome-head h2{margin:0;font-size:19px;line-height:1.2;letter-spacing:-.02em}
+.mhome-head p{margin:2px 0 0;font-size:12.5px;color:var(--teksts-2);line-height:1.3}
+.mhome-count{color:var(--teksts-2);font-weight:600}
+.mhome-all{display:inline-flex;align-items:center;min-height:44px;flex:none;color:var(--karmins);font-size:13.5px;font-weight:800;text-decoration:none}
+.mhome-section{display:flex;flex-direction:column;gap:10px;margin-top:8px}
+.mhome-empty{display:flex;flex-direction:column;gap:6px;padding:16px;border:1px dashed var(--migla);border-radius:14px;background:white}
+.mhome-empty p{margin:0;font-size:13.5px;color:var(--teksts-2)}
+.mhome-loading{padding:16px;color:var(--teksts-2);font-size:14px}
+.mhome-towns{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mhome-towns a{display:flex;flex-direction:column;justify-content:center;min-height:56px;padding:8px 12px;border:1px solid var(--migla);border-radius:12px;background:white;color:var(--tinte);text-decoration:none}
+.mhome-towns strong{font-size:13.5px;line-height:1.25}
+.mhome-towns small{font-size:12px;color:var(--teksts-2)}
+/* Section links on the wider home page: at least 44px tall to tap (WCAG 2.5.8). */
+@media(max-width:760px){.meets-home-section-header a,.meets-home-games-links a{display:inline-flex;align-items:center;min-height:44px}}

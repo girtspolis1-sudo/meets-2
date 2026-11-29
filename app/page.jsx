@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import HomeFeatured from './home-featured.jsx';
+import PhoneCollapse from './components/phone-collapse.jsx';
 import CategoryIcon from './components/category-icon.jsx';
 import {HOME_CATEGORY_FILTERS,HOME_GROUP_KEYS} from '../lib/home-category-filters.js';
 import {nearestEvents} from '../lib/home-server.js';
@@ -57,9 +58,12 @@ export default async function Home(){
   </section>}
   {towns.length>0&&<nav className="meets-home-browse" aria-labelledby="home-browse-title">
    <h2 id="home-browse-title">Pasākumi pa novadiem un interesēm</h2>
-   <ul className="meets-home-browse-list">{towns.slice(0,16).map(t=><li key={t.slug}><Link href={listingPath({municipalitySlug:t.slug})}>{t.name}</Link></li>)}</ul>
-   <ul className="meets-home-browse-list">{GROUPS.map(g=><li key={g.key}><Link href={listingPath({category:g.key})}>{g.title}</Link></li>)}</ul>
-   {leagues.length>0&&<ul className="meets-home-browse-list" aria-label="Sporta līgas">{leagues.map(l=><li key={l.slug}><Link href={l.path}>{l.name}</Link></li>)}</ul>}
+   {/* Phones fold the lists under one button (the links stay in the HTML). */}
+   <PhoneCollapse title="Visi novadi un tēmas">
+    <ul className="meets-home-browse-list">{towns.slice(0,16).map(t=><li key={t.slug}><Link href={listingPath({municipalitySlug:t.slug})}>{t.name}</Link></li>)}</ul>
+    <ul className="meets-home-browse-list">{GROUPS.map(g=><li key={g.key}><Link href={listingPath({category:g.key})}>{g.title}</Link></li>)}</ul>
+    {leagues.length>0&&<ul className="meets-home-browse-list" aria-label="Sporta līgas">{leagues.map(l=><li key={l.slug}><Link href={l.path}>{l.name}</Link></li>)}</ul>}
+   </PhoneCollapse>
   </nav>}
  </div>;
 }

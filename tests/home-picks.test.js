@@ -88,3 +88,39 @@ test('games this week: adult games only, nearest first with a place',()=>{
  assert.deepEqual(gameSports(list,today),[{label:'Basketbols',count:1},{label:'Hokejs',count:1}]);
  assert.deepEqual(homeGames(list,today,{sport:'Hokejs'}).map(e=>e.id),['h-liepaja']);
 });
+
+test('phone list: inside the chosen radius or local government, by day then distance',async()=>{
+ const {nearList}=await import('../lib/home-picks.js');
+ const at=(lat,lon,o={})=>({latitude:lat,longitude:lon,...o});
+ const events=[
+  ev('far',at(56.95,24.1,{municipality:'Rīgas valstspilsēta'})),
+  ev('near2',at(56.84,24.64,{municipality:'Ogres novads'})),
+  ev('near1',at(56.817,24.615,{municipality:'Ogres novads'})),
+  ev('tomorrow',at(56.817,24.615,{municipality:'Ogres novads',date_from:'2026-11-29',date_to:'2026-11-29'})),
+  ev('kaunas',at(54.9,23.9,{municipality:'Kaunas',country_code:'LT'})),
+  ev('nowhere',{municipality:'Ogres novads'})
+ ];
+ const ogre={lat:56.8162,lon:24.614,label:'Ogre',source:'place',radiusKm:10};
+ const week=nearList(events,today,{choice:ogre});
+ assert.deepEqual(week.events.map(e=>e.id),['near1','near2','tomorrow']);
+ assert.equal(week.total,3);
+ assert.deepEqual(nearList(events,today,{choice:ogre,period:'today'}).events.map(e=>e.id),['near1','near2']);
+ const novads={source:'novads',municipality:'Ogres novads',label:'Ogres novads',lat:56.8162,lon:24.614,radiusKm:0};
+ assert.equal(nearList(events,today,{choice:novads}).total,4);
+ const all=nearList(events,today,{choice:null});
+ assert.ok(!all.events.some(e=>e.id==='kaunas'),'abroad is left out for all of Latvia');
+ assert.deepEqual(nearList(events,today,{choice:ogre,exclude:new Set(['near1'])}).events.map(e=>e.id),['near2','tomorrow']);
+});
+
+test('a game listed higher is not repeated in "Spēles šonedēļ"',async()=>{
+ const {homeGames}=await import('../lib/home-picks.js');
+ const game=id=>ev(id,{event_type:'sports_match',primary_category:'Sports',sport_level:'senior'});
+ assert.deepEqual(homeGames([game('a'),game('b')],today,{exclude:new Set(['a'])}).map(e=>e.id),['b']);
+});
+
+test('phone list: today\'s finished events drop off once the clock is known',async()=>{
+ const {nearList}=await import('../lib/home-picks.js');
+ const events=[ev('done',{time_from:'09:00',time_to:'10:00'}),ev('later',{time_from:'18:00'})];
+ assert.deepEqual(nearList(events,today,{period:'today',clock:11*60}).events.map(e=>e.id),['later']);
+ assert.deepEqual(nearList(events,today,{period:'today'}).events.map(e=>e.id),['done','later']);
+});

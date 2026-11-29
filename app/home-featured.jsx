@@ -11,6 +11,7 @@ import {QUICK_PLACES,NEAR_PLACES,distanceKm} from '../lib/event-calendar.js';
 import {sportIcon} from '../lib/event-map-icons.js';
 import {SPORTS_PATH,YOUTH_SPORTS_PATH} from '../lib/nav-sections.js';
 import DiscoveryEventCard from './components/discovery-event-card.jsx';
+import HomePhone from './home-phone.jsx';
 
 const FAVORITES='meets_favorites_v1';
 const SESSION='meets_user_session_v1';
@@ -77,8 +78,10 @@ export default function HomeFeatured({initialPicks=[],initialGames=[],initialSpo
 
  const all=data?.events,today=rigaTodayIso();
  const selection=useMemo(()=>all?homeSelection(all,today,{origin:place,period}):{events:initialPicks,radius:0},[all,today,place,period,initialPicks]);
- const games=useMemo(()=>all?homeGames(all,today,{origin:place,sport})
-  :initialGames.filter(e=>!sport||sportIcon(e)?.label===sport),[all,today,place,sport,initialGames]);
+ // A game already in "Tuvākajās dienās" is not repeated below.
+ const listed=useMemo(()=>new Set(selection.events.map(e=>String(e.id))),[selection]);
+ const games=useMemo(()=>all?homeGames(all,today,{origin:place,sport,exclude:listed})
+  :initialGames.filter(e=>(!sport||sportIcon(e)?.label===sport)&&!listed.has(String(e.id))),[all,today,place,sport,initialGames,listed]);
  const sports=useMemo(()=>all?gameSports(all,today):initialSports,[all,today,initialSports]);
  const saved=useMemo(()=>{
   const ids=new Set(favorites);
@@ -92,7 +95,10 @@ export default function HomeFeatured({initialPicks=[],initialGames=[],initialSpo
  const side=saved.length>0||follows>0;
  const chip=(active,label,onClick,extra={})=><button type="button" className={'meets-home-chip'+(active?' active':'')} aria-pressed={active} onClick={onClick} {...extra}>{label}</button>;
 
+ // Phones get their own layout (home-phone.jsx); this one is drawn for wider screens.
  return <>
+  <HomePhone events={all} today={today} initialPicks={initialPicks} initialGames={initialGames}/>
+  <div className="desktop-only meets-home-desktop">
   <section className="meets-home-where" aria-label="Kur un kad">
    <div ref={placesRef} className="meets-home-chip-row" role="group" aria-label="Kur">
     {chip(key==='me',<><Icon name="locate" size={16}/>{locating?'Nosaka…':'Mana atrašanās vieta'}</>,chooseMe,{disabled:locating})}
@@ -147,5 +153,6 @@ export default function HomeFeatured({initialPicks=[],initialGames=[],initialSpo
     :<p className="meets-muted">Šonedēļ šim sporta veidam spēļu nav.</p>}
    <p className="meets-home-games-links"><Link href={SPORTS_PATH}>Visas spēles →</Link><Link href={YOUTH_SPORTS_PATH}>Jauniešu sports →</Link></p>
   </section>}
+  </div>
  </>;
 }
