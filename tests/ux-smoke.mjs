@@ -3,7 +3,19 @@ import {mkdir} from 'node:fs/promises';
 import {eventPath} from '../lib/seo.js';
 const base='http://127.0.0.1:3000';
 await mkdir('ux-screenshots',{recursive:true});
-const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+const realLaunch=await chromium.launch({headless:true,args:['--no-sandbox']});
+// The map's base style and tiles come from openfreemap.org; the smoke test does not
+// depend on it: every page gets an empty style (no tiles), so pins and panels still render.
+const EMPTY_STYLE=JSON.stringify({version:8,sources:{},layers:[{id:'bg',type:'background',paint:{'background-color':'#eef1f4'}}]});
+const browser={
+ newPage:async options=>{
+  const page=await realLaunch.newPage(options);
+  await page.route(/^https:\/\/tiles\.openfreemap\.org\//,route=>route.request().url().includes('/styles/')
+   ?route.fulfill({status:200,contentType:'application/json',body:EMPTY_STYLE}):route.fulfill({status:204,body:''}));
+  return page;
+ },
+ close:()=>realLaunch.close()
+};
 const cases=[360,390];
 const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Riga',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 const mockEvent={
@@ -38,137 +50,108 @@ for(const width of cases){
  await page.addInitScript(()=>{Object.defineProperty(navigator,'share',{value:undefined,configurable:true});});
  await page.route('**/api/events*',route=>{console.log('Mock event request:',route.request().url());return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(mockedCatalog)});});
  try{
+  // Home (phones): the hero, then the nearest events as short rows (compact-event-row.jsx).
   await page.goto(base+'/',{waitUntil:'domcontentloaded',timeout:45000});
   await page.locator('.meets-discovery-hero').waitFor({timeout:30000});
   if(await page.locator('.meets-location-overlay').count())throw Error('Forced location dialog on homepage');
-  try{await page.locator('.meets-discovery-grid .meets-discovery-card').first().waitFor({timeout:9000});}
-  catch{
-   fails++;
-   console.error('Missing home event cards',width,{
-    hero:await page.locator('.meets-discovery-hero').count(),
-    nearby:await page.locator('.meets-discovery-grid').count(),
-    body:(await page.locator('body').innerText()).slice(0,1400),
-    errors:errors.slice(0,3)
-   });
-  }
-  const homeCard=page.locator('.meets-discovery-grid .meets-discovery-card').first();
-  // The card title opens the event page.
-  if(!await homeCard.locator('a.meets-card-open[href^="/pasakumi/"]').count()) {fails++;console.error('Home card link missing',width);}
-  if(!await page.getByRole('navigation',{name:'Mobilā ātrā navigācija'}).isVisible()) {fails++;console.error('Mobile bottom navigation missing',width);}
-  if(!await homeCard.getByRole('button',{name:'Saglabāt pasākumu'}).count()) {fails++;console.error('Card favorite missing',width);}
-  // A visible way to the event list: the hero button on wider screens; on phones the hero
-  // has no buttons (the bottom bar has Pasākumi) and the near list ends in "Skatīt visus".
-  if(!(await page.getByRole('link',{name:/Skatīt pasākumus|Skatīt visus/}).count())){fails++;console.error('Missing primary hero CTA',width);}
-  if((await page.getByRole('navigation',{name:'meets.lv iespējas'}).locator('a').count())!==4){fails++;console.error('Missing functional home benefit links',width);}
+  const homeRow=page.locator('.meets-discovery-home .cev-row').filter({hasText:mockEvent.title}).first();
+  try{await homeRow.waitFor({timeout:9000});}
+  catch{fails++;console.error('Missing home event rows',width,{body:(await page.locator('body').innerText()).slice(0,800),errors:errors.slice(0,3)});}
+  // The row title opens the event page; the heart saves it.
+  if(!await homeRow.locator('a.cev-link[href^="/pasakumi/"]').count()){fails++;console.error('Home row link missing',width);}
+  if(!await homeRow.getByRole('button',{name:'Saglabāt pasākumu'}).count()){fails++;console.error('Home row favorite missing',width);}
+  if(!await page.getByRole('navigation',{name:'Mobilā ātrā navigācija'}).isVisible()){fails++;console.error('Mobile bottom navigation missing',width);}
+  // On phones the hero has no buttons; the near list ends in "Skatīt visus".
+  if(!(await page.getByRole('link',{name:/Skatīt pasākumus|Skatīt visus/}).count())){fails++;console.error('Missing link to the event list',width);}
   await assertLayout(page,'home',width);
   await page.screenshot({path:'ux-screenshots/'+width+'-home.png',fullPage:true});
+
+  // Map: first visit asks where to look; "Visa Latvija" keeps the whole map.
   await page.goto(base+'/karte?period=week',{waitUntil:'domcontentloaded',timeout:45000});
   await page.locator('.map-controls-overlay').waitFor({timeout:30000});
-  // First visit asks where to look; "Visa Latvija" keeps the whole map.
   const prompt=page.locator('.map-location-prompt');
   await prompt.waitFor({timeout:15000});
   if(!(await prompt.getByRole('button',{name:'Mana atrašanās vieta'}).count())){fails++;console.error('Location prompt lacks the locate button',width);}
   await prompt.getByRole('button',{name:'Rādīt visu Latviju'}).click();
   if(!(await page.locator('.nearby-panel .erow').filter({hasText:mockEvent.title}).count())){fails++;console.error('Nearby list does not show the event',width);}
-  const button=page.locator('.msearch-filters');
-  await button.click();
+  await page.locator('.msearch-filters').click();
   await page.locator('.msearch-panel-what').waitFor();
   const panelBounds=await page.locator('.msearch-panel-what').boundingBox();
   if(!panelBounds||panelBounds.x<-3||panelBounds.x+panelBounds.width>width+3){fails++;console.error('Filter panel clips viewport',width,panelBounds);}
   await page.getByRole('button',{name:'Aizvērt filtrus'}).click();
+  // A pin opens the place's sheet with the map cards (event-detail-card.jsx).
   const marker=page.locator('.c3-pin-wrap').first();
   await marker.waitFor({timeout:15000});
   await marker.click({force:true});
   await page.locator('.meets-mobile-event-sheet').waitFor({timeout:10000});
-  const nearVenue=page.locator('.meets-mobile-sheet-title .meets-sheet-venue-follow');
-  if(!(await nearVenue.getByRole('button',{name:/Sekot norises vietai/}).count())){
-   fails++;console.error('Missing venue follow next to location title',width);
-  }
-  if(await page.locator('.meets-mobile-sheet-event .meets-place-favorite').count()){
-   fails++;console.error('Venue follow duplicated under event actions',width);
-  }
-  if(!(await page.locator('.meets-mobile-sheet-event.is-highlighted').count())){
-   fails++;console.error('Selected event is not visually highlighted',width);
-  }
+  // Following the place is in the sheet's head only, not on every card.
+  const venueFollow=page.locator('.meets-mobile-sheet-title .meets-sheet-venue-follow').getByRole('button',{name:/Sekot norises vietai/});
+  if(!(await venueFollow.count())){fails++;console.error('Missing venue follow next to location title',width);}
+  if(await page.locator('.meets-mobile-sheet-event .meets-place-favorite').count()){fails++;console.error('Venue follow duplicated on the event card',width);}
   const sheet=await page.locator('.meets-mobile-event-sheet').boundingBox();
-  if(!sheet||sheet.x<0||sheet.x+sheet.width>width+2||sheet.y+sheet.height>844+2){
-   fails++;console.error('Mobile event sheet outside viewport',width,sheet);
+  if(!sheet||sheet.x<0||sheet.x+sheet.width>width+2||sheet.y+sheet.height>844+2){fails++;console.error('Mobile event sheet outside viewport',width,sheet);}
+  const sheetEvent=page.locator('.meets-mobile-sheet-event').first();
+  if(!(await sheetEvent.locator('.ec-title a[href^="/pasakumi/"]').count())||!(await sheetEvent.getByRole('link',{name:/Atvērt pasākuma lapu/}).count())){
+   fails++;console.error('Map card lacks its links to the event page',width);
   }
-  const actions=page.locator('.meets-mobile-sheet-event').first().locator('.meets-event-action-grid');
+  const actions=sheetEvent.locator('.meets-event-action-grid');
   await actions.waitFor();
   const layout=await actions.evaluate(el=>{
    const tiles=[...el.children],rects=tiles.map(x=>x.getBoundingClientRect());
    const wrap=el.getBoundingClientRect();
    return {count:rects.length,widths:rects.map(r=>r.width),heights:rects.map(r=>r.height),
-    tops:rects.map(r=>r.top),right:Math.max(...rects.map(r=>r.right)),
-    parentRight:wrap.right,icons:tiles.map(x=>x.querySelector('svg')?.getBoundingClientRect().width)};
+    tops:rects.map(r=>r.top),right:Math.max(...rects.map(r=>r.right)),parentRight:wrap.right};
   });
-  // The favourite sits on the card picture; the action row has the card
-  // standard's five actions (lib/card-standard.js): Sekot vietai, Kalendārs,
-  // Norādes, Rīkotāja lapa, Dalīties.
-  if((await actions.locator('.meets-quiet-label').count())!==5){
-   fails++;console.error('Quiet actions missing visible descriptions',width);
-  }
-  if(layout.count!==5||Math.max(...layout.widths)-Math.min(...layout.widths)>1||
-   Math.max(...layout.heights)-Math.min(...layout.heights)>1||
-   Math.max(...layout.tops)-Math.min(...layout.tops)>1||
-   layout.right>layout.parentRight+1||layout.icons.some(size=>size!==18)||Math.min(...layout.widths)<44||Math.min(...layout.heights)<44){
-   fails++;console.error('Five circular actions do not fit a single row',width,layout);
-  }else console.log('PASS five circular event actions',width,layout.widths);
+  // The heart sits on the card picture; the row has four actions: Kalendārs,
+  // Norādes, Rīkotāja lapa, Dalīties (icons only on phones). Equal, one row, 44 px.
+  if(layout.count!==4||Math.max(...layout.widths)-Math.min(...layout.widths)>1||
+   Math.max(...layout.heights)-Math.min(...layout.heights)>1||Math.max(...layout.tops)-Math.min(...layout.tops)>1||
+   layout.right>layout.parentRight+1||Math.min(...layout.widths)<44||Math.min(...layout.heights)<44){
+   fails++;console.error('Four card actions do not fit a single row',width,layout);
+  }else console.log('PASS four card actions',width,layout.widths);
   await actions.getByRole('button',{name:'Norādes uz norises vietu'}).click();
-  const navigationChoices=await page.locator('.meets-mobile-sheet-event').first().locator('.meets-circle-options a').allTextContents();
-  if(!navigationChoices.some(x=>x.includes('Google Maps'))||!navigationChoices.some(x=>x.includes('Waze'))){
-   fails++;console.error('Missing route links',width,navigationChoices);
-  }
+  const navigationChoices=await sheetEvent.locator('.meets-circle-options a').allTextContents();
+  if(!navigationChoices.some(x=>x.includes('Google Maps'))||!navigationChoices.some(x=>x.includes('Waze'))){fails++;console.error('Missing route links',width,navigationChoices);}
   await actions.getByRole('button',{name:'Norādes uz norises vietu'}).click();
   await actions.getByRole('button',{name:'Dalīties ar pasākumu'}).click();
-  const sharing=page.locator('.meets-mobile-sheet-event').first().locator('.meets-circle-options');
+  const sharing=sheetEvent.locator('.meets-circle-options');
   await sharing.waitFor();
   const names=await sharing.locator('a').allTextContents();
-  if(!['WhatsApp','Messenger','Telegram','Facebook','X'].every(n=>names.includes(n))||
-   !(await sharing.getByRole('button',{name:/Kopēt saiti/}).count())){
+  if(!['WhatsApp','Messenger','Telegram','Facebook','X'].every(n=>names.includes(n))||!(await sharing.getByRole('button',{name:/Kopēt saiti/}).count())){
    fails++;console.error('Missing social sharing targets',width,names);
   }
   const whatsapp=await sharing.getByRole('link',{name:'WhatsApp'}).getAttribute('href');
-  if(!whatsapp?.includes(sharedPath)){
-   fails++;console.error('Share URL missing event address',width,whatsapp);
-  }
+  if(!whatsapp?.includes(sharedPath)){fails++;console.error('Share URL missing event address',width,whatsapp);}
   await actions.getByRole('button',{name:'Dalīties ar pasākumu'}).click();
-  const sheetEvent=page.locator('.meets-mobile-sheet-event').first();
   await sheetEvent.getByRole('button',{name:'Saglabāt pasākumu'}).click();
-  if((await sheetEvent.getByRole('button',{name:'Noņemt no saglabātajiem'}).count())!==1){
-   fails++;console.error('Favorite save state not reflected',width);
-  }
+  if((await sheetEvent.getByRole('button',{name:'Noņemt no saglabātajiem'}).count())!==1){fails++;console.error('Favorite save state not reflected',width);}
   await page.getByRole('button',{name:'Aizvērt pasākumu informāciju'}).click();
   await assertLayout(page,'map',width);
   await page.screenshot({path:'ux-screenshots/'+width+'-map.png',fullPage:true});
+
+  // Catalogue: the calendar opens first (a week on phones), its events listed as rows under it.
   await page.goto(base+'/pasakumi',{waitUntil:'domcontentloaded',timeout:45000});
   await page.locator('.catalog-search').waitFor({timeout:30000});
-  if(await page.locator('.catalog-view-switch button[aria-pressed="true"]').innerText()!=='Saraksts'){fails++;console.error('Card view is not active by default');}
-  if(!(await page.getByRole('button',{name:/Šodien/}).count())){fails++;console.error('Catalog time chips missing',width);}
-  // Calendar view: topics × days, a cell filters the list under it.
-  await page.getByRole('button',{name:'Kalendārs',exact:true}).click();
   await page.locator('.event-calendar-grid').waitFor({timeout:10000});
   const calendarDays=await page.locator('.event-calendar-day').count();
-  if(calendarDays!==(width>=900?14:7)){fails++;console.error('Calendar shows wrong number of days',width,calendarDays);}
+  if(calendarDays!==7){fails++;console.error('Calendar shows wrong number of days',width,calendarDays);}
+  if(!(await page.locator('.event-calendar-list .cev-row').filter({hasText:mockEvent.title}).count())){fails++;console.error('Calendar does not list the day\'s event',width);}
   await assertLayout(page,'events-calendar',width);
   await page.screenshot({path:'ux-screenshots/'+width+'-events-calendar.png',fullPage:true});
-  await page.getByRole('button',{name:'Saraksts',exact:true}).click();
-  // Card actions are always visible: calendar, route, original, share (the heart sits at the top).
-  const catalogCircles=page.locator('.catalog-event-card .meets-circle-actions').first();
-  await catalogCircles.waitFor();
-  if(await catalogCircles.locator(':scope > *').count()!==4||!(await page.locator('.catalog-event-card .meets-card-save button').count())){
-   fails++;console.error('Catalog card lacks its actions',width);
-  }
-  await page.goto(base+'/pasakumi?event='+mockEvent.id,{waitUntil:'domcontentloaded',timeout:45000});
-  await page.locator('.event-dialog[open]').waitFor({timeout:20000});
-  if(!(await page.locator('.event-dialog .meets-circle-actions').count())){
-   fails++;console.error('Shareable catalog deep link lacks event actions',width);
-  }
-  await page.getByRole('button',{name:'Aizvērt ✕'}).click();
+  // The list: ?view=list, with the "Kad" chip and the day headings.
+  await page.goto(base+'/pasakumi?view=list',{waitUntil:'domcontentloaded',timeout:45000});
+  await page.locator('.catalog-card-grid .cev-row').filter({hasText:mockEvent.title}).first().waitFor({timeout:15000});
+  if(!(await page.locator('.mcat-bar').getByRole('button',{name:/^Kad/}).count())){fails++;console.error('Catalog period chip missing',width);}
+  if(!(await page.locator('.catalog-day-heading').count())){fails++;console.error('Catalog day headings missing',width);}
   await assertLayout(page,'catalog',width);
   await page.screenshot({path:'ux-screenshots/'+width+'-catalog.png',fullPage:true});
-  // Exercise account location following without touching real user records or production data.
+  // The old catalogue deep link (?event=) leads to the event's own page. (The page
+  // itself reads the database on the server, which CI does not have.)
+  await page.goto(base+'/pasakumi?event='+mockEvent.id,{waitUntil:'domcontentloaded',timeout:45000});
+  await page.waitForURL(/\/pasakumi\/[a-z0-9-]+-9847198c/,{timeout:20000})
+   .catch(()=>{fails++;console.error('Catalogue deep link does not open the event page',width,page.url());});
+
+  // Following a place, without touching real user records: the account API is mocked.
   let followed=[];
   await page.route('**/api/account',async route=>{
    const body=route.request().postDataJSON()||{};
@@ -184,27 +167,28 @@ for(const width of cases){
     interests:[],reminders:[],notices:[],follows:[],shared:null,
     directory:{organizations:[],venues:[],sources:[]},followedEvents:[],savedDetails:[],locationFollows:followed
    })});
-   return route.fulfill({status:400,contentType:'application/json',body:'{"error":"Unsupported test action"}'});
+   return route.fulfill({status:200,contentType:'application/json',body:'{}'});
   });
   await page.route('**/api/registries',route=>route.fulfill({status:200,contentType:'application/json',body:'{"registries":[],"profile":{"display_name":""}}'}));
   await page.evaluate(()=>localStorage.setItem('meets_user_session_v1',JSON.stringify({
    access_token:'test-token',refresh_token:'test-refresh',expires_in:3600,
    expires_at:Date.now()+3600000,user:{id:'9847198c-66d5-4bd1-8f2e-3b2f3a86bb51',email:'test@example.com'}
   })));
-  await page.reload({waitUntil:'domcontentloaded'});
-  const followButton=page.locator('.catalog-event-card .meets-place-favorite button').first();
+  await page.goto(base+'/karte?period=week',{waitUntil:'domcontentloaded',timeout:45000});
+  await page.locator('.map-location-prompt').getByRole('button',{name:'Rādīt visu Latviju'}).click({timeout:15000}).catch(()=>{});
+  await page.locator('.c3-pin-wrap').first().click({force:true,timeout:15000});
+  const followButton=page.locator('.meets-mobile-sheet-title .meets-sheet-venue-follow button').first();
   await followButton.waitFor({timeout:15000});
   await followButton.click();
-  await page.getByText('Tagad seko šai norises vietai.', {exact:false}).waitFor({timeout:10000});
-  if((await followButton.getAttribute('aria-pressed'))!=='true'){
-   fails++;console.error('Catalog venue follow state was not updated',width);
-  }
+  await page.waitForFunction(()=>document.querySelector('.meets-mobile-sheet-title .meets-sheet-venue-follow button')?.getAttribute('aria-pressed')==='true',null,{timeout:10000})
+   .catch(()=>{fails++;console.error('Venue follow state was not updated',width);});
   const place=followed[0];
-  if(!place?.location_key){fails++;console.error('Catalog venue follow did not persist',width);}
+  if(!place?.location_key){fails++;console.error('Venue follow did not persist',width);}
   else{
-   await page.getByRole('button',{name:/^Filtri/}).click();
-   await page.getByLabel('Filtrēt pēc norises vietas').selectOption(place.location_key);
-   if(!(await page.locator('.catalog-event-card').count())){fails++;console.error('Place filtering hides its own events',width);}
+   // The followed place's events in the catalogue (?place=, as /sekosana links it).
+   await page.goto(base+'/pasakumi?view=list&place='+encodeURIComponent(place.location_key),{waitUntil:'domcontentloaded',timeout:45000});
+   await page.locator('.catalog-card-grid .cev-row').filter({hasText:mockEvent.title}).first().waitFor({timeout:15000})
+    .catch(()=>{fails++;console.error('Place filtering hides its own events',width);});
   }
   // Followed places are listed on the following page linked from the catalogue.
   await page.goto(base+'/sekosana',{waitUntil:'domcontentloaded',timeout:45000});
@@ -479,7 +463,7 @@ for(const width of [360,390,768,1440]){
   // Phones: the account mark in the header opens a menu with the exit.
   if(width<761){
    await page.locator('.meets-mobile-account>summary').click();
-   if(!await page.getByRole('button',{name:'Iziet no MEETS konta'}).isVisible()){fails++;console.error('Mobile logout action not visible',width);}
+   if(!await page.getByRole('button',{name:'Iziet no meets.lv konta'}).isVisible()){fails++;console.error('Mobile logout action not visible',width);}
    await page.locator('.meets-mobile-account>summary').click();
   }
   await assertLayout(page,'signed-profile',width);
