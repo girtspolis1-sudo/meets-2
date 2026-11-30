@@ -97,7 +97,7 @@ export default function MobileEventSheet({group,activeIds,favorites,onFavorite,o
    {active.length>1&&<div className="meets-sheet-schedule"><WeekStrip events={active} today={today} day={day} onDay={setDay} start={start} onStart={setStart}/></div>}
    <div className="meets-mobile-sheet-events" ref={listRef}>
     {eventsOnDay(events,day).map(event=><EventDetailCard key={event.id} event={event} today={today} clock={clock} km={distance?.(event)}
-     className="meets-mobile-sheet-event" highlighted={activeIds.has(event.id)} outside={!activeIds.has(event.id)} isAdmin={isAdmin}
+     className="meets-mobile-sheet-event" outside={!activeIds.has(event.id)} isAdmin={isAdmin}
      saved={favorites.has(String(event.id))} onSave={onFavorite} onCalendar={onCalendar}/>)}
    </div>
   </section>
