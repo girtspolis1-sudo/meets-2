@@ -1,12 +1,19 @@
 /* meets.lv theme (loaded last).
-   Palette from Latvia itself: Sniegs (ground), Tinte (ink), Karmīns (the
-   flag's carmine, the one accent), Priede (sport and outdoors), Dzintars
+   Colours follow the brand handbook (zimols/meets-zimola-rokasgramata.html, v1.0):
+   the light site uses Fons (ground), Tinte (ink) and Karmīns (the one accent on
+   light ground); dark surfaces (the hero, share cards) use the Navy family with
+   Rozā as their accent. Karmīns never sits on navy (2.1:1).
+   Older names kept as tokens: Sniegs (ground, = Fons), Priede (sport and outdoors), Dzintars
    (time that is close: "Rīt" chips and "notiek tagad"), Migla (lines). Fonts come from next/font in
    layout.jsx: Unbounded for the wordmark, headings and dates, Manrope for
    everything else. Both load with latin-ext for ā č ē ģ ī ķ ļ ņ š ū ž. */
 
 :root{
- --sniegs:#fafbfc;
+ /* Brand handbook palette. */
+ --navy:#142543;--navy-dzilais:#071731;--navy-gaisais:#1d3560;
+ --roza:#d36973;--fons:#f7f7f2;
+ --navy-gradient:linear-gradient(160deg,var(--navy-dzilais) 0%,var(--navy) 58%,var(--navy-gaisais) 100%);
+ --sniegs:var(--fons);
  --tinte:#1b2430;
  --karmins:#9e3039;
  --karmins-dark:#7a2029;
@@ -23,7 +30,7 @@
  /* C3 term colours: how soon an event starts (site-wide). */
  --sodien:#1e9a62;--sodien-badge:#17804f;--sodien-soft:#e3f4ea;--sodien-text:#14653e;
  --rit:#e3ae1c;--rit-badge:#f2c335;--rit-soft:#fcf2d6;--rit-text:#6e4c00;
- --velak:#e08a86;--velak-badge:#f8dcda;--velak-soft:#fbe9e8;--velak-text:#8e2a33;
+ --velak:#d36973;--velak-badge:#f8dcda;--velak-soft:#fbe9e8;--velak-text:#8e2a33;
  --beidzies:#8a94a3;
 
  /* The fallback inside var() keeps a sans stack if next/font has not set the variable. */
@@ -43,7 +50,9 @@ time,.event-facts-when{font-variant-numeric:tabular-nums}
 .brand{line-height:1}
 .brand .meets-wordmark,footer .meets-wordmark,.meets-wordmark{font-family:var(--font-display);font-weight:700;font-size:26px;letter-spacing:-.04em;color:var(--tinte);line-height:1}
 .brand .meets-wordmark span,footer .meets-wordmark span,.meets-wordmark span{color:var(--karmins)}
-footer .meets-wordmark{font-size:18px}
+/* Handbook: the wordmark is never smaller than 28 px on screen. */
+.brand .meets-wordmark{font-size:28px}
+footer .meets-wordmark{font-size:28px}
 .header .meets-nav-desktop>a{color:var(--tinte)}
 .header .meets-nav-desktop>a:hover{background:#eef1f4}
 .header nav a.active,.header nav a[aria-current="page"],
@@ -398,14 +407,15 @@ footer .footer-contact-row{flex-basis:100%;order:99;width:100%;margin:4px 0 0;pa
 .footer-contact:hover strong{text-decoration:underline;text-underline-offset:3px}
 
 /* 60/30/10. Light surfaces carry the page, ink marks structure and what is
-   chosen, brand red (karmīns) is kept for actions and the brand mark. The
-   older pink (#d36973) and muted reds of earlier layers are brought back to
-   these tokens so there is one red. */
-body:not(.admin-environment) .meets-hero-cta-primary{background:var(--karmins);border-color:var(--karmins);color:#fff}
-body:not(.admin-environment) .meets-hero-cta-primary:hover{background:var(--karmins-dark);border-color:var(--karmins-dark)}
-body:not(.admin-environment) .meets-hero-message h1 em{color:inherit;font-style:normal}
+   chosen, brand red (karmīns) is kept for actions and the brand mark. One
+   accent in two tones (brand handbook): karmīns on light ground, rozā
+   (#d36973) on navy. The home hero sits on a navy-toned photograph, so its
+   accent line, main button and chosen chip take rozā; karmīns never on navy. */
+body:not(.admin-environment) .meets-hero-cta-primary{background:var(--roza);border-color:var(--roza);color:var(--navy-dzilais)}
+body:not(.admin-environment) .meets-hero-cta-primary:hover{background:#e07f88;border-color:#e07f88;color:var(--navy-dzilais)}
+body:not(.admin-environment) .meets-hero-message h1 em{color:var(--roza);font-style:normal}
 
-body:not(.admin-environment) .meets-hero-chips>a.active{background:var(--tinte);border-color:var(--tinte);color:#fff}
+body:not(.admin-environment) .meets-hero-chips>a.active{background:var(--navy-dzilais);border-color:var(--roza);color:#fff}
 body:not(.admin-environment) .meets-home-section-header>a,body:not(.admin-environment) .meets-home-side-head a{color:var(--karmins-dark)}
 body:not(.admin-environment) .meets-home-side-icon{color:var(--karmins)}
 body:not(.admin-environment) .header .meets-nav-desktop>a.active{border-bottom-color:var(--karmins)}
@@ -460,3 +470,10 @@ body:not(.admin-environment) .header .meets-nav-desktop>a.active{border-bottom-c
 
 /* «Jaunieši» next to the league line of a youth game (cards, rows, event page). */
 .sport-youth{flex:none;display:inline-flex;align-items:center;padding:0 7px;border-radius:999px;font-size:12px;line-height:18px;font-weight:700;letter-spacing:0;text-transform:none;color:var(--priede);background:var(--priede-soft)}
+
+/* Home hero on its navy-toned photograph (accent colours: see the 60/30/10 block). */
+.meets-discovery-hero{background-color:var(--navy)}
+.meets-discovery-hero .meets-hero-message>p{color:rgba(255,255,255,.9)}
+.meets-discovery-hero .meets-hero-message>p.meets-hero-facts{margin:0 0 4px;font-size:15px;font-weight:700;color:rgba(255,255,255,.8)}
+.meets-hero-facts strong{font-family:var(--font-display);font-weight:700;color:#fff}
+@media(max-width:760px){.meets-discovery-hero .meets-hero-message>p.meets-hero-facts{display:none}}

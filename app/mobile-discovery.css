@@ -86,10 +86,12 @@
  .phone-collapse-body{display:grid;gap:12px;padding-top:12px}
  .meets-home-browse>h2{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
- /* The hero: one line and a sub-line; the map and list buttons are in the bottom bar. */
+ /* The hero: the whole slogan (handbook: "Pasākumi tev blakus. Visā Latvijā." is never cut)
+    and a sub-line; the map and list buttons are in the bottom bar. */
  .meets-discovery-hero{min-height:0;padding:14px 16px 13px;border-radius:18px;grid-template-columns:minmax(0,1fr)}
  .meets-discovery-hero .meets-hero-message h1{font-size:22px;line-height:1.15;letter-spacing:-.6px;margin:0 0 3px}
- .meets-discovery-hero .meets-hero-message h1 br,.meets-discovery-hero .meets-hero-message h1 em{display:none}
+ .meets-discovery-hero .meets-hero-message h1 br{display:none}
+ .meets-discovery-hero .meets-hero-message h1 em::before{content:' '}
  .meets-discovery-hero .meets-hero-message>p{margin:0;font-size:13px}
  .meets-discovery-hero .meets-hero-ctas,.meets-discovery-hero .meets-hero-chips{display:none}
 }

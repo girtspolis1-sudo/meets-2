@@ -8,7 +8,7 @@
  --meets-surface:white;
 }
 html{scroll-behavior:smooth}
-body{background:var(--sniegs);color:var(--tinte);font-family:'Poppins','Avenir Next','Segoe UI',Arial,sans-serif}
+body{background:var(--sniegs);color:var(--tinte);font-family:var(--font-body)}
 button,input,select,textarea{font-family:inherit}
 button{cursor:pointer}
 a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--karmins);outline-offset:3px}
