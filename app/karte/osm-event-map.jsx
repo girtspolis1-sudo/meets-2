@@ -1,4 +1,5 @@
 'use client';
+import {PIN_HOVER_Z,pinStartKey as startKey,pinZOffsets as zOffsets} from '../../lib/map-pin-order.js';
 import {track} from '../../lib/analytics.js';
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
@@ -697,7 +698,7 @@ export default function OsmEventMap(){
     sig=['pin',displayLat,displayLon,pane,html,label,tooltip].join('|');
     build=()=>{
      const icon=L.divIcon({className:'c3-pin-wrap',html,iconSize:[44,56],iconAnchor:[22,54],tooltipAnchor:[22,-28]});
-     const marker=L.marker([displayLat,displayLon],{icon,pane,keyboard:true,title:label,alt:label,riseOnHover:true});
+     const marker=L.marker([displayLat,displayLon],{icon,pane,keyboard:true,title:label,alt:label,riseOnHover:true,riseOffset:PIN_HOVER_Z});
      if(tooltip)marker.bindTooltip(tooltip,{direction:'right',offset:[10,0],opacity:1,className:'c3-preview-tooltip'});
      return marker;
     };
@@ -713,10 +714,17 @@ export default function OsmEventMap(){
     item={sig,marker};
     store.set(group.key,item);
    }
+   item.when=isActive?startKey(nearest,todayIso):null;
    for(const e of group.events)byEvent.set(String(e.id),item.marker);
   }
   // Places that are no longer in the catalogue.
   for(const [key,item] of store)if(!seen.has(key)){item.marker.remove();store.delete(key);}
+  // Stack the pins: sooner events in front of later ones.
+  const pins=[...store.values()].filter(item=>item.when&&item.marker.setZIndexOffset);
+  zOffsets(pins.map(item=>item.when)).forEach((z,i)=>{
+   const m=pins[i].marker;
+   if(m.options.zIndexOffset!==z)m.setZIndexOffset(z);
+  });
   markerByEventRef.current=byEvent;
   shownMarkerRef.current=byEvent;
  },[mapReady,locationGroups,activeIds,clockNow,favorites,canHover]);
