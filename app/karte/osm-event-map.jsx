@@ -1134,7 +1134,7 @@ export default function OsmEventMap(){
   </div>
 
   {isPhone&&openPlace&&<MobileEventSheet group={openPlace} activeIds={activeIds} favorites={favorites} onFavorite={toggleFavorite} onCalendar={calendarDownload}
-   onClose={()=>setPlaceKey('')} today={today} clock={rigaClockMinutes(clockNow)} distance={distanceFrom} isAdmin={isAdminSession}/>}
+   onClose={()=>setPlaceKey('')} today={today} clock={rigaClockMinutes(clockNow)} distance={distanceFrom} isAdmin={isAdminSession} highlightedId={highlightedId}/>}
   {audience&&!loading&&!error&&activeEvents.length===0&&<p className="data-note" role="status">Izvēlētajai auditorijai šajā laikā un rādiusā nav pasākumu ar pārbaudītu piemērotību. Izvēlies citu auditoriju vai maini laiku un rādiusu.</p>}
   {homeCategory&&!audience&&!loading&&!error&&activeEvents.length===0&&<p className="data-note" role="status">
    {HOME_CATEGORY_FILTERS[homeCategory].emptyMessage||'Šajā kategorijā izvēlētajā laikā un rādiusā pasākumi nav atrasti. Maini datumu vai rādiusu, vai noņem kategorijas filtru.'}

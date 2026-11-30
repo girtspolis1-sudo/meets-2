@@ -4,9 +4,10 @@ import {useEffect,useRef,useState} from 'react';
 import EventDetailCard from '../components/event-detail-card.jsx';
 import EventVenueFavorite from '../components/event-venue-favorite.jsx';
 import WeekStrip,{eventsOnDay} from './week-strip.jsx';
+import {leadId} from './nearby-list.jsx';
 
 // Events at one place on a phone, as the same cards the desktop place panel uses.
-export default function MobileEventSheet({group,activeIds,favorites,onFavorite,onCalendar,onClose,today,clock,distance,isAdmin=false}){
+export default function MobileEventSheet({group,activeIds,favorites,onFavorite,onCalendar,onClose,today,clock,distance,isAdmin=false,highlightedId=''}){
  const closeRef=useRef(null);
  const sheetRef=useRef(null);
  const listRef=useRef(null);
@@ -80,6 +81,18 @@ export default function MobileEventSheet({group,activeIds,favorites,onFavorite,o
  const [day,setDay]=useState('');
  const [start,setStart]=useState(today);
  useEffect(()=>{setDay('');setStart(today);},[group.key,today]);
+ const shown=eventsOnDay(events,day);
+ // The chosen event at the top of the list when the sheet opens.
+ useEffect(()=>{
+  if(!highlightedId)return;
+  const frame=requestAnimationFrame(()=>{
+   const box=listRef.current,item=box?.querySelector('[data-event-id="'+CSS.escape(String(highlightedId))+'"]');
+   if(!box||!item)return;
+   const top=item.getBoundingClientRect().top-box.getBoundingClientRect().top+box.scrollTop-8;
+   if(top>40)box.scrollTo({top});
+  });
+  return()=>cancelAnimationFrame(frame);
+ },[group.key,highlightedId]);
  return <div className="meets-mobile-sheet-layer">
   <div className="meets-mobile-sheet-backdrop" onClick={onClose} aria-hidden="true"/>
   <section ref={sheetRef} role="dialog" aria-modal="true" aria-label={'Pasākumi vietā '+group.label} className="meets-mobile-event-sheet meets-quiet-event-sheet">
@@ -96,7 +109,8 @@ export default function MobileEventSheet({group,activeIds,favorites,onFavorite,o
    </header>
    {active.length>1&&<div className="meets-sheet-schedule"><WeekStrip events={active} today={today} day={day} onDay={setDay} start={start} onStart={setStart}/></div>}
    <div className="meets-mobile-sheet-events" ref={listRef}>
-    {eventsOnDay(events,day).map(event=><EventDetailCard key={event.id} event={event} today={today} clock={clock} km={distance?.(event)}
+    {shown.map(event=><EventDetailCard key={event.id} event={event} today={today} clock={clock} km={distance?.(event)}
+     smallMedia={shown.length>1&&String(event.id)!==leadId(shown,highlightedId)}
      className="meets-mobile-sheet-event" outside={!activeIds.has(event.id)} isAdmin={isAdmin}
      saved={favorites.has(String(event.id))} onSave={onFavorite} onCalendar={onCalendar}/>)}
    </div>
