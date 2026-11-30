@@ -7,10 +7,10 @@
 .erow.is-muted{opacity:.72}
 .erow-end{display:contents}
 
-.erow-tile{grid-column:1;grid-row:1;width:56px;height:56px;border-radius:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:white;background-color:var(--tinte);background-image:radial-gradient(rgba(255,255,255,.14) 1.4px,transparent 1.6px);background-size:12px 12px}
+.erow-tile{grid-column:1;grid-row:1;width:56px;height:56px;border-radius:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:white;background:var(--navy-gradient)}
 .erow .erow-tile strong{font-family:var(--font-display,Unbounded,system-ui,sans-serif);font-weight:700;font-size:20px;line-height:1;color:white}
-.erow .erow-tile small{margin-top:3px;font-size:12px;font-weight:800;letter-spacing:.08em}
-.erow-priede{background-color:var(--art-priede)}.erow-karmins{background-color:var(--art-karmins)}.erow-bruns{background-color:var(--art-bruns)}.erow-tinte{background-color:var(--tinte)}.erow-slate{background-color:var(--art-slate)}
+.erow .erow-tile small{margin-top:3px;font-size:12px;font-weight:800;letter-spacing:.08em;color:var(--roza)}
+/* Card standard: every date tile is navy, whatever the theme (the theme is in the text line). */
 
 .erow-info{grid-column:2;grid-row:1;display:grid;gap:4px;min-width:0}
 .erow .erow-title{font-size:15px;line-height:1.35;font-weight:800;color:var(--tinte);text-decoration:none;overflow-wrap:anywhere;background:none;border:0;padding:0;text-align:left;font-family:inherit;cursor:pointer}

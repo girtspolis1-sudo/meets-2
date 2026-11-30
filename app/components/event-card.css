@@ -1,55 +1,69 @@
-/* Event cards in the home and catalogue grids (discovery-event-card.jsx).
-   The picture carries the category, the date and the title on a dark band;
-   under it the place, the source and one row of actions.
+/* Event cards by the card standard (lib/card-standard.js, variant A, 30.11.2026):
+   one look for the home, catalogue and calendar grids (discovery-event-card.jsx),
+   the map cards (event-detail-card.jsx) and the event page top.
+   Picture 16:9: the event's own or the standard one (navy gradient, dot grid,
+   transparent "m.", the category's Lucide icon in a rose ring). Category chip and
+   heart on top. Grid and map cards put the date and the title on white under
+   the picture; the event page keeps them on a navy band.
    Wide card (B): action names under the icons. Narrow card or small screen (C):
-   icons only and a lower picture, so more events fit on one screen. */
+   icons only, so more events fit on one screen. */
 
-.ec-card{container:ec/inline-size;position:relative;display:flex;flex-direction:column;min-width:0;background:white;border:1px solid var(--migla,var(--migla));border-radius:22px;overflow:hidden;transition:border-color .15s,box-shadow .15s}
+.ec-card{container:ec/inline-size;position:relative;display:flex;flex-direction:column;min-width:0;height:100%;background:white;border:1px solid var(--migla);border-radius:20px;overflow:hidden;transition:border-color .15s,box-shadow .15s}
 .ec-card:hover{border-color:var(--migla);box-shadow:0 6px 18px rgba(27,36,48,.07)}
 
 /* Picture */
-.ec-media{position:relative;min-height:180px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;background:var(--tinte);color:white}
+.ec-media{position:relative;min-height:180px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;background:var(--navy-gradient);color:white}
+.ec-media.ec-media-below{min-height:0;aspect-ratio:16/9;max-width:100%;flex:none}
 .ec-media>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.ec-media.ec-art{background-image:radial-gradient(rgba(255,255,255,.13) 1.6px,transparent 1.8px);background-size:16px 16px}
-.ec-media.ec-art-priede{background-color:var(--art-priede)}
-.ec-media.ec-art-karmins{background-color:var(--art-karmins)}
-.ec-media.ec-art-bruns{background-color:var(--art-bruns)}
-.ec-media.ec-art-tinte{background-color:var(--tinte)}
-.ec-media.ec-art-slate{background-color:var(--art-slate)}
-/* Theme picture: only between the chip row (with the heart) and the band, right
-   of 42 % of the width and 60 px clear of the right edge. */
-.ec-media .ec-scene{flex:1 1 auto;min-height:56px;box-sizing:border-box;padding:8px 60px 6px 42%;display:flex}
-.ec-media .ec-scene-art{flex:1;width:100%;height:100%;min-height:48px}
+.ec-media.ec-art::before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.17) 1.3px,transparent 1.5px);background-size:16px 16px;-webkit-mask-image:linear-gradient(200deg,black 0%,rgba(0,0,0,.5) 35%,transparent 70%);mask-image:linear-gradient(200deg,black 0%,rgba(0,0,0,.5) 35%,transparent 70%)}
+.ec-fallback{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding-top:10px}
+.ec-mark{position:absolute;right:-4%;bottom:-24%;font-family:var(--font-display);font-weight:700;letter-spacing:-.04em;font-size:150px;line-height:1;color:rgba(255,255,255,.045)}
+.ec-ring{position:relative;width:min(38%,112px);aspect-ratio:1;border-radius:50%;border:3px solid var(--roza);display:flex;align-items:center;justify-content:center;background:rgba(7,23,49,.35);color:white}
+.ec-ring svg{width:46%;height:46%}
+.ec-media:not(.ec-media-below) .ec-fallback{bottom:auto;height:calc(100% - 96px);min-height:120px}
 
-.ec-media .ec-top{position:absolute;left:0;right:0;top:0;z-index:1;padding-bottom:12px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding-left:14px;padding-right:12px;padding-top:12px}
-.ec-media .ec-category{max-width:calc(100% - 52px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;line-height:14px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:rgba(255,255,255,.94);color:var(--tinte);padding:6px 10px;border-radius:999px}
+.ec-media .ec-top{position:absolute;left:0;right:0;top:0;z-index:1;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:12px 12px 12px 12px}
+.ec-media .ec-category{display:inline-flex;align-items:center;gap:6px;min-width:0;max-width:calc(100% - 52px);font-size:12px;line-height:14px;font-weight:800;letter-spacing:.03em;background:rgba(255,255,255,.95);color:var(--tinte);padding:6px 10px;border-radius:999px}
+.ec-media .ec-category svg{flex:none}
+.ec-media .ec-category span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ec-media .ec-top .meets-card-favorite{position:static}
-.ec-media .ec-top .meets-card-favorite-button{width:44px;height:44px;border:0;background:white;color:var(--tinte);box-shadow:none}
+.ec-media .ec-top .meets-card-favorite-button{width:40px;height:40px;border:0;background:white;color:var(--tinte);box-shadow:none}
 .ec-media .ec-top .meets-card-favorite-button.is-saved,.ec-media .ec-top .meets-card-favorite-button:hover{color:var(--karmins)}
 .ec-media .ec-top .meets-card-favorite-button.is-saved svg{fill:var(--karmins-soft)}
-.ec-media .ec-top .meets-card-favorite-status{position:absolute;right:12px;top:60px;max-width:220px;background:white;color:var(--tinte);border-radius:10px;padding:6px 8px;font-size:12px}
+.ec-media .ec-top .meets-card-favorite-status{position:absolute;right:12px;top:56px;max-width:220px;background:white;color:var(--tinte);border-radius:10px;padding:6px 8px;font-size:12px}
 
-.ec-media .ec-band{position:relative;margin-top:auto;flex:none;background:rgba(27,36,48,.86);padding:10px 14px 12px;display:flex;flex-direction:column;gap:6px}
-.ec-media.ec-art .ec-band{background:var(--tinte)}
-.ec-media .ec-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-.ec-media .ec-when.event-facts-when{margin:0;padding:3px 9px;border-radius:999px;font-size:12px;line-height:16px;font-weight:800;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
-.ec-media .ec-when.term-long{background:var(--priede-soft);color:var(--teksts-2)}
-.ec-media .ec-when.term-lastdays{background:var(--dzintars-soft);color:var(--rit-text)}
-.ec-media .ec-price{padding:3px 9px;border-radius:999px;font-size:12px;line-height:16px;font-weight:800;background:var(--karmins-soft);color:var(--karmins-dark)}
-.ec-media .ec-price.free{background:var(--priede-soft);color:var(--priede)}
-.ec-media .ec-title{margin:0;font-size:16px;line-height:21px;font-weight:800;color:white;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.ec-media .ec-fulldate{margin:4px 0 0;font-size:14px;line-height:20px;font-weight:600;color:rgba(255,255,255,.86)}
+/* Date, price and title: on a navy band (event page) or on white (cards). */
+.ec-media .ec-band{position:relative;margin-top:auto;flex:none;background:linear-gradient(0deg,rgba(7,23,49,.96) 0%,rgba(7,23,49,.9) 75%,rgba(7,23,49,0) 100%);padding:18px 14px 12px;display:flex;flex-direction:column;gap:6px}
+.ec-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-height:22px}
+.ec-when.event-facts-when{margin:0;padding:3px 9px;border-radius:999px;font-size:12px;line-height:16px;font-weight:800;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.ec-when.term-long{background:var(--priede-soft);color:var(--teksts-2)}
+.ec-when.term-lastdays{background:var(--dzintars-soft);color:var(--rit-text)}
+.ec-price{padding:3px 9px;border-radius:999px;font-size:12px;line-height:16px;font-weight:800;border:1px solid var(--migla);color:var(--tinte)}
+.ec-price.free{border-color:var(--priede-soft);background:var(--priede-soft);color:var(--priede)}
+.ec-band .ec-price{border-color:rgba(255,255,255,.35);color:white}
+.ec-title{margin:0;font-size:16px;line-height:21px;font-weight:800;color:var(--tinte);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ec-card .ec-title{min-height:42px}
+.ec-band .ec-title{color:white}
+.ec-fulldate{margin:4px 0 0;font-size:14px;line-height:20px;font-weight:600;color:rgba(255,255,255,.86)}
 /* The league line of a sports event (sport-line.js): one line, cut with an ellipsis. */
-.ec-media .ec-sportline{display:flex;align-items:center;gap:6px;min-width:0;margin:4px 0 0;font-size:13px;line-height:18px;font-weight:600;color:rgba(255,255,255,.88)}
-.ec-media .ec-sportline svg{flex:none;opacity:.9}
-.ec-media .ec-sportline>span:first-of-type{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ec-media .ec-sportline .sport-youth{color:white;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.45)}
-.ec-media .ec-open{all:unset;cursor:pointer;color:inherit;text-decoration:none}
-.ec-media .ec-open:hover{text-decoration:underline;text-underline-offset:3px}
-.ec-media .ec-open:focus-visible{outline:3px solid white;outline-offset:2px;border-radius:4px}
+.ec-sportline{display:flex;align-items:center;gap:6px;min-width:0;margin:2px 0 0;font-size:13px;line-height:18px;font-weight:600;color:var(--teksts-2)}
+.ec-band .ec-sportline{color:rgba(255,255,255,.88)}
+.ec-sportline svg{flex:none;opacity:.9}
+.ec-sportline>span:first-of-type{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ec-band .ec-sportline .sport-youth{color:white;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.45)}
+.ec-open{all:unset;cursor:pointer;color:inherit;text-decoration:none}
+.ec-open:hover{text-decoration:underline;text-underline-offset:3px}
+.ec-open:focus-visible{outline:3px solid var(--karmins);outline-offset:2px;border-radius:4px}
+.ec-band .ec-open:focus-visible{outline-color:white}
 
 /* Place, source, organizer */
-.ec-card .ec-body{display:flex;flex-direction:column;gap:4px;padding:10px 14px 0;flex-grow:1;min-width:0}
+.ec-card .ec-body{display:flex;flex-direction:column;gap:5px;padding:12px 14px 0;flex-grow:1;min-width:0}
+/* Fixed rows: an empty meta or links row keeps its height, so cards line up. */
+.ec-card .ec-meta{display:flex;align-items:center;gap:6px;min-width:0;margin:0;min-height:18px;font-size:13px;line-height:18px;font-weight:600;color:var(--teksts-2)}
+.ec-card .ec-meta svg{flex:none}
+.ec-card .ec-meta>span:first-of-type{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ec-card .ec-links.is-empty{visibility:hidden}
+.ec-card .ec-links{min-height:18px}
 .ec-card .ec-place{display:flex;align-items:center;gap:6px;min-width:0;font-size:13px;line-height:18px;font-weight:700;color:var(--teksts-2)}
 .ec-card .ec-place svg{flex:none}
 .ec-card .ec-place>span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -76,8 +90,6 @@
 
 /* Compact card (C): narrow column or small screen. */
 @container ec (max-width:339px){
- .ec-card .ec-media{min-height:150px}
- .ec-card .ec-band{padding:8px 12px 10px;gap:5px}
  .ec-card .ec-title{font-size:15px;line-height:20px}
  .ec-card .ec-when.event-facts-when,.ec-card .ec-price{font-size:12px;padding:2px 8px}
  .ec-card .ec-body{padding:8px 12px 0}
@@ -94,8 +106,6 @@
 }
 @media(max-width:760px){
  main .meets-discovery-grid,main .meets-catalog-image-grid.catalog-card-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
- .ec-card .ec-media{min-height:150px}
- .ec-card .ec-band{padding:8px 12px 10px;gap:5px}
  .ec-card .ec-title{font-size:15px;line-height:20px}
  .ec-card .ec-when.event-facts-when,.ec-card .ec-price{font-size:12px;padding:2px 8px}
  .ec-card .ec-body{padding:8px 12px 0}
@@ -106,7 +116,6 @@
 }
 @media(max-width:520px){
  main .meets-discovery-grid,main .meets-catalog-image-grid.catalog-card-grid{grid-template-columns:1fr}
- .ec-card .ec-media{min-height:136px}
 }
 @media(prefers-reduced-motion:reduce){.ec-card{transition:none}}
 
@@ -114,17 +123,16 @@
    edges. No overflow:hidden on the card: in the phone sheet's grid that let the
    rows shrink and cut off everything under the picture. The picture rounds its
    own top corners instead, and the margins match each list's card padding. */
-.event-detail-card.ec-detail>.ec-media.ec-detail-media{margin:-14px -14px 4px;min-height:164px;border-radius:15px 15px 0 0}
+.event-detail-card.ec-detail>.ec-media.ec-detail-media{margin:-14px -14px 4px;border-radius:15px 15px 0 0}
+.ec-detail-head{display:flex;flex-direction:column;gap:5px;min-width:0}
 .meets-quiet-event-sheet .meets-mobile-sheet-event.ec-detail{padding:12px}
 .meets-quiet-event-sheet .meets-mobile-sheet-event.ec-detail>.ec-media.ec-detail-media{margin:-12px -12px 4px;border-radius:11px 11px 0 0}
-.event-detail-card.ec-detail .ec-media h3.ec-title,
-.meets-quiet-event-sheet .meets-mobile-sheet-event.ec-detail .ec-media h3.ec-title{margin:0;color:white;font-size:17px;line-height:22px;font-weight:800;letter-spacing:0;-webkit-line-clamp:3}
-.ec-detail .meets-quiet-actions .meets-event-action-grid.meets-circle-actions{grid-template-columns:repeat(4,minmax(0,1fr))}
+.event-detail-card.ec-detail .ec-detail-head h3.ec-title{margin:0;font-size:17px;line-height:22px;letter-spacing:0;-webkit-line-clamp:3}
+.ec-detail .meets-quiet-actions .meets-event-action-grid.meets-circle-actions{grid-template-columns:repeat(5,minmax(0,1fr))}
 .ec-detail .meets-quiet-actions .meets-event-action-grid.meets-circle-actions>.meets-circle-action{max-width:none}
 
 /* Event page (/pasakumi/[id]): the same picture top, large. */
 .ec-media.ec-page-media{min-height:260px;border-radius:24px;margin:8px 0 18px}
-.ec-media.ec-page-media .ec-scene{padding:14px 72px 10px 46%}
 .ec-media.ec-page-media .ec-band{padding:14px 20px 18px;gap:8px}
 .ec-media.ec-page-media h1.ec-title{margin:0;font-family:var(--font-display,Unbounded,system-ui,sans-serif);font-size:clamp(22px,3.4vw,36px);line-height:1.15;letter-spacing:-.03em;color:white;-webkit-line-clamp:4}
-@media(max-width:760px){.ec-media.ec-page-media{min-height:210px;border-radius:20px}.ec-media.ec-page-media .ec-scene{padding:10px 60px 8px 40%}}
+@media(max-width:760px){.ec-media.ec-page-media{min-height:210px;border-radius:20px}}

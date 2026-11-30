@@ -644,5 +644,5 @@ button.tn-day-cell:focus-visible{outline:3px solid var(--tinte,#1b2430);outline-
  .tn-head .ec-media.tn-media{min-height:0}
 }
 @media (min-width:761px){
- .tn-head .tn-media .ec-scene{flex:none;height:150px}
+ .tn-head .ec-media.tn-media{min-height:220px}
 }
