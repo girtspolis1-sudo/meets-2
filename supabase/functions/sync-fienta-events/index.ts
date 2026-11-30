@@ -178,6 +178,14 @@ Deno.serve(async(req)=>{
   const ctx={stored,others,rid,today,sourceId:feed.source_id,visible:feed.source_visible===true};
   const counts:Record<string,number>={};
   await inBatches(todo,4,async(item:any)=>{const k=await writeItem(item,ctx);counts[k]=(counts[k]||0)+1;});
+  // Once the source is shown, waiting events that did not change are offered for
+  // publishing as well (online events have no place for the hourly auto-publish).
+  let offered=0;
+  if(ctx.visible){
+   const written=new Set(todo.map((i:any)=>i.key));
+   const waiting=r.items.map(i=>stored.get(i.key)).filter((s:any)=>s&&s.status==="pending_review"&&!written.has(s.import_key));
+   await inBatches(waiting,4,async(s:any)=>{await rpc("meets_import_publish_if_ready",{p_event_id:s.id});offered++;});
+  }
   const now=new Date().toISOString();
   await patchMany(soldOut.map((s:any)=>s.id),id=>{
    const s=soldOut.find((x:any)=>x.id===id);
@@ -197,7 +205,7 @@ Deno.serve(async(req)=>{
   await rpc("meets_calendar_feed_finished",{p_feed_id:feed.id,p_status:"success",p_found:r.items.length,p_created:created,p_error:null,
    p_source_id:feed.source_id,p_updated:updated,p_skipped:skippedTotal+(counts.protected||0),p_format:"fienta",
    p_feed_items:read.events.length,p_skip_reasons:reasons});
-  return Response.json({ok:true,run_id:rid,...summary,written:counts,archived_sold_out:soldOut.length,cancelled:cancelled.length,
+  return Response.json({ok:true,run_id:rid,...summary,written:counts,offered_for_publishing:offered,archived_sold_out:soldOut.length,cancelled:cancelled.length,
    archived_missing:gone.length});
  }catch(e){
   const error=String(e).replace(/^Error: /,"").slice(0,500);

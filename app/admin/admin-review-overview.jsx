@@ -38,10 +38,11 @@ function BucketCard({bucket,count,total,reasons,onOpen,action}){
  </article>;
 }
 
-function IssueRow({row,onEdit,onPublish,onArchive,queue}){
+function IssueRow({row,onEdit,onPublish,onArchive,onKeep,queue}){
  const {event,issues}=row;
  const location=issues.some(code=>CHECKS[code]?.fix==='location');
- const duplicate=issues.includes('duplicate');
+ const sourceDuplicate=issues.includes('source_duplicate');
+ const duplicate=sourceDuplicate||issues.includes('duplicate');
  const source=(event.sources||[]).find(s=>s?.url);
  return <div className="admin-review-row">
   <div className="admin-review-date">{dateRangeText(event)}</div>
@@ -53,6 +54,7 @@ function IssueRow({row,onEdit,onPublish,onArchive,queue}){
   <div className="admin-review-action">
    {onPublish&&<button type="button" className="button primary compact" onClick={()=>onPublish(event)}>Publicēt</button>}
    {location&&<button type="button" className={'button compact'+(onPublish?'':' primary')} onClick={()=>onEdit(event,queue)}>Labot vietu</button>}
+   {sourceDuplicate&&onKeep&&<button type="button" className="button compact" onClick={()=>onKeep(event)}>Nav dublikāts</button>}
    {duplicate&&onArchive&&<button type="button" className="button compact" onClick={()=>onArchive(event)}>Arhivēt dublikātu</button>}
    {!location&&source&&<a className="button compact" href={source.url} target="_blank" rel="noreferrer">Avots ↗</a>}
   </div>
@@ -90,7 +92,7 @@ function RecentActions({actions,onUndo}){
 
 export default function AdminReviewOverview({
  audit,priorities=[],emailStatus=null,onOpenView=()=>{},onOpenBucket=()=>{},
- mappingGroups=[],mappingsCount=0,onOpenMapping=()=>{},onEditEvent=()=>{},onPublish=()=>{},onPublishMany=()=>{},onArchive=()=>{},
+ mappingGroups=[],mappingsCount=0,onOpenMapping=()=>{},onEditEvent=()=>{},onPublish=()=>{},onPublishMany=()=>{},onArchive=()=>{},onKeep=()=>{},
  actions=[],onUndo=()=>{},doneToday=0,loadedAt=null,onReload=()=>{},busy=false,today=''
 }){
  const {rows,counts,reasons}=audit;
@@ -131,7 +133,7 @@ export default function AdminReviewOverview({
      <button type="button" className="text-button" onClick={()=>onOpenBucket('critical','')}>Visi ({critical.length})</button>
     </div>
     <div className="admin-review-list">
-     {criticalSoon.length?criticalSoon.slice(0,8).map(row=><IssueRow key={row.event.id} row={row} onEdit={onEditEvent} onArchive={onArchive} queue={locationQueue(criticalSoon)}/>)
+     {criticalSoon.length?criticalSoon.slice(0,8).map(row=><IssueRow key={row.event.id} row={row} onEdit={onEditEvent} onArchive={onArchive} onKeep={onKeep} queue={locationQueue(criticalSoon)}/>)
       :<p className="admin-empty-inline">Tuvāko 7 dienu pasākumiem nekas nebloķē publicēšanu.</p>}
     </div>
    </section>
@@ -141,7 +143,7 @@ export default function AdminReviewOverview({
      <button type="button" className="text-button" onClick={()=>onOpenBucket('ready','')}>Visi ({ready.length})</button>
     </div>
     <div className="admin-review-list">
-     {ready.length?ready.slice(0,8).map(row=><IssueRow key={row.event.id} row={row} onEdit={onEditEvent} onPublish={onPublish} onArchive={onArchive}/>)
+     {ready.length?ready.slice(0,8).map(row=><IssueRow key={row.event.id} row={row} onEdit={onEditEvent} onPublish={onPublish} onArchive={onArchive} onKeep={onKeep}/>)
       :<p className="admin-empty-inline">Nav pasākumu, kas gaida tikai publicēšanu.</p>}
     </div>
    </section>
@@ -153,7 +155,7 @@ export default function AdminReviewOverview({
     <button type="button" className="text-button" onClick={()=>onOpenBucket('review','')}>Visi ({review.length})</button>
    </div>
    <div className="admin-review-list">
-    {review.length?review.slice(0,8).map(row=><IssueRow key={row.event.id} row={row} onEdit={onEditEvent} onArchive={onArchive} queue={locationQueue(review)}/>)
+    {review.length?review.slice(0,8).map(row=><IssueRow key={row.event.id} row={row} onEdit={onEditEvent} onArchive={onArchive} onKeep={onKeep} queue={locationQueue(review)}/>)
      :<p className="admin-empty-inline">Visi publicētie pasākumi atbilst prasībām.</p>}
    </div>
   </section>

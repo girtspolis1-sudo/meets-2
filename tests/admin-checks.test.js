@@ -30,6 +30,10 @@ test('content checks',()=>{
  assert.ok(contentIssues({...good,description:''}).includes('no_description'));
  assert.ok(contentIssues({...good,date_to:'2027-08-01'}).includes('very_long'));
  assert.ok(contentIssues({...good,sources:[]}).includes('no_source'));
+ // An import flagged it as the same event as one from another source: blocks publishing.
+ assert.ok(contentIssues({...good,possible_duplicate:true}).includes('source_duplicate'));
+ assert.ok(!contentIssues(good).includes('source_duplicate'));
+ assert.equal(bucketOf({status:'pending_review'},['source_duplicate']),'critical');
 });
 
 test('events fall into the four blocks',()=>{
