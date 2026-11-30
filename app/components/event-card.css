@@ -152,3 +152,11 @@
 .ec-media.ec-page-media .ec-band{padding:14px 20px 18px;gap:8px}
 .ec-media.ec-page-media h1.ec-title{margin:0;font-family:var(--font-display,Unbounded,system-ui,sans-serif);font-size:clamp(22px,3.4vw,36px);line-height:1.15;letter-spacing:-.03em;color:white;-webkit-line-clamp:4}
 @media(max-width:760px){.ec-media.ec-page-media{min-height:210px;border-radius:20px}}
+/* A place with several events: only the chosen card keeps the 16:9 picture, the
+   others a low strip, so more of them fit in the panel and the sheet. The place's
+   «Sekot» is in the panel head, so a map card has four actions. */
+.ec-card.ec-detail.event-detail-card.is-small-media>.ec-media{aspect-ratio:16/5}
+.ec-card.ec-detail.event-detail-card.is-small-media .ec-fallback{padding-top:0}
+.ec-card.ec-detail.event-detail-card.is-small-media .ec-ring{width:52px;border-width:2px}
+.ec-card.ec-detail.event-detail-card.is-small-media .ec-mark{font-size:84px;bottom:-30%}
+.ec-card.ec-detail.event-detail-card .ec-actions .meets-quiet-actions .meets-event-action-grid.meets-circle-actions{grid-template-columns:repeat(4,minmax(0,1fr))}

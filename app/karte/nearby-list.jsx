@@ -28,6 +28,11 @@ function NearbyItem({item,today,clock,saved,highlighted,onSelect,onHover,onFavor
   </div>}/>;
 }
 
+// The card that keeps the full picture: the chosen event when it is listed, else the first.
+export function leadId(events,highlightedId){
+ return events.some(e=>String(e.id)===String(highlightedId))?String(highlightedId):String(events[0]?.id||'');
+}
+
 // The events at one map place, shown in the side panel instead of a map popup.
 function PlaceView({place,today,clock,distance,activeIds,favorites,onFavorite,onCalendar,onClose,isAdmin,highlightedId}){
  const events=[...place.events].sort((a,b)=>Number(activeIds.has(b.id))-Number(activeIds.has(a.id))||
@@ -38,15 +43,18 @@ function PlaceView({place,today,clock,distance,activeIds,favorites,onFavorite,on
  const [day,setDay]=useState('');
  const [start,setStart]=useState(today);
  useEffect(()=>{setDay('');setStart(today);},[place.key,today]);
+ const shownEvents=eventsOnDay(events,day);
  return <div className="nearby-place" aria-label={'Pasākumi vietā '+place.label}>
+  <div className="nearby-place-top">
   <div className="nearby-place-head">
    <button type="button" className="text-button" onClick={onClose}>← Atpakaļ uz sarakstu</button>
    <div className="nearby-place-title"><h3>{place.label}</h3>{events[0]&&<EventVenueFavorite event={events[0]} compact/>}</div>
    <small>{countLabel(selected)} atbilst filtriem{events.length>selected?' · '+(events.length-selected)+' citi šajā vietā':''}</small>
   </div>
   {active.length>1&&<div className="mweek-sticky"><WeekStrip events={active} today={today} day={day} onDay={setDay} start={start} onStart={setStart}/></div>}
-  {eventsOnDay(events,day).map(event=><EventDetailCard key={event.id} event={event} today={today} clock={clock} km={distance(event)}
-   highlighted={String(event.id)===String(highlightedId)} outside={!activeIds.has(event.id)} isAdmin={isAdmin}
+  </div>
+  {shownEvents.map((event,i)=><EventDetailCard key={event.id} event={event} today={today} clock={clock} km={distance(event)}
+   highlighted={String(event.id)===String(highlightedId)} smallMedia={shownEvents.length>1&&String(event.id)!==String(leadId(shownEvents,highlightedId))} outside={!activeIds.has(event.id)} isAdmin={isAdmin}
    saved={favorites.has(String(event.id))} onSave={onFavorite} onCalendar={onCalendar}/>)}
  </div>;
 }
@@ -70,6 +78,18 @@ export default function NearbyList({groups,total,today,clock,summary,loading,fav
   const top=item.offsetTop-box.offsetTop-40;
   if(top<box.scrollTop||top+item.offsetHeight>box.scrollTop+box.clientHeight)box.scrollTo({top,behavior:'smooth'});
  },[highlightedId,place]);
+ // A place opened from the map or the list: bring its chosen event to the top of the panel.
+ useEffect(()=>{
+  if(!place||!highlightedId)return;
+  const frame=requestAnimationFrame(()=>{
+   const box=scrollRef.current,item=box?.querySelector('.nearby-place [data-event-id="'+CSS.escape(String(highlightedId))+'"]');
+   if(!box||!item||box.scrollHeight<=box.clientHeight)return;
+   const head=box.querySelector(".nearby-place-top")?.offsetHeight||0;
+   const top=item.getBoundingClientRect().top-box.getBoundingClientRect().top+box.scrollTop-head-12;
+   if(top>40)box.scrollTo({top,behavior:'smooth'});
+  });
+  return()=>cancelAnimationFrame(frame);
+ },[place?.key,highlightedId]);
 
  function startDrag(e){
   if(!window.matchMedia('(max-width:1000px)').matches||e.target.closest('button:not(.nearby-handle),a'))return;

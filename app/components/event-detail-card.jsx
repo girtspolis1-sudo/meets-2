@@ -2,7 +2,6 @@
 import {useState} from 'react';
 import Link from 'next/link';
 import EventCardMedia,{EventCardHead} from './event-card-media.jsx';
-import EventVenueFavorite from './event-venue-favorite.jsx';
 import EventQuickActions from './event-quick-actions.jsx';
 import FollowButton from './follow-button.jsx';
 import CardIcon from './card-icon.jsx';
@@ -22,8 +21,10 @@ const norm=s=>String(s||'').toLowerCase().replace(/\s+/g,' ').trim();
 // standard (lib/card-standard.js): the same picture, date, title, theme or league,
 // place, organizer and source and the same five actions as the grid cards
 // (discovery-event-card.jsx). The map adds the distance, "Notiek tagad", the
-// description and a button to the event page.
-export default function EventDetailCard({event,today,clock,km,saved,onSave,onCalendar,outside=false,highlighted=false,isAdmin=false,className=''}){
+// description and a button to the event page. In a place with several events only
+// the chosen one has the full picture (smallMedia on the others), and following
+// the place is in the panel's head, not on every card.
+export default function EventDetailCard({event,today,clock,km,saved,onSave,onCalendar,outside=false,highlighted=false,smallMedia=false,isAdmin=false,className=''}){
  const [open,setOpen]=useState(false);
  // The list carries a shortened description; opening "Vairāk" loads the full one.
  const {event:full}=useFullEvent(event,(open&&event.description_more===true)||['online','hybrid'].includes(event.attendance_mode));
@@ -43,7 +44,7 @@ export default function EventDetailCard({event,today,clock,km,saved,onSave,onCal
  const long=description.length>180||event.description_more===true;
  const href=eventPath(event);
  const title=<Link className="ec-open" href={href}>{event.title}</Link>;
- return <article className={['ec-card','ec-detail','event-detail-card','theme-'+group,cardImage(event)?'has-image':'no-image',className,highlighted?'is-highlighted':'',outside?'outside':''].filter(Boolean).join(' ')} data-selected={!outside}>
+ return <article className={['ec-card','ec-detail','event-detail-card','theme-'+group,cardImage(event)?'has-image':'no-image',className,highlighted?'is-highlighted':'',smallMedia?'is-small-media':'',outside?'outside':''].filter(Boolean).join(' ')} data-selected={!outside} data-event-id={event.id}>
   <EventCardMedia event={event} today={today} title={title} saved={saved} onSave={onSave} layout="below"/>
   <div className="ec-body">
    <EventCardHead event={event} today={today} title={title} sport={false}/>
@@ -66,7 +67,7 @@ export default function EventDetailCard({event,today,clock,km,saved,onSave,onCal
    <OnlineJoin event={full||event} compact/>
   </div>
   <div className="ec-actions">
-   <EventQuickActions event={event} quiet compact noFavorite onCalendar={onCalendar} leading={<EventVenueFavorite event={event} asAction/>}/>
+   <EventQuickActions event={event} quiet compact noFavorite onCalendar={onCalendar}/>
   </div>
   <div className="ec-detail-foot">
    <Link className="ec-detail-open" href={href}>Atvērt pasākuma lapu <span aria-hidden="true">→</span></Link>

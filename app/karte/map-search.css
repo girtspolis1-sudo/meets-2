@@ -421,3 +421,10 @@
 .mplace-list button.on b{color:var(--karmins-dark)}
 .mwhere-left{position:relative}
 .mwhere-left .mplace{position:relative}
+/* The place's head (back, name, «Sekot») and its week stay on top while its cards scroll:
+   following the place is there, not on every card. */
+.nearby-place-top{position:sticky;top:0;z-index:3;display:grid;gap:8px;margin:0 -2px 10px;padding:6px 2px 10px;background:var(--sniegs);box-shadow:0 8px 12px -10px rgba(27,36,48,.35)}
+.nearby-place-top .mweek-sticky{position:static;margin:0;padding:0;box-shadow:none;background:transparent}
+/* .nearby-place is also the one-line place text of a list row (overflow:hidden);
+   the place view must not clip, or its head cannot stick. */
+div.nearby-place:has(>.nearby-place-top){overflow:visible;overflow-x:clip}
