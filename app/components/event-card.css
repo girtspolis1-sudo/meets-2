@@ -119,17 +119,33 @@
 }
 @media(prefers-reduced-motion:reduce){.ec-card{transition:none}}
 
-/* Map cards (event-detail-card.jsx): the same picture top, flush with the card's
-   edges. No overflow:hidden on the card: in the phone sheet's grid that let the
-   rows shrink and cut off everything under the picture. The picture rounds its
-   own top corners instead, and the margins match each list's card padding. */
-.event-detail-card.ec-detail>.ec-media.ec-detail-media{margin:-14px -14px 4px;border-radius:15px 15px 0 0}
-.ec-detail-head{display:flex;flex-direction:column;gap:5px;min-width:0}
-.meets-quiet-event-sheet .meets-mobile-sheet-event.ec-detail{padding:12px}
-.meets-quiet-event-sheet .meets-mobile-sheet-event.ec-detail>.ec-media.ec-detail-media{margin:-12px -12px 4px;border-radius:11px 11px 0 0}
-.event-detail-card.ec-detail .ec-detail-head h3.ec-title{margin:0;font-size:17px;line-height:22px;letter-spacing:0;-webkit-line-clamp:3}
-.ec-detail .meets-quiet-actions .meets-event-action-grid.meets-circle-actions{grid-template-columns:repeat(5,minmax(0,1fr))}
-.ec-detail .meets-quiet-actions .meets-event-action-grid.meets-circle-actions>.meets-circle-action{max-width:none}
+/* Map cards (event-detail-card.jsx): the grid card (.ec-card) in the desktop place
+   panel and the phone sheet. The selectors carry .ec-card.ec-detail so the older
+   panel and sheet rules (globals.css, ux-enhancements.css, personal-collections.css)
+   no longer apply. No overflow:hidden: in the phone sheet's grid it let the rows
+   shrink and cut everything under the picture; the picture rounds its own corners. */
+.ec-card.ec-detail.event-detail-card{height:auto;overflow:visible;padding:0;margin:0;gap:0;display:flex;border:1px solid var(--migla);border-radius:20px;background:white;opacity:1;white-space:normal;overflow-wrap:anywhere}
+.ec-card.ec-detail.event-detail-card>.ec-media{margin:0;border-radius:19px 19px 0 0}
+.ec-card.ec-detail.event-detail-card .ec-body{padding:12px 14px 0}
+.ec-card.ec-detail.event-detail-card h3.ec-title{margin:0;font-size:16px;line-height:21px;letter-spacing:0;min-height:0;-webkit-line-clamp:3;color:var(--tinte)}
+.ec-card.ec-detail.event-detail-card.is-highlighted{border-color:var(--karmins);background:white;box-shadow:0 6px 18px rgba(27,36,48,.07)}
+.ec-card.ec-detail.event-detail-card.outside{opacity:.78}
+.ec-card.ec-detail.event-detail-card.outside h3.ec-title{color:var(--teksts-2)}
+.ec-card.ec-detail.event-detail-card .ec-live{margin:0}
+.ec-card.ec-detail.event-detail-card .ec-distance{flex:none;font-weight:700;color:var(--teksts-2);font-size:12px}
+.ec-card.ec-detail.event-detail-card .ec-distance::before{content:"·";margin-right:6px}
+.ec-card.ec-detail.event-detail-card .ec-description{margin:4px 0 0;font-size:14px;line-height:20px;color:var(--teksts-2)}
+.ec-card.ec-detail.event-detail-card .ec-description.is-clamped{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.ec-card.ec-detail.event-detail-card .ec-more{align-self:flex-start;border:0;background:none;padding:2px 0;min-height:0;font:inherit;font-size:13px;font-weight:700;color:var(--karmins);cursor:pointer}
+.ec-card.ec-detail.event-detail-card .ec-more:hover{text-decoration:underline;text-underline-offset:3px}
+.ec-card.ec-detail.event-detail-card .ec-actions .meets-quiet-actions.meets-event-actions-wrapper{margin:0}
+.ec-card.ec-detail.event-detail-card .ec-detail-foot{display:flex;align-items:center;gap:12px;padding:0 12px 12px}
+.ec-card.ec-detail.event-detail-card .ec-detail-open{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 16px;border:1px solid var(--migla);border-radius:999px;background:white;color:var(--tinte);font-size:14px;font-weight:800;text-decoration:none}
+.ec-card.ec-detail.event-detail-card .ec-detail-open:hover{border-color:var(--karmins);color:var(--karmins-dark)}
+.ec-card.ec-detail.event-detail-card .ec-detail-open:focus-visible,.ec-card.ec-detail.event-detail-card .ec-more:focus-visible{outline:3px solid var(--karmins);outline-offset:2px}
+.ec-card.ec-detail.event-detail-card .ec-detail-edit{flex:none;font-size:13px;font-weight:700;color:var(--karmins);text-decoration:none}
+.ec-card.ec-detail.event-detail-card .ec-detail-edit:hover{text-decoration:underline}
+.ec-card.ec-detail.event-detail-card .ec-outside{display:block;margin:-4px 14px 12px;font-size:12px;color:var(--teksts-2)}
 
 /* Event page (/pasakumi/[id]): the same picture top, large. */
 .ec-media.ec-page-media{min-height:260px;border-radius:24px;margin:8px 0 18px}
