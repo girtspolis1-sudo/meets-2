@@ -33,9 +33,11 @@ const PERIODS=new Set(PERIOD_CHIPS.map(([key])=>key));
 // Older shared links used other names.
 const LEGACY_PERIODS={'3days':'7days',week:'7days',month:'30days'};
 const CARD_PAGE=40;
+// The calendar opens first (?view=list for the list, old ?view=calendar links still
+// work); a link that names a period (?period=weekend) opens the list for it.
 // The table stays reachable by old ?view=table links; the switch offers the list
 // and the calendar, and the result line offers the Excel file.
-const VIEWS=[['cards','Saraksts'],['calendar','Kalendārs']];
+const VIEWS=[['calendar','Kalendārs'],['cards','Saraksts']];
 // The public table: no review status, no map point column.
 const TABLE_COLUMNS=columns.filter(([key])=>!['status','map_status'].includes(key));
 const GROUPS=HOME_GROUP_KEYS.map(key=>({key,...HOME_CATEGORY_FILTERS[key]}));
@@ -79,7 +81,7 @@ export default function EventCatalog({fallback=null}){
  const [direction,setDirection]=useState(1);
  const [exporting,setExporting]=useState(false);
  const [exportStatus,setExportStatus]=useState('');
- const [viewMode,setViewMode]=useState('cards');
+ const [viewMode,setViewMode]=useState('calendar');
  const [period,setPeriod]=useState('all');
  const [shared,setShared]=useState({});
  const [sharedOrigin,setSharedOrigin]=useState(null);
@@ -104,7 +106,8 @@ export default function EventCatalog({fallback=null}){
   setPlaceFilter(p.get('place')||'');
   setLevel(levelKey(p.get('level')));
   setOnlineOnly(p.get('online')==='1');
-  if(['calendar','table'].includes(p.get('view')))setViewMode(p.get('view'));
+  const view=p.get('view');
+  setViewMode(view==='table'?'table':['list','cards'].includes(view)||(!view&&p.get('period'))?'cards':'calendar');
   const filters={};
   // The address names the place when it was shared; otherwise the place chosen
   // on any page of the site (home, map, here) is the place here too.
@@ -144,7 +147,7 @@ export default function EventCatalog({fallback=null}){
   const set=(key,value)=>value?url.searchParams.set(key,value):url.searchParams.delete(key);
   set('q',columnFilters.title);set('municipality',columnFilters.municipality);set('type',columnFilters.event_type);
   set('price',columnFilters.price_status);set('period',period==='all'?'':period);set('place',placeFilter);
-  set('view',viewMode==='cards'?'':viewMode);
+  set('view',viewMode==='calendar'?'':viewMode==='cards'?'list':viewMode);
   set('level',level===DEFAULT_LEVEL?'':level);
   set('category',shared.group);set('audience',shared.audience);set('types',(shared.types||[]).join(','));
   set('competition',shared.competition);set('subcategory',columnFilters.primary_category);set('country',columnFilters.country_code);
@@ -463,6 +466,24 @@ export default function EventCatalog({fallback=null}){
     <input type="search" value={columnFilters.title||''} onChange={e=>changeColumn('title',e.target.value)}
      placeholder="Ko meklē?" enterKeyHint="search" aria-label="Meklēt pasākumu, vietu vai pilsētu"/>
    </label>
+   <div className="catalog-near desktop-only" role="group" aria-label="Kur">
+    <label className="catalog-near-place"><span className="sr-only">Kur</span>
+     <select value={nearKey} onChange={e=>changeNear(e.target.value)}>
+      <option value="">Visa Latvija</option>
+      <option value="me">Mana atrašanās vieta</option>
+      {nearKey==='custom'&&<option value="custom">{sharedOrigin?.label||'Izvēlētā vieta'}</option>}
+      <optgroup label="Pilsētas">{NEAR_PLACES.map(place=><option key={place.key} value={place.key}>{place.label}</option>)}</optgroup>
+      {options.municipalities.length>0&&<optgroup label="Novadi">{options.municipalities.map(name=><option key={name} value={'novads:'+name}>{name}</option>)}</optgroup>}
+     </select>
+    </label>
+    {shared.radius>0&&<label className="catalog-near-radius"><span className="sr-only">Cik tālu</span>
+     <select value={shared.radius} onChange={e=>{const km=Number(e.target.value);if(km){changeShared({radius:km});if(sharedOrigin)saveLocationChoice({...sharedOrigin,radiusKm:km});}else chooseNear(null);}}>
+      {[...new Set([...RADII.filter(Boolean),shared.radius])].sort((a,b)=>a-b).map(km=><option key={km} value={km}>{km} km</option>)}
+      <option value={0}>Visa Latvija</option>
+     </select>
+    </label>}
+    {nearMessage&&<small role="status">{nearMessage}</small>}
+   </div>
    <button type="button" ref={filtersButtonRef} className={'catalog-filter-toggle desktop-only'+(filterCount?' has-filters':'')} aria-expanded={filtersOpen}
     aria-controls="msearch-what-panel" onClick={()=>setFiltersOpen(open=>!open)}><Icon name="sliders" size={18}/>Filtri{filterCount?<span>{filterCount}</span>:null}</button>
   </div>
@@ -480,24 +501,6 @@ export default function EventCatalog({fallback=null}){
     onClick={()=>{setPeriod(value);resetPage();}}>{label}</button>)}
   </div>}
 
-  <div className="catalog-near desktop-only" role="group" aria-label="Kur">
-   <label className="catalog-near-place"><span>Kur</span>
-    <select value={nearKey} onChange={e=>changeNear(e.target.value)}>
-     <option value="">Visa Latvija</option>
-     <option value="me">Mana atrašanās vieta</option>
-     {nearKey==='custom'&&<option value="custom">{sharedOrigin?.label||'Izvēlētā vieta'}</option>}
-     <optgroup label="Pilsētas">{NEAR_PLACES.map(place=><option key={place.key} value={place.key}>{place.label}</option>)}</optgroup>
-     {options.municipalities.length>0&&<optgroup label="Novadi">{options.municipalities.map(name=><option key={name} value={'novads:'+name}>{name}</option>)}</optgroup>}
-    </select>
-   </label>
-   {shared.radius>0&&<label className="catalog-near-radius"><span>Cik tālu</span>
-    <select value={shared.radius} onChange={e=>{const km=Number(e.target.value);if(km){changeShared({radius:km});if(sharedOrigin)saveLocationChoice({...sharedOrigin,radiusKm:km});}else chooseNear(null);}}>
-     {[...new Set([...RADII.filter(Boolean),shared.radius])].sort((a,b)=>a-b).map(km=><option key={km} value={km}>{km} km</option>)}
-     <option value={0}>Visa Latvija</option>
-    </select>
-   </label>}
-   {nearMessage&&<small role="status">{nearMessage}</small>}
-  </div>
 
   {activeChips.length>0&&<div className={'catalog-active-chips'+(activeChips.every(chip=>chip.place)?' desktop-only':'')} aria-label="Aktīvie filtri">
    {activeChips.map((chip,i)=><button key={i} type="button" className={chip.place?'desktop-only':undefined} onClick={chip.clear} aria-label={'Noņemt filtru: '+chip.label}>{chip.label} <Icon name="close" size={14}/></button>)}
@@ -518,8 +521,8 @@ export default function EventCatalog({fallback=null}){
    <p aria-live={isPhone?'off':'polite'}>{data?<><strong>{countLabel(resultCount)}</strong>{period!=='all'&&viewMode!=='calendar'?' '+PERIOD_CHIPS.find(([key])=>key===period)?.[1].toLocaleLowerCase('lv'):''}</>:'Ielādē pasākumus…'}</p>
    <div className="catalog-result-links">
     <a href={mapHref}>Skatīt kartē</a>
-    <button type="button" className="text-button catalog-excel" disabled={!data||!tableRows.length||exporting} onClick={exportExcel}>
-     {exporting?'Gatavo Excel…':'Lejupielādēt Excel'}</button>
+    <button type="button" className="text-button catalog-excel" title="Lejupielādēt atlasītos pasākumus Excel failā" disabled={!data||!tableRows.length||exporting} onClick={exportExcel}>
+     {exporting?'Gatavo…':'Excel'}</button>
     <div className="catalog-view-switch" role="group" aria-label="Skats">
      {VIEWS.map(([value,label])=><button key={value} type="button" aria-pressed={viewMode===value} onClick={()=>{setViewMode(value);setShown(CARD_PAGE);}}>{label}</button>)}
     </div>
