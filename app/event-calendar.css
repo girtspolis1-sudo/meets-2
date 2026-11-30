@@ -93,3 +93,22 @@
 .catalog-search .catalog-near-radius select{min-width:96px;padding-left:12px;background-image:none}
 .catalog-search .catalog-near small{position:absolute;left:0;top:calc(100% + 4px);white-space:nowrap;z-index:2}
 .catalog .catalog-theme-chips{margin:0 0 4px}
+
+/* Variant C (30.11.2026): on wide screens the week stays on the left (sticky) and
+   the chosen day's events are listed beside it. Narrower screens stack as before. */
+.event-calendar-board,.event-calendar-results{display:grid;gap:12px;min-width:0;align-content:start}
+.event-calendar.is-split{grid-template-columns:minmax(0,600px) minmax(0,1fr);gap:24px;align-items:start}
+.event-calendar.is-split .event-calendar-board{position:sticky;top:16px;padding:16px;border:1px solid var(--migla);border-radius:20px;background:white}
+.event-calendar.is-split .event-calendar-grid{grid-template-columns:minmax(110px,150px) repeat(7,minmax(34px,1fr))}
+.event-calendar.is-split .event-calendar-short{display:none}
+.event-calendar.is-split .event-calendar-long-label{display:inline}
+.event-calendar.is-split .event-calendar-choice{padding:0;border:0;background:transparent}
+.event-calendar.is-split .event-calendar-choice h2{font-family:var(--font-display,Unbounded,system-ui,sans-serif);font-size:22px;letter-spacing:-.03em}
+.event-calendar-topics{display:flex;flex-wrap:wrap;gap:6px}
+.event-calendar-topics button{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:0 13px;border:1px solid var(--migla);border-radius:999px;background:white;font:inherit;font-size:14px;font-weight:700;color:var(--tinte);cursor:pointer}
+.event-calendar-topics button b{color:var(--karmins)}
+.event-calendar-topics button[aria-pressed="true"]{background:var(--tinte);border-color:var(--tinte);color:white}
+.event-calendar-topics button[aria-pressed="true"] b{color:white}
+.event-calendar-topics button:focus-visible{outline:3px solid var(--karmins);outline-offset:2px}
+.event-calendar-list{display:grid;gap:8px}
+.event-calendar-list .cev-row{background:white;border:1px solid var(--migla);border-radius:16px}

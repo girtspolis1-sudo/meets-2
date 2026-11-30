@@ -1,7 +1,8 @@
 'use client';
 import Icon from '../components/line-icon.jsx';
-import {useEffect,useMemo,useState} from 'react';
+import {useEffect,useMemo,useRef,useState} from 'react';
 import DiscoveryEventCard from '../components/discovery-event-card.jsx';
+import CompactEventRow from '../components/compact-event-row.jsx';
 import {CALENDAR_ROWS,addDays,calendarCounts,dayRange,heatStep,matchesCalendarChoice} from '../../lib/event-calendar.js';
 import {compareForList} from '../../lib/catalog-list.js';
 import {dateRangeLabel} from '../../lib/shared-event.js';
@@ -13,22 +14,25 @@ const longLabel=day=>{const text=dayLong.format(new Date(day+'T12:00:00Z'));retu
 const countWord=n=>n%10===1&&n%100!==11?'pasākums':'pasākumi';
 const ROW=Object.fromEntries(CALENDAR_ROWS.map(row=>[row.key,row]));
 
-// A week on a phone, two weeks on a wider screen.
-function useSpan(){
- const [span,setSpan]=useState(7);
+// A week on a phone, two weeks on a middle screen. A wide screen (variant C,
+// 30.11.2026) shows a week on the left and the chosen day's events beside it,
+// so choosing a day shows its events without scrolling. Phones list short rows.
+function useLayout(){
+ const [layout,setLayout]=useState({span:7,split:false,rows:false});
  useEffect(()=>{
-  const query=window.matchMedia('(min-width: 900px)');
-  const update=()=>setSpan(query.matches?14:7);
-  update();query.addEventListener('change',update);
-  return()=>query.removeEventListener('change',update);
+  const mid=window.matchMedia('(min-width: 900px)'),wide=window.matchMedia('(min-width: 1180px)'),phone=window.matchMedia('(max-width: 760px)');
+  const update=()=>setLayout(wide.matches?{span:7,split:true,rows:true}:{span:mid.matches?14:7,split:false,rows:phone.matches});
+  const all=[mid,wide,phone];
+  update();all.forEach(q=>q.addEventListener('change',update));
+  return()=>all.forEach(q=>q.removeEventListener('change',update));
  },[]);
- return span;
+ return layout;
 }
 
 // Topics down, days across. A day, a topic or one cell is the filter for the
 // list under the table; choosing it again clears it.
 export default function EventCalendar({events,longCount=0,today,onShowLong}){
- const span=useSpan();
+ const {span,split,rows}=useLayout();
  const [start,setStart]=useState(today);
  const [choice,setChoice]=useState({day:today,row:''});
  const [shown,setShown]=useState(PAGE);
@@ -40,6 +44,13 @@ export default function EventCalendar({events,longCount=0,today,onShowLong}){
  const chosen=useMemo(()=>events.filter(event=>matchesCalendarChoice(event,choice,range))
   .sort((a,b)=>compareForList(a,b,choice.day||range.from)),[events,choice,range.from,range.to]);
  useEffect(()=>{setShown(PAGE);},[choice,start,span]);
+ // Today with nothing on (late evening, a quiet day): open the first day that has events.
+ const opened=useRef(false);
+ useEffect(()=>{
+  if(opened.current||!events.length)return;
+  opened.current=true;
+  if(choice.day===today&&!choice.row&&!totals[today]){const first=days.find(day=>totals[day]);if(first)setChoice({day:first,row:''});}
+ },[events.length,totals,days,today,choice]);
 
  function move(weeks){
   const next=addDays(start,weeks*span);
@@ -59,7 +70,11 @@ export default function EventCalendar({events,longCount=0,today,onShowLong}){
  const weekend=day=>[0,6].includes(new Date(day+'T12:00:00Z').getUTCDay());
  const cls=(day,row)=>[choice.day===day?'is-day':'',choice.row===row?'is-row':'',choice.day===day&&choice.row===row?'is-cell':''].filter(Boolean).join(' ');
 
- return <section className="event-calendar" aria-label="Pasākumu kalendārs pa tēmām">
+ // The chosen day's (or period's) count per topic: chips over the list.
+ const topicCounts=CALENDAR_ROWS.map(({key,short})=>({key,short,n:choice.day?counts[choice.day]?.[key]||0:rowTotals[key]||0})).filter(t=>t.n);
+ const dayTotal=choice.day?totals[choice.day]||0:Object.values(totals).reduce((a,b)=>a+b,0);
+ return <section className={'event-calendar'+(split?' is-split':'')} aria-label="Pasākumu kalendārs pa tēmām">
+  <div className="event-calendar-board">
   <div className="event-calendar-nav">
    <button type="button" className="event-calendar-step" onClick={()=>move(-1)} disabled={start<=today} aria-label={span===14?'Iepriekšējās divas nedēļas':'Iepriekšējā nedēļa'}>←</button>
    <strong>{rangeText}</strong>
@@ -96,24 +111,33 @@ export default function EventCalendar({events,longCount=0,today,onShowLong}){
    </div>
   </div>
   <div className="event-calendar-scale" aria-hidden="true"><span>Mazāk</span><i className="heat-1"/><i className="heat-2"/><i className="heat-3"/><i className="heat-4"/><span>Vairāk</span></div>
+  </div>
+  <div className="event-calendar-results">
 
   <div className="event-calendar-choice" aria-live="polite">
    <div>
     <h2>{title}</h2>
     <p>{chosen.length} {countWord(chosen.length)}{choice.day||choice.row?'':' šajā periodā'}</p>
    </div>
-   {(choice.day||choice.row)&&<div className="event-calendar-chips">
+   {!split&&(choice.day||choice.row)&&<div className="event-calendar-chips">
     {choice.day&&<button type="button" onClick={()=>setChoice(c=>({...c,day:''}))} aria-label={'Noņemt dienu: '+longLabel(choice.day)}>{longLabel(choice.day)} <Icon name="close" size={14}/></button>}
     {choice.row&&<button type="button" onClick={()=>setChoice(c=>({...c,row:''}))} aria-label={'Noņemt tēmu: '+ROW[choice.row].label}>{ROW[choice.row].short} <Icon name="close" size={14}/></button>}
    </div>}
   </div>
+  {split&&topicCounts.length>0&&<div className="event-calendar-topics" role="group" aria-label="Tēma šajā dienā">
+   <button type="button" aria-pressed={!choice.row} onClick={()=>setChoice(c=>({...c,row:''}))}>Visi <b>{dayTotal}</b></button>
+   {topicCounts.map(t=><button key={t.key} type="button" aria-pressed={choice.row===t.key} onClick={()=>setChoice(c=>({...c,row:c.row===t.key?'':t.key}))}>{t.short} <b>{t.n}</b></button>)}
+  </div>}
   {longCount>0&&<button type="button" className="event-calendar-long" onClick={onShowLong}>+ {longCount} {longCount%10===1&&longCount%100!==11?'izstāde vai ilgstošs pasākums':'izstādes un ilgstoši pasākumi'} notiek visu laiku — skatīt sarakstā</button>}
 
-  {chosen.length?<div className="catalog-card-grid meets-catalog-image-grid">{chosen.slice(0,shown).map(event=><DiscoveryEventCard key={event.id} event={event} actions/>)}</div>
+  {chosen.length?rows
+   ?<div className="event-calendar-list">{chosen.slice(0,shown).map(event=><CompactEventRow key={event.id} event={event} today={today}/>)}</div>
+   :<div className="catalog-card-grid meets-catalog-image-grid">{chosen.slice(0,shown).map(event=><DiscoveryEventCard key={event.id} event={event} actions/>)}</div>
    :<p className="event-calendar-empty">Šajā izvēlē pasākumu nav. Izvēlies citu dienu vai tēmu.</p>}
   {chosen.length>shown&&<div className="catalog-more">
    <button type="button" className="button" onClick={()=>setShown(n=>n+PAGE)}>Rādīt vēl {Math.min(PAGE,chosen.length-shown)}</button>
    <small>Rādīti {shown} no {chosen.length}</small>
   </div>}
+  </div>
  </section>;
 }
