@@ -103,22 +103,24 @@ for(const width of cases){
     tops:rects.map(r=>r.top),right:Math.max(...rects.map(r=>r.right)),
     parentRight:wrap.right,icons:tiles.map(x=>x.querySelector('svg')?.getBoundingClientRect().width)};
   });
-  // The favourite sits on the card picture, so the action row has four actions.
-  if((await actions.locator('.meets-quiet-label').count())!==4){
+  // The favourite sits on the card picture; the action row has the card
+  // standard's five actions (lib/card-standard.js): Sekot vietai, Kalendārs,
+  // Norādes, Rīkotāja lapa, Dalīties.
+  if((await actions.locator('.meets-quiet-label').count())!==5){
    fails++;console.error('Quiet actions missing visible descriptions',width);
   }
-  if(layout.count!==4||Math.max(...layout.widths)-Math.min(...layout.widths)>1||
+  if(layout.count!==5||Math.max(...layout.widths)-Math.min(...layout.widths)>1||
    Math.max(...layout.heights)-Math.min(...layout.heights)>1||
    Math.max(...layout.tops)-Math.min(...layout.tops)>1||
    layout.right>layout.parentRight+1||layout.icons.some(size=>size!==18)||Math.min(...layout.widths)<44||Math.min(...layout.heights)<44){
-   fails++;console.error('Four circular actions do not fit a single row',width,layout);
-  }else console.log('PASS four circular event actions',width,layout.widths);
-  await actions.getByRole('button',{name:'Maršruts'}).click();
+   fails++;console.error('Five circular actions do not fit a single row',width,layout);
+  }else console.log('PASS five circular event actions',width,layout.widths);
+  await actions.getByRole('button',{name:'Norādes uz norises vietu'}).click();
   const navigationChoices=await page.locator('.meets-mobile-sheet-event').first().locator('.meets-circle-options a').allTextContents();
   if(!navigationChoices.some(x=>x.includes('Google Maps'))||!navigationChoices.some(x=>x.includes('Waze'))){
    fails++;console.error('Missing route links',width,navigationChoices);
   }
-  await actions.getByRole('button',{name:'Maršruts'}).click();
+  await actions.getByRole('button',{name:'Norādes uz norises vietu'}).click();
   await actions.getByRole('button',{name:'Dalīties ar pasākumu'}).click();
   const sharing=page.locator('.meets-mobile-sheet-event').first().locator('.meets-circle-options');
   await sharing.waitFor();

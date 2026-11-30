@@ -56,7 +56,7 @@
 .cev-row{position:relative;display:grid;grid-template-columns:46px minmax(0,1fr) auto;align-items:center;gap:10px;min-height:72px;padding:8px 6px 8px 8px;
  background:white;border:1px solid var(--migla);border-radius:14px;color:var(--tinte)}
 .cev-row:focus-within{border-color:var(--tinte)}
-.cev-icon{display:grid;place-items:center;width:46px;height:46px;border-radius:11px;color:white}
+.cev-icon{display:grid;place-items:center;width:46px;height:46px;border-radius:11px;color:white;background:var(--navy-gradient)}
 .cev-main{min-width:0;display:flex;flex-direction:column;gap:1px}
 .cev-when{display:flex;align-items:center;gap:6px;margin:0;line-height:1.2;font-size:12px}
 .cev-when .when-chip{padding:0;border:0;background:none;font-size:12px;font-weight:800;min-height:0}
