@@ -10,6 +10,7 @@ import {countLabel} from '../lib/map-nearby.js';
 import {jsonLdScript} from '../lib/event-seo.js';
 import {CONTROLLER} from '../lib/legal.js';
 import {pageMeta} from '../lib/page-meta.js';
+import {brandFactsLine} from '../lib/brand-facts.js';
 
 // Served from the CDN and rebuilt every five minutes.
 export const dynamic='force-static';
@@ -35,13 +36,16 @@ const GROUPS=HOME_GROUP_KEYS.map(key=>({key,...HOME_CATEGORY_FILTERS[key]}));
 // days with saved and followed beside them, this week's games (HomeFeatured,
 // client), the weekend towns, and the server-rendered links for search engines.
 export default async function Home(){
- const {picks,games,sports,weekend,towns,leagues}=await nearestEvents(12);
+ const {picks,games,sports,weekend,towns,leagues,facts}=await nearestEvents(12);
+ const factsLine=brandFactsLine(facts);
  return <div className="meets-discovery-home">
   <script type="application/ld+json" dangerouslySetInnerHTML={{__html:jsonLdScript(siteJsonLd())}}/>
   <section className="meets-discovery-hero" aria-labelledby="meets-welcome-title">
    <div className="meets-hero-message">
     <h1 id="meets-welcome-title">Pasākumi tev blakus.<br/><em>Visā Latvijā.</em></h1>
-    <p>Kas notiek tev blakus: šodien un brīvdienās.</p>
+    <p>Viss, kas notiek tev blakus, vienā kartē. Šodien, rīt un brīvdienās.</p>
+    {/* Handbook numbers, counted from the catalogue (lib/brand-facts.js). */}
+    {factsLine&&<p className="meets-hero-facts"><strong>{factsLine.events}</strong> pasākumu {factsLine.places}</p>}
     <div className="meets-hero-ctas"><Link className="meets-hero-cta-primary" href="/karte">Atvērt karti <span aria-hidden="true">↗</span></Link><Link className="meets-hero-cta-secondary" href="/pasakumi">Skatīt pasākumus <span aria-hidden="true">→</span></Link></div>
     <div className="meets-hero-chips" aria-label="Tēmas">
      <Link href="/karte" className="active">Visi</Link>

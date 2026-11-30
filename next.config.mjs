@@ -10,6 +10,8 @@ const noindexHeaders=PRIVATE_PATHS.filter(p=>p!=='/api/').map(p=>({
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   poweredByHeader: false,
+  // The share cards (lib/og-card.jsx) read their fonts from disk.
+  outputFileTracingIncludes: { '/og': ['./app/og/fonts/*.ttf'], '/og/[id]': ['./app/og/fonts/*.ttf'] },
   async headers() {
     return [
       { source: '/iegult-vietu/:id', headers: [
