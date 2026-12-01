@@ -19,9 +19,28 @@ import {elementText} from '../sync-calendar-feeds/rss.js';
 
 export const FIENTA_API='https://fienta.com/api/v1/public/events';
 export const PAGE_SIZE=100;
-export const MAX_PAGES=20;
+// The Estonian list holds ~33 pages, the window about pages 5–28 (long-running items first).
+export const MAX_PAGES=40;
 export const MAX_DAYS=30;
 const RIGA='Europe/Riga';
+
+// Countries read (decided 2026-12-01). Fienta's `country` is where the event takes place:
+// every address and time zone of the EE and LT lists is in that country (Europe/Tallinn,
+// Europe/Vilnius) and none of the 1548 LV entries is abroad. Each country is its own feed.
+// Outside Latvia: no online events (they are in the local language and tied to no place),
+// and in Estonia only the south, by the county in the address ("…, 51006 Tartu, Tartu
+// maakond"): the counties on the Latvian border and Tartu. An address without a county
+// cannot be placed and is left out.
+// The three share one clock (EET/EEST), so wall times read the same; tz is stored as given.
+export const COUNTRY_RULES={
+ LV:{online:true,tz:'Europe/Riga'},
+ LT:{online:false,tz:'Europe/Vilnius'},
+ EE:{online:false,tz:'Europe/Tallinn',region:/\b(Tartu|Valga|V[õo]ru|P[äa]rnu|Viljandi) maakond\b/i}
+};
+export function feedCountry(url){
+ try{const c=String(new URL(String(url)).searchParams.get('country')||'LV').toUpperCase();return COUNTRY_RULES[c]?c:'LV';}
+ catch{return 'LV';}
+}
 
 export function pageUrl(page,{country='LV',locale='lv',perPage=PAGE_SIZE}={}){
  return FIENTA_API+'?country='+encodeURIComponent(country)+'&locale='+encodeURIComponent(locale)
@@ -56,7 +75,7 @@ export function mapCategory(codes){
  return {category:hit?CATEGORY_MAP[hit]:null,raw:list.length?'fienta: '+list.join(', '):null,codes:list};
 }
 
-const GIFT=/d[āa]vanu\s*kart|gift\s*card|gift\s*voucher|подарочн/i;
+const GIFT=/d[āa]vanu\s*kart|gift\s*card|gift\s*voucher|подарочн|kinkekaart|kinkekupong|dovan[uų]\s*(kupon|[čc]ek|kortel)/i;
 const ONLINE_VENUE=/^(online|on-line|tie[šs]saist[ēe]|онлайн|zoom|virtual)$/i;
 
 // E-mail addresses and phone numbers (Latvian 8-digit numbers and +international) are
@@ -64,13 +83,19 @@ const ONLINE_VENUE=/^(online|on-line|tie[šs]saist[ēe]|онлайн|zoom|virtua
 const EMAIL=/[\p{L}\p{N}._%+-]+@[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)+/gu;
 const PHONE_INTL=/(?<![\p{L}\p{N}])\+\d{1,3}(?:[\s().-]*\d){6,13}(?![\p{N}])/gu;
 const PHONE_LV=/(?<![\p{N}])(?<![\p{N}][.,:/-])[26]\d(?:[\s-]?\d){6}(?![\p{N}])(?![.,:/-][\p{N}])/gu;
+// Local numbers without the country code: Estonian mobiles 5 + 6–7 digits ("5123 4567"),
+// Lithuanian numbers 8 + 8 digits ("8 612 34567", "8 (5) 212 3456").
+const PHONE_LOCAL=/(?<![\p{N}])(?<![\p{N}][.,:/-])[58](?:[\s().-]{0,2}\d){6,8}(?![\p{N}])(?![.,:/-][\p{N}])/gu;
+const LOCAL_DIGITS={EE:m=>m[0]==='5'&&m.replace(/\D/g,'').length<=8,LT:m=>m[0]==='8'&&m.replace(/\D/g,'').length===9};
 const YEARS=/^(?:19|20)\d\d[\s-]+(?:19|20)\d\d$/;
-export function stripPersonal(text){
- return String(text||'').replace(EMAIL,'').replace(PHONE_INTL,'').replace(PHONE_LV,m=>YEARS.test(m)?m:'')
-  .replace(/[ \t]+([,.;:!?])/g,'$1').replace(/[ \t]{2,}/g,' ').replace(/ *\n */g,'\n').replace(/\n{3,}/g,'\n\n').trim();
+export function stripPersonal(text,country='LV'){
+ let s=String(text||'').replace(EMAIL,'').replace(PHONE_INTL,'');
+ if(country==='LV')s=s.replace(PHONE_LV,m=>YEARS.test(m)?m:'');
+ else if(LOCAL_DIGITS[country])s=s.replace(PHONE_LOCAL,m=>LOCAL_DIGITS[country](m)?'':m);
+ return s.replace(/[ \t]+([,.;:!?])/g,'$1').replace(/[ \t]{2,}/g,' ').replace(/ *\n */g,'\n').replace(/\n{3,}/g,'\n\n').trim();
 }
-export function descriptionText(html){
- return stripPersonal(elementText(String(html||''))).slice(0,4000);
+export function descriptionText(html,country='LV'){
+ return stripPersonal(elementText(String(html||'')),country).slice(0,4000);
 }
 
 // "Stabu iela 42, 1011 Rīga" → "Stabu iela 42, LV-1011 Rīga"; repeated codes are dropped.
@@ -162,7 +187,8 @@ const CLOSED={soldOut:'sold_out',salesEnded:'sales_ended'};
 // keys of series days that are sold out (or their sales ended) or cancelled (existing
 // events of those keys are hidden or cancelled by the import) and the values seen (for
 // the dry run).
-export function classify(events,{feedId,today,windowTo}){
+export function classify(events,{feedId,today,windowTo,country='LV'}){
+ const rules=COUNTRY_RULES[country]||COUNTRY_RULES.LV;
  const skipped={},values={event_status:{},sale_status:{},attendance_mode:{},categories:{}};
  const groups=new Map(),soldOut=new Set(),cancelled=new Set();
  for(const e of Array.isArray(events)?events:[]){
@@ -175,6 +201,8 @@ export function classify(events,{feedId,today,windowTo}){
   if(!title||!t||!e?.id){bump(skipped,'invalid');continue;}
   if(e.is_public!==true){bump(skipped,'not_public');continue;}
   if(t.dateTo<today||t.dateFrom>windowTo){bump(skipped,'outside_window');continue;}
+  if(!rules.online&&isOnlineEvent(e)){bump(skipped,'online_abroad');continue;}
+  if(rules.region&&!rules.region.test(String(e.address||''))){bump(skipped,'outside_region');continue;}
   const key=importKey(feedId,e,t.dateFrom);
   if(String(e.event_status||'').toLowerCase()==='cancelled'){cancelled.add(key);bump(skipped,'cancelled');continue;}
   if(GIFT.test(title)){bump(skipped,'gift_card');continue;}
@@ -198,7 +226,7 @@ export function classify(events,{feedId,today,windowTo}){
   items.push({
    key,fientaIds:open.map(s=>Number(s.e.id)),
    title:first.title.slice(0,300),
-   description:descriptionText(e.description),
+   description:descriptionText(e.description,country),
    dateFrom:first.t.dateFrom,dateTo:open.reduce((m,s)=>s.t.dateTo>m?s.t.dateTo:m,first.t.dateTo),
    timeFrom:times[0]||null,
    timeTo:several?(ends.every(Boolean)?ends.reduce((m,x)=>x>m?x:m):null):first.t.timeTo,
@@ -206,7 +234,8 @@ export function classify(events,{feedId,today,windowTo}){
    timeText:[several&&times.length>1?'Laiki: '+times.join(', '):'',notes].filter(Boolean).join('. ')||null,
    attendance:attendanceMode(e),
    venueName:online?'Tiešsaistē':String(e.venue||'').replace(/\s+/g,' ').trim(),
-   addressRaw:online?'Tiešsaistē':normalizeAddress(e.address)||null,
+   // Latvian postal codes are written LV-XXXX; other countries keep the address as given.
+   addressRaw:online?'Tiešsaistē':(country==='LV'?normalizeAddress(e.address):String(e.address||'').replace(/\s+/g,' ').trim())||null,
    ...parsePrice(e.price_from_string),
    category:category.category,categoryRaw:category.category?null:category.raw,
    url:String(e.url||e.buy_tickets_url||'').trim()||null,
