@@ -711,19 +711,22 @@ export default function OsmEventMap(){
    seen.add(group.key);
    let item=store.get(group.key);
    if(!item||item.sig!==sig){
-    item?.marker.remove();
+    // From its layer group too: marker.remove() only takes it off the map, and a group that
+    // is put back on the map (after the area circles) would show the old pin again.
+    if(item){item.layer.removeLayer(item.marker);item.marker.remove();}
     const marker=build();
     const nearestId=String(nearest?.id||'');
     marker.on('click',()=>{marker.closeTooltip?.();openPlaceRef.current?.(group.key,nearestId);});
-    marker.addTo(isActive?active:bg);
-    item={sig,marker};
+    const layer=isActive?active:bg;
+    marker.addTo(layer);
+    item={sig,marker,layer};
     store.set(group.key,item);
    }
    item.when=isActive?startKey(nearest,todayIso):null;
    for(const e of group.events)byEvent.set(String(e.id),item.marker);
   }
   // Places that are no longer in the catalogue.
-  for(const [key,item] of store)if(!seen.has(key)){item.marker.remove();store.delete(key);}
+  for(const [key,item] of store)if(!seen.has(key)){item.layer.removeLayer(item.marker);item.marker.remove();store.delete(key);}
   // Stack the pins: sooner events in front of later ones.
   const pins=[...store.values()].filter(item=>item.when&&item.marker.setZIndexOffset);
   zOffsets(pins.map(item=>item.when)).forEach((z,i)=>{
@@ -777,6 +780,9 @@ export default function OsmEventMap(){
  const showAreas=placeList.length===1&&!areaFilter&&mapZoom>0&&mapZoom<AREA_ZOOM&&novadsAreas.filter(g=>g.lat!=null).length>1;
  hidePinsRef.current=showAreas;
  function chooseArea(name){setAreaFilter(current=>current===name?'':name);}
+ // The card's count: all events of the local government, or the chosen area's share of them.
+ const novadsTotal=novadsAreas.reduce((sum,g)=>sum+g.count,0);
+ const novadsCount=areaFilter?countLabel(novadsAreas.find(g=>g.name===areaFilter)?.count||0)+' no '+novadsTotal:countLabel(novadsTotal);
  // Fit the map to the chosen local government (or the chosen town in it).
  useEffect(()=>{
   if(!mapReady||!mapRef.current||!placeSet.size)return;
@@ -907,7 +913,7 @@ export default function OsmEventMap(){
  const placeName=origin?(userLocation.label||'izvēlētā vieta'):'';
  const periodText=periodPhrase(periodMode,from,to);
  const summary=(periodText.charAt(0).toUpperCase()+periodText.slice(1))+
-  (placeList.length?' · '+(areaFilter&&areaFilter!=='Citur'?areaFilter+', ':'')+placeList.join(', '):radiusKm>0&&origin?' · līdz '+radiusKm+' km no: '+placeName:origin?' · visa Latvija, attālums no: '+placeName:' · visa Latvija');
+  (placeList.length?' · '+(areaFilter?(areaFilter==='Citur'?'citur, ':areaFilter+', '):'')+placeList.join(', '):radiusKm>0&&origin?' · līdz '+radiusKm+' km no: '+placeName:origin?' · visa Latvija, attālums no: '+placeName:' · visa Latvija');
  // When nothing matches, offer the next wider search together with how many it would show.
  const wider=useMemo(()=>{
   if(activeEvents.length)return [];
@@ -927,6 +933,8 @@ export default function OsmEventMap(){
   eventSearch&&{key:'q',label:'„'+eventSearch+'”',clear:()=>setEventSearch('')},
   price&&price!=='paid'&&{key:'price',label:{free:'Bezmaksas',paid:'Maksas',mixed:'Daļēji maksas',unknown:'Maksa nav zināma'}[price]||price,clear:()=>setPrice('')},
   municipality&&{key:'municipality',label:placeList.join(', '),clear:()=>{touchPlace();setMunicipality('');}},
+  // A town, parish or "Citur" inside the chosen local government narrows the list too.
+  areaFilter&&placeList.length===1&&{key:'area',label:areaFilter==='Citur'?'Citur novadā':areaFilter,clear:()=>setAreaFilter('')},
   country&&{key:'country',label:countryLabel(country),clear:()=>setCountry('')},
   orgFilter&&{key:'org',label:'Rīkotājs: '+(orgName||'izvēlētais'),clear:()=>setOrgFilter('')}
  ].filter(Boolean);
@@ -1028,7 +1036,7 @@ export default function OsmEventMap(){
    onCalendar={calendarDownload} empty={emptyState} listRef={listRef} activeIds={activeIds} distance={distanceFrom} isAdmin={isAdminSession}
    place={!isPhone?openPlace:null} onClosePlace={()=>setPlaceKey('')} collapsed={locationPrompt}
    headLinks={isPhone?shareLinks:null}
-   headExtra={<>{isPhone&&placeList.length===1&&<AreaChips areas={novadsAreas.filter(g=>g.name!=='Citur').slice(0,8)} area={areaFilter} onArea={chooseArea}/>}
+   headExtra={<>{isPhone&&placeList.length===1&&<AreaChips areas={novadsAreas.filter(g=>g.name!=='Citur'||g.name===areaFilter).slice(0,8)} area={areaFilter} onArea={chooseArea}/>}
     {homeCategory==='sport'&&<LevelSwitch level={level} onLevel={setLevel} className="nearby-level"/>}</>}/>
   <div className="map-shell">
    <div className="map-controls map-controls-overlay msearch" aria-label="Meklēšana un filtri">
@@ -1045,7 +1053,7 @@ export default function OsmEventMap(){
     {isPhone&&barOpen&&!panel&&placeList.length>0&&<button type="button" className="mcompact-fold" onClick={()=>setBarOpen(false)}>Sakļaut meklētāju</button>}
 
     {!panel&&!isPhone&&placeList.length===1&&<NovadsCard name={placeList[0]} region={regionTitle(municipalityByName(placeList[0])?.region)}
-     count={countLabel(novadsAreas.reduce((sum,g)=>sum+g.count,0))} areas={novadsAreas.filter(g=>g.name!=='Citur').slice(0,6)} area={areaFilter}
+     count={novadsCount} areas={novadsAreas.filter(g=>g.name!=='Citur'||g.name===areaFilter).slice(0,6)} area={areaFilter}
      onArea={chooseArea} onBack={()=>setPanel('where')} onClear={()=>{touchPlace();setMunicipality('');}}/>}
 
     {panel==='what'&&onTop(<WhatPanel portal={isPhone} panelRef={whatPanelRef} onClose={()=>setPanel('')} count={countLabel(activeEvents.length)}
