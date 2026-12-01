@@ -59,6 +59,7 @@ function qualityMeta(value){return QUALITY[value]||{label:value||'Nav novērtēt
 const AUTO_EXACT=new Set(['address_register','culture_institution']);
 const AUTO_SETTLED=new Set(['address_register','culture_institution','settlement_center']);
 function canPublishEvent(event){
+ if(event?.possible_duplicate===true)return false;
  return event?.attendance_mode==='online'||event?.location_quality==='verified_exact'
   ||(event?.location_quality==='source_exact'&&AUTO_EXACT.has(event?.location_auto));
 }
@@ -756,6 +757,17 @@ export default function AdminDashboard({supabaseUrl,publishableKey}){
   bulkPublish(ids);
  }
  function archiveDuplicate(event){changeStatus(event,'archived');}
+ // "Nav dublikāts": the import flag goes; publishing then follows the usual rules.
+ async function keepNotDuplicate(event){
+  setLoading(true);
+  try{
+   await adminRpc(supabaseUrl,publishableKey,'meets_admin_clear_duplicate',{p_event_id:event.id});
+   setEvents(list=>list.map(item=>item.id===event.id?{...item,possible_duplicate:undefined}:item));
+   logAction(`“${event.title}” nav dublikāts — atzīme noņemta.`,null);
+   reloadQuietly();
+  }catch{setMessage('Dublikāta atzīmi neizdevās noņemt.');}
+  finally{setLoading(false);}
+ }
  function exportCsv(){
   const header=['Datums','Beigas','Laiks','Nosaukums','Statuss','Bloks','Iemesli','Vieta','Adrese','Pašvaldība','Platums','Garums','Avots'];
   const rows=filtered.map(e=>{const row=auditById.get(e.id);return [e.date_from,e.date_to||'',String(e.time_from||'').slice(0,5),e.title,e.status,
@@ -918,6 +930,7 @@ export default function AdminDashboard({supabaseUrl,publishableKey}){
     onPublish={event=>changeStatus(event,'published')}
     onPublishMany={publishMany}
     onArchive={archiveDuplicate}
+    onKeep={keepNotDuplicate}
     actions={actions}
     onUndo={undoAction}
     doneToday={doneToday}
@@ -1062,7 +1075,8 @@ export default function AdminDashboard({supabaseUrl,publishableKey}){
         <td><div className="admin-actions">
          {canPublishEvent(event)&&event.status!=='published'&&<button className="text-button strong-action" onClick={()=>changeStatus(event,'published')}>Publicēt</button>}
          {event.status==='published'&&<button className="text-button" onClick={()=>changeStatus(event,'pending_review')}>Atgriezt pārbaudei</button>}
-         {row?.issues.includes('duplicate')&&<button className="text-button" onClick={()=>archiveDuplicate(event)}>Arhivēt dublikātu</button>}
+         {row?.issues.includes('source_duplicate')&&<button className="text-button strong-action" onClick={()=>keepNotDuplicate(event)}>Nav dublikāts</button>}
+         {(row?.issues.includes('duplicate')||row?.issues.includes('source_duplicate'))&&<button className="text-button" onClick={()=>archiveDuplicate(event)}>Arhivēt dublikātu</button>}
          <button className="button compact" onClick={()=>openEditor(event,filtered.filter(isLocationIssue).map(x=>x.id))}>{isLocationIssue(event)?'Labot vietu':'Pārbaudīt vietu'}</button>
         </div></td>
        </tr>;
