@@ -45,6 +45,19 @@ test('area of an event: settlement, parish or the town before the novads', ()=>{
  assert.equal(areaOf({address_raw:'Smiltenes pilsētas (Tepera) stadions'}),'');
 });
 
+test('area of an event in a state city: the city itself, not "Citur"', ()=>{
+ // Imports often give only the street address (Fienta: "Rīgas iela 7/9, LV-3401 Liepāja").
+ assert.equal(areaOf({municipality:'Liepājas valstspilsēta',address_raw:'Rīgas iela 7/9, LV-3401 Liepāja'}),'Liepāja');
+ assert.equal(areaOf({municipality:'Liepājas valstspilsēta',settlement:'Liepāja'}),'Liepāja');
+ const groups=areaGroups([
+  {municipality:'Liepājas valstspilsēta',settlement:'Liepāja',latitude:56.51,longitude:21.01},
+  {municipality:'Liepājas valstspilsēta',address_raw:'Rīgas iela 7/9, LV-3401 Liepāja',latitude:56.51,longitude:21.01}
+ ]);
+ assert.deepEqual(groups.map(g=>[g.name,g.count]),[['Liepāja',2]],'one area: the map draws no area circles');
+ // A novads keeps its unknown places apart.
+ assert.equal(areaOf({municipality:'Smiltenes novads',address_raw:'Smiltenes pilsētas (Tepera) stadions'}),'');
+});
+
 test('area groups: biggest first, unknown places last, with a centre point', ()=>{
  const groups=areaGroups([
   {settlement:'Smiltene',latitude:57.4,longitude:25.9},{settlement:'Smiltene',latitude:57.6,longitude:26.1},
