@@ -1,6 +1,7 @@
 'use client';
 import Icon from '../components/line-icon.jsx';
 import EventCardMedia from '../components/event-card-media.jsx';
+import {coverUrl} from '../../lib/cover-fit.js';
 import {useState} from 'react';
 import {countOccurrences} from '../../lib/event-schedule.js';
 import {pendingSubmissions,waitingDays} from '../../lib/admin-submissions.js';
@@ -98,7 +99,7 @@ function SubmissionCard({item,today,focused,matches,onSearchPlace,onReview,busy,
     {/* How the event will look in public: the same picture top as the cards. */}
     <div className="admin-submission-preview" aria-label="Publiskais izskats">
      <EventCardMedia event={{...item,primary_category:item.primary_category||item.category,
-      cover_image_url:item.cover_image_path&&/^[a-f\d-]+\/[a-f\d-]+\/[a-f\d-]+\.(jpg|png|webp)$/.test(item.cover_image_path)&&supabaseUrl?supabaseUrl+'/storage/v1/object/public/meets-event-images/'+item.cover_image_path:null}}
+      cover_image_url:coverUrl(supabaseUrl,item.cover_image_path)||null}}
       today={today} title={item.title} noFavorite/>
     </div>
     <dl>

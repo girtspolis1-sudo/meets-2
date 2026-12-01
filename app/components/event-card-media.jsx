@@ -4,6 +4,8 @@ import EventQuickActions from './event-quick-actions.jsx';
 import CardIcon from './card-icon.jsx';
 import {cardImage,isPaidEvent} from '../../lib/discovery-card.js';
 import {cardCategoryInfo} from '../../lib/card-standard.js';
+import {coverSize,fitAttributes,pageWhole} from '../../lib/cover-fit.js';
+import {topicArt} from '../../lib/topic-art.js';
 import WhenChip from './when-chip.jsx';
 import {priceLabel} from '../../lib/map-nearby.js';
 import {isYouthSport,sportLine} from '../../lib/sport-line.js';
@@ -25,13 +27,25 @@ import './event-card.css';
 // sport: the league line for sports events (sport-line.js); the event page turns
 // it off when its «Spēle» block shows it.
 // category: the chip text when the category name is not enough ("Futbols · Grupu turnīrs").
-export default function EventCardMedia({event,today,title,saved,onSave,className='',heading='h3',noFavorite=false,fullDate='',sport=true,category='',layout='band'}){
+// The frame never follows the picture: a picture with a known size (imported ones) gets
+// its width/height and how it fits each frame (lib/cover-fit.js, read by event-card.css);
+// a poster or a square sits whole on the event's theme colour instead of being cut.
+// pictureBelow (the event page): such a picture is shown whole lower on the page
+// (EventPicture), and the top keeps the theme picture.
+export default function EventCardMedia({event,today,title,saved,onSave,className='',heading='h3',noFavorite=false,fullDate='',sport=true,category='',layout='band',pictureBelow=false}){
  const [broken,setBroken]=useState(false),imgRef=useRef(null);
  // An image that failed before hydration never fires onError: check it once mounted.
  useEffect(()=>{const img=imgRef.current;if(img&&img.complete&&!img.naturalWidth)setBroken(true);},[]);
- const image=broken?'':cardImage(event),cat=cardCategoryInfo(event);
- return <div className={'ec-media'+(image?' has-photo':' ec-art')+(layout==='below'?' ec-media-below':'')+(className?' '+className:'')}>
-  {image?<img ref={imgRef} src={image} alt="" loading="lazy" decoding="async" onError={()=>setBroken(true)}/>
+ const own=cardImage(event),ownSize=own?coverSize(event):null;
+ const image=broken||(pictureBelow&&ownSize&&pageWhole(ownSize.width,ownSize.height))?'':own,cat=cardCategoryInfo(event);
+ const size=image?ownSize:null;
+ const fill=size?topicArt(event).color:'';
+ // The top of an event page is the first thing on screen: not lazy.
+ const first=heading==='h1';
+ return <div className={'ec-media'+(image?' has-photo':' ec-art')+(layout==='below'?' ec-media-below':'')+(className?' '+className:'')}
+  style={fill?{'--ec-fill':fill}:undefined}>
+  {image?<img ref={imgRef} src={image} alt="" loading={first?'eager':'lazy'} decoding="async" fetchPriority={first?'high':undefined}
+    width={size?.width} height={size?.height} {...(size?fitAttributes(size.width,size.height):{})} onError={()=>setBroken(true)}/>
    :<div className="ec-fallback" aria-hidden="true"><span className="ec-mark">m.</span><span className="ec-ring"><CardIcon name={cat.icon} size={40} strokeWidth={1.6}/></span></div>}
   <div className="ec-top">
    <span className="ec-category"><CardIcon name={cat.icon} size={14}/><span>{category||cat.label}</span></span>

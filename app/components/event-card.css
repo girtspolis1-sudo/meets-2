@@ -15,6 +15,31 @@
 .ec-media{position:relative;min-height:180px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;background:var(--navy-gradient);color:white}
 .ec-media.ec-media-below{min-height:0;aspect-ratio:16/9;max-width:100%;flex:none}
 .ec-media>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+/* Picture placement (lib/cover-fit.js). The frame keeps its size whatever the picture;
+   a picture that would lose too much (poster, square, wide banner) sits whole on the
+   event's theme colour. */
+.ec-media.has-photo{background:var(--ec-fill,var(--navy-gradient))}
+/* A PNG may be a transparent logo drawn for a white page. */
+.ec-media>img[src$=".png"]{background:white}
+/* A hairline inside the frame, so a very light picture still has an edge. */
+.ec-media.has-photo::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(7,23,49,.1);pointer-events:none}
+.ec-media-below>img[data-fit-card=contain]{object-fit:contain}
+.is-small-media>.ec-media>img[data-fit-strip=contain]{object-fit:contain}
+.is-small-media>.ec-media>img[data-fit-strip=cover]{object-fit:cover}
+/* Event page top: the date and title band covers the lower part, so a whole picture
+   takes the space above the band instead of sitting behind it. It adds no height of
+   its own (no vertical padding), so the frame is exactly as tall as with any picture. */
+.ec-media:not(.ec-media-below)>img[data-fit-page-wide=contain]{position:relative;inset:auto;flex:1 1 0;min-height:0;height:auto;box-sizing:border-box;padding:0 16px;object-fit:contain}
+/* The whole picture lower on the event page (EventPicture): its own height, reserved
+   from width/height before it loads. */
+.meets-event-picture{margin:4px 0 20px;border-radius:16px;overflow:hidden;background:var(--ec-fill,var(--sniegs));display:flex;justify-content:center}
+/* The width comes from the picture's ratio (inline, at most 78vh or 720 px tall), the height from aspect-ratio. */
+.meets-event-picture img{display:block;height:auto}
+.meets-event-picture img[src$=".png"]{background:white}
+@media(max-width:760px){
+ .ec-media:not(.ec-media-below)>img[data-fit-page-wide=contain][data-fit-page-narrow=cover]{position:absolute;inset:0;flex:none;height:100%;padding:0;object-fit:cover}
+ .ec-media:not(.ec-media-below)>img[data-fit-page-narrow=contain]{position:relative;inset:auto;flex:1 1 0;min-height:0;height:auto;box-sizing:border-box;padding:0 12px;object-fit:contain}
+}
 .ec-media.ec-art::before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.17) 1.3px,transparent 1.5px);background-size:16px 16px;-webkit-mask-image:linear-gradient(200deg,black 0%,rgba(0,0,0,.5) 35%,transparent 70%);mask-image:linear-gradient(200deg,black 0%,rgba(0,0,0,.5) 35%,transparent 70%)}
 .ec-fallback{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding-top:10px}
 .ec-mark{position:absolute;right:-4%;bottom:-24%;font-family:var(--font-display);font-weight:700;letter-spacing:-.04em;font-size:150px;line-height:1;color:rgba(255,255,255,.045)}
