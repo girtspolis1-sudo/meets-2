@@ -8,6 +8,7 @@ import {officialEventUrl} from '../../../lib/event-sharing.js';
 import EventQuickActions from '../../components/event-quick-actions.jsx';
 import EventVenueFavorite from '../../components/event-venue-favorite.jsx';
 import EventCardMedia from '../../components/event-card-media.jsx';
+import EventPicture from '../../components/event-picture.jsx';
 import EventFacts from '../../components/event-facts.jsx';
 import OnlineJoin from '../../components/online-join.jsx';
 import EventLinkList from '../../components/event-link-list.jsx';
@@ -24,6 +25,7 @@ import {eventMoreLinks,listingPath,municipalityBySlug,overlaps,teamGames} from '
 import {breadcrumbJsonLd,eventCrumbs} from '../../../lib/breadcrumbs.js';
 import {pageMeta} from '../../../lib/page-meta.js';
 import ListingPage,{buildListing,listingMetadata} from '../listing-page.jsx';
+import {FRAMES,coverFit,coverSize} from '../../../lib/cover-fit.js';
 
 // Rendered on first visit, then served from the CDN and rebuilt in the background every
 // five minutes. The catalogue read is not put into the data cache (it is over its 2 MB limit).
@@ -61,8 +63,17 @@ export async function generateMetadata({params}){
   description,
   robots:pageRobots(!ended||indexableEnded(event)),
   ...pageMeta(canonical,{title:event.title,description:cardDate(event)+' · '+cardLocation(event),
-   images:[image.startsWith('https://')?{url:image}:{url:'/og/'+event.id,width:1200,height:630}]})
+   images:[shareImage(event,image)]})
  };
+}
+
+// The share picture: the event's own picture only when it fills the 1200×630 frame
+// (lib/cover-fit.js); a poster or a square would be cut, so the theme card is used.
+function shareImage(event,image){
+ if(!image.startsWith('https://'))return {url:'/og/'+event.id,width:1200,height:630};
+ const size=coverSize(event);
+ if(!size)return {url:image};
+ return coverFit(size.width,size.height,FRAMES.og)==='cover'?{url:image,width:size.width,height:size.height}:{url:'/og/'+event.id,width:1200,height:630};
 }
 
 // Same day, same municipality (or the same group when the event has ended): up to six.
@@ -108,7 +119,7 @@ export default async function EventPage({params}){
   {ended&&<p className="meets-event-ended" role="status"><strong>Pasākums ir beidzies.</strong> Zemāk ir citi pasākumi {townSlug?municipalityLocative(event.municipality):'tuvumā'}.</p>}
   {/* The same picture top as the cards: the event's image or its theme picture,
       with the theme, the heart, the date chip and the title. */}
-  <EventCardMedia event={event} today={today} title={event.title} heading="h1" className="ec-page-media" fullDate={fullDateLine(event,today)} sport={!game}/>
+  <EventCardMedia event={event} today={today} title={event.title} heading="h1" className="ec-page-media" fullDate={fullDateLine(event,today)} sport={!game} pictureBelow/>
   <div className="meets-detail-body">
    {/* The same facts as on the map card; the date chip and the full date are in the picture band. */}
    <div className="meets-detail-key-facts event-facts-page">
@@ -129,6 +140,8 @@ export default async function EventPage({params}){
    </section>}
    <OnlineJoin event={event}/>
    {description&&<section className="meets-detail-description"><h2>Par pasākumu</h2><p>{description}</p></section>}
+   {/* A poster or a square: whole here, not cut in the low top strip. */}
+   <EventPicture event={event}/>
    {!ended&&<EventTournaments eventId={event.id}/>}
    {event.organizer_name&&event.organization_id&&<p className="meets-detail-organizer">Organizē <Link href={'/organizatori/'+encodeURIComponent(event.organization_id)}>{event.organizer_name}</Link></p>}
    {/* One row of actions: the map and the organizer's page, then calendar, directions

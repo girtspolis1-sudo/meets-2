@@ -31,6 +31,8 @@ import {scheduleDots,scheduleText} from '../../lib/pin-schedule.js';
 import {suggestionAction,matchesText,eventSuggestions,placeSuggestions,whatFilterCount,shortWhen} from '../../lib/map-search.js';
 import {SearchBar,WhatPanel,WherePanel,NovadsCard,AreaChips,CompactBar,RadiusChip,RadiusPopover,LevelSwitch,usePanelDismiss} from './map-search.jsx';
 import {DEFAULT_LEVEL,LEVEL_CHIPS,levelKey,matchesLevel} from '../../lib/sport-level.js';
+import {FRAMES,coverFit,coverSize} from '../../lib/cover-fit.js';
+import {topicArt} from '../../lib/topic-art.js';
 import {QUICK_PLACES} from '../../lib/event-calendar.js';
 import MunicipalityHeatmap,{MunicipalityCard} from './municipality-heatmap.jsx';
 import DayHistogram from './day-histogram.jsx';
@@ -684,10 +686,13 @@ export default function OsmEventMap(){
     if(canHover){
      const place=[nearest.venue_name,nearest.settlement||nearest.municipality].filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i).join(', ');
      const image=String(nearest.cover_image_url||'').startsWith('https://')?nearest.cover_image_url:'';
+     // A poster or a square sits whole on the theme colour (lib/cover-fit.js), not cut.
+     const size=image?coverSize(nearest):null;
+     const whole=size&&coverFit(size.width,size.height,FRAMES.preview)==='contain';
      const category=sport?.label||HOME_CATEGORY_FILTERS[group0]?.title||nearest.primary_category||'';
      const time=String(nearest.time_from||'').slice(0,5);
      tooltip='<div class="c3-preview">'+
-      (image?'<img src="'+esc(image)+'" alt="" loading="lazy">':'')+
+      (image?'<img src="'+esc(image)+'" alt="" loading="lazy"'+(whole?' class="is-whole" style="background:'+esc(image.endsWith('.png')?'white':topicArt(nearest).color)+'"':'')+'>':'')+
       '<div class="c3-preview-body"><span class="c3-preview-term tone-'+esc(term.tone)+'">'+esc(term.label)+'</span>'+
       '<strong>'+esc(nearest.title)+'</strong>'+
       (time?'<span>'+esc(time)+'</span>':'')+(place?'<span>'+esc(place)+'</span>':'')+
