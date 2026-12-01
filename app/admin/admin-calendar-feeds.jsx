@@ -17,6 +17,14 @@ function statusBadge(feed){
  return ['warn','Gaida ielādi'];
 }
 const skipList=text=>String(text||'').split(/[,;\n]/).map(s=>s.trim()).filter(Boolean);
+const FORMAT_LABEL={ics:'ICS',rss:'RSS',fienta:'Fienta'};
+// Why a Fienta run left events out (sync-fienta-events, last_skip_reasons).
+const SKIP_LABEL={sold_out:'izpārdoti',sales_ended:'biļešu tirdzniecība beigusies',too_long:'ilgāki par 30 dienām',gift_card:'dāvanu kartes',not_public:'nav publiski',
+ cancelled:'atcelti',outside_window:'ārpus 3 mēnešiem',invalid:'nepilnīgi',protected:'admina arhivēti'};
+export function skipReasons(reasons){
+ return Object.entries(reasons||{}).filter(([,n])=>Number(n)>0).sort((a,b)=>Number(b[1])-Number(a[1]))
+  .map(([k,n])=>(SKIP_LABEL[k]||k)+' '+n).join(', ');
+}
 
 // Calendar feeds: .ics links and municipality RSS feeds (TVP /lv/rss/events),
 // read every night. New events wait for their place to be approved in Mapping;
@@ -84,6 +92,7 @@ export default function AdminCalendarFeeds({supabaseUrl,publishableKey}){
     <option value="">Noteikt pēc satura</option>
     <option value="ics">ICS (kalendārs)</option>
     <option value="rss">RSS (pašvaldības plūsma)</option>
+    {form.feed_format==='fienta'&&<option value="fienta">Fienta (API)</option>}
    </select></label>
    <label>Kategorija, ja kalendārā nav<input value={form.default_category} onChange={e=>set('default_category',e.target.value)} placeholder="Koncerts, Sports…"/></label>
    <label>Neimportēt, ja veids vai nosaukums satur<input value={form.skip_types} onChange={e=>set('skip_types',e.target.value)} placeholder={DEFAULT_SKIP}/></label>
@@ -96,13 +105,15 @@ export default function AdminCalendarFeeds({supabaseUrl,publishableKey}){
    {data.feeds.map(feed=>{
     const [tone,label]=statusBadge(feed);
     return <article key={feed.id}>
-     <div><strong><span className={'feed-format feed-format-'+feed.feed_format}>{String(feed.feed_format||'ics').toUpperCase()}</span> {feed.label}</strong><span>{feed.url}</span></div>
+     <div><strong><span className={'feed-format feed-format-'+feed.feed_format}>{FORMAT_LABEL[feed.feed_format]||String(feed.feed_format||'ics').toUpperCase()}</span> {feed.label}</strong><span>{feed.url}</span></div>
      <span className={'quality-badge '+tone}>{label}</span>
      <small>{feed.municipality||'Novads pēc adreses'} · pēdējā ielāde: {when(feed.last_run_at)}
       {feed.last_status==='failed'&&feed.last_success_at&&<> · pēdējā veiksmīgā: {when(feed.last_success_at)}</>}</small>
      {feed.last_found!=null&&<small>Atrasti {feed.last_found}{feed.last_feed_items!=null&&feed.last_feed_items!==feed.last_found?` (plūsmā ${feed.last_feed_items})`:''}
       {feed.last_created!=null&&<> · jauni {feed.last_created}</>}{feed.last_updated!=null&&<> · atjaunoti {feed.last_updated}</>}
       {feed.last_skipped?<> · izlaisti {feed.last_skipped}</>:null} · aktuāli {feed.upcoming}, publicēti {feed.published}</small>}
+     {feed.last_skip_reasons&&skipReasons(feed.last_skip_reasons)&&<small>Izlaisti: {skipReasons(feed.last_skip_reasons)}</small>}
+     {feed.feed_format==='fienta'&&feed.source_visible===false&&<small className="import-error">Avots fienta.com ir paslēpts: pasākumi tiek ielādēti pārskatīšanai, bet netiek publicēti.</small>}
      {feed.last_status==='failed'&&feed.last_error&&<small className="import-error">{feed.last_error}</small>}
      {feed.zero_runs>=3&&<small className="import-error">{feed.zero_runs} ielādes pēc kārtas bez neviena ieraksta.</small>}
      {feed.gap_detected_at&&Date.now()-Date.parse(feed.gap_detected_at)<864e5&&<small className="import-error">Starp ielādēm varēja pazust ieraksti — plūsma jāielādē biežāk.</small>}

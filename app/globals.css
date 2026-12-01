@@ -778,6 +778,7 @@ body.admin-environment .admin-page>.eyebrow{margin:0}
 .admin-calendar-feeds .meets-inline-error,.admin-calendar-feeds .meets-organizer-success{margin:10px 12px 0}
 .feed-format{display:inline-block;margin-right:4px;padding:1px 5px;border-radius:5px;font-size:11px;font-weight:800;letter-spacing:.04em;background:#ebeff4;color:#3e4a56;vertical-align:1px}
 .feed-format-rss{background:#fdebd9;color:#8a4a12}
+.feed-format-fienta{background:#eaf1ee;color:#2f5d50}
 .admin-municipality-sources{margin:0 0 14px}
 .admin-municipality-sources details{padding:0 12px 12px}
 .admin-municipality-sources .meets-inline-error{margin:10px 12px 0}

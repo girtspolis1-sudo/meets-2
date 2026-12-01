@@ -35,7 +35,7 @@ export function elementText(raw){
  if(/<[a-z!\/][^>]*>/i.test(out)){
   out=decodeEntities(out.replace(/<br\s*\/?>/gi,'\n').replace(/<\/(p|div|li|h\d)>/gi,'\n').replace(/<[^>]+>/g,''));
  }
- return out.replace(/[ \t ]+/g,' ').replace(/ *\n */g,'\n').replace(/\n{3,}/g,'\n\n').trim();
+ return out.replace(/[ \t\u00a0]+/g,' ').replace(/ *\n */g,'\n').replace(/\n{3,}/g,'\n\n').trim();
 }
 
 function tag(item,name){
