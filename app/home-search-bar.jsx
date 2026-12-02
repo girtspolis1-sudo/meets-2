@@ -16,7 +16,7 @@ function showLabel(count){
 }
 
 // The home page's search bar (design B): Kur · Kad · Ko and "Rādīt", which opens
-// the catalogue with all three. Kur is the place for the whole site (the map and
+// the map with all three (the list is the link under the bar). Kur is the place for the whole site (the map and
 // the catalogue read it too); its panel has every country with its towns.
 export default function HomeSearchBar({choice,onChoice,period,onPeriod,topic,onTopic,events,today,className=''}){
  const [open,setOpen]=useState(''),[note,setNote]=useState(''),[locating,setLocating]=useState(false);
@@ -75,7 +75,7 @@ export default function HomeSearchBar({choice,onChoice,period,onPeriod,topic,onT
      {HOME_GROUP_KEYS.map(k=>option(k,topic===k,HOME_CATEGORY_FILTERS[k].title,()=>{onTopic(k);setOpen('');triggers.what.current?.focus();},<CategoryIcon name={k}/>))}
     </div>}
    </div>
-   <Link className="hb-go" href={catalogueHref(search)}><Icon name="search" size={20}/>{showLabel(events?total:0)}</Link>
+   <Link className="hb-go" href={mapHref(search)}><Icon name="map" size={20}/>{showLabel(events?total:0)}</Link>
   </div>
 
   {open==='where'&&<div ref={panel} id="hb-where-panel" className="hb-panel" role="group" aria-label="Kur">
@@ -99,6 +99,6 @@ export default function HomeSearchBar({choice,onChoice,period,onPeriod,topic,onT
    {note&&<p className="hb-note" role="status">{note}</p>}
   </div>}
 
-  <p className="hb-under">vai <Link href={mapHref(search)}>atver karti <span aria-hidden="true">↗</span></Link></p>
+  <p className="hb-under">vai <Link href={catalogueHref(search)}>skaties sarakstā <span aria-hidden="true">→</span></Link></p>
  </div>;
 }
