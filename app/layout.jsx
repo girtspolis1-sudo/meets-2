@@ -6,6 +6,7 @@ import AnalyticsConsent,{ConsentSettingsLink} from './components/analytics-conse
 import AuthReturn from './components/auth-return.jsx';
 import {CONTROLLER} from '../lib/legal.js';
 import AdminFooterControl from './admin-footer-control.jsx';
+import SiteSocialLinks from './components/site-social-links.jsx';
 import {SITE_URL,siteRobots} from '../lib/seo.js';
 import {SPORTS_PATH} from '../lib/nav-sections.js';
 import 'leaflet/dist/leaflet.css';
@@ -90,6 +91,7 @@ export default function RootLayout({ children }) {
         <ConsentSettingsLink/>
       </nav>
       <div className="footer-side">
+        <SiteSocialLinks/>
         <span>Latvija</span>
         <AdminFooterControl/>
       </div>
