@@ -402,6 +402,12 @@ footer .meets-wordmark{font-size:28px}
 
 /* Contact e-mail: its own last line at the very bottom of the page. */
 footer:has(.footer-contact-row){flex-wrap:wrap}
+/* meets.lv's Facebook and Instagram in the footer: brand marks in ink, one colour. */
+.footer-social{display:flex;gap:8px;margin:0;padding:0;list-style:none}
+.footer-social-link{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border:1px solid var(--migla);border-radius:50%;color:var(--tinte);background:transparent;transition:background-color .15s,border-color .15s}
+.footer-social-link:hover{background:var(--karmins-soft);border-color:var(--karmins)}
+.footer-social-link svg{display:block}
+@media(max-width:760px){.footer-social-link{width:44px;height:44px}}
 footer .footer-contact-row{flex-basis:100%;order:99;width:100%;margin:4px 0 0;padding-top:12px;border-top:1px solid var(--migla);font-size:14px}
 .footer-contact{color:var(--teksts-2,#4a5565);font-weight:600;text-decoration:none}
 .footer-contact strong{color:var(--karmins-dark);font-weight:800}

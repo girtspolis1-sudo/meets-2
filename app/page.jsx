@@ -9,6 +9,7 @@ import {SITE_URL,municipalityShortName} from '../lib/seo.js';
 import {countLabel} from '../lib/map-nearby.js';
 import {jsonLdScript} from '../lib/event-seo.js';
 import {CONTROLLER} from '../lib/legal.js';
+import {siteSocialLinks} from '../lib/site-social.js';
 import {pageMeta} from '../lib/page-meta.js';
 import {brandFactsLine} from '../lib/brand-facts.js';
 
@@ -24,8 +25,10 @@ export const metadata={
 };
 
 function siteJsonLd(){
+ const sameAs=siteSocialLinks().map(l=>l.url);
  return [
-  {'@context':'https://schema.org','@type':'Organization',name:'meets.lv',url:SITE_URL,logo:SITE_URL+'/meets-logo-512.png',email:CONTROLLER.email},
+  {'@context':'https://schema.org','@type':'Organization',name:'meets.lv',url:SITE_URL,logo:SITE_URL+'/meets-logo-512.png',email:CONTROLLER.email,
+   ...(sameAs.length?{sameAs}:{})},
   {'@context':'https://schema.org','@type':'WebSite',name:'meets.lv',url:SITE_URL,inLanguage:'lv'}
  ];
 }
