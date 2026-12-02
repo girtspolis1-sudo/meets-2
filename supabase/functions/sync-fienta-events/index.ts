@@ -1,11 +1,13 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import {addMonthsIso,inBatches,q,rigaToday,wantsDry} from "../_shared/sports-import.ts";
-import {HIDE_FLAGS,MAX_PAGES,classify,hiddenByImport,missingEvents,needsWrite,pageIsPastWindow,pageUrl,
+import {COUNTRY_RULES,HIDE_FLAGS,MAX_PAGES,classify,feedCountry,hiddenByImport,missingEvents,needsWrite,pageIsPastWindow,pageUrl,
  possibleDuplicate,sampleOf} from "../_shared/fienta.js";
 import {MAX_IMAGE_BYTES,allowedImageUrl,cardFit,checkImage,imagePath,imageSize} from "../_shared/image-probe.js";
 
-// Events in Latvia from the Fienta public API (claude/prompt_fienta_imports.md). The feed
-// is the 'fienta' row of meets_private.calendar_feeds (Admin → Avoti). Every night: read
+// Events from the Fienta public API (claude/prompt_fienta_imports.md). Each 'fienta' row of
+// meets_private.calendar_feeds (Admin → Avoti) is one country: Latvia, Lithuania, south
+// Estonia (COUNTRY_RULES in _shared/fienta.js); one call reads one feed ({"feedId":…},
+// the first when none is given; the nightly job calls each active feed). Every night: read
 // the pages of the 3-month window, map them (_shared/fienta.js), then write only new or
 // changed events (at most 200 a run). Events wait in review like other imports; while the
 // source fienta.com is hidden (map_visible=false) nothing is published. A dry run
@@ -26,10 +28,10 @@ const NOTE={
  back:"Fienta: pasākums atkal pieejams",cancelled:"Fienta: pasākums atcelts"
 };
 
-async function readPage(page:number){
+async function readPage(page:number,country:string){
  for(let attempt=0;;attempt++){
   try{
-   const r=await fetch(pageUrl(page),{headers:{"User-Agent":"MEETS/1.0 (+https://meets.lv)","Accept":"application/json"},
+   const r=await fetch(pageUrl(page,{country}),{headers:{"User-Agent":"MEETS/1.0 (+https://meets.lv)","Accept":"application/json"},
     signal:AbortSignal.timeout(30000)});
    if(!r.ok)throw new Error("Fienta HTTP "+r.status+" (lapa "+page+")");
    const json=await r.json();
@@ -40,10 +42,10 @@ async function readPage(page:number){
 }
 
 // Every page up to the end of the window (the list is sorted by start).
-async function readAll(windowTo:string){
+async function readAll(windowTo:string,country:string){
  const events:any[]=[];let page=1,lastPage=1,total=0;
  for(;page<=MAX_PAGES;page++){
-  const json=await readPage(page);
+  const json=await readPage(page,country);
   events.push(...json.events);
   lastPage=Number(json?.pagination?.last_page)||page;
   total=Number(json?.pagination?.items)||events.length;
@@ -90,7 +92,7 @@ async function writeItem(item:any,ctx:any){
   time_type:item.timeFrom?(item.timeTo?"fixed_interval":"start_only"):"unspecified",
   attendance_mode:item.attendance,price_status:item.price_status,price_text:item.price_text,
   price_min:item.price_min,price_max:item.price_max,currency:item.currency,
-  date_text_raw:item.dateText,time_text_raw:item.timeText,import_run_id:ctx.rid,
+  date_text_raw:item.dateText,time_text_raw:item.timeText,import_run_id:ctx.rid,timezone:ctx.tz,
   primary_category:item.category
  };
  if(!item.category)base.primary_category_raw=item.categoryRaw;
@@ -113,7 +115,7 @@ async function writeItem(item:any,ctx:any){
  }
  await q("event_occurrences?on_conflict=event_id,occurrence_key",{method:"POST",headers:{"Prefer":"resolution=merge-duplicates"},
   body:JSON.stringify({event_id:eid,occurrence_key:"source",occurrence_kind:"confirmed_date",date_from:item.dateFrom,date_to:item.dateTo,
-   time_from:base.time_from,time_to:base.time_to,time_type:base.time_type,timezone:"Europe/Riga"})});
+   time_from:base.time_from,time_to:base.time_to,time_type:base.time_type,timezone:ctx.tz})});
  const loc:any={venue_name:(item.venueName||"Fienta").slice(0,250),address_raw:item.addressRaw,
   location_basis:"Fienta: "+(item.venueName||"vieta nav norādīta"),location_source:item.url};
  const old=stored?(Array.isArray(stored.event_locations)?stored.event_locations[0]:stored.event_locations):null;
@@ -125,7 +127,7 @@ async function writeItem(item:any,ctx:any){
   }
  }else{
   const exists=stored?await q("event_locations?event_id=eq."+eid+"&select=event_id"):[];
-  if(!exists.length)await q("event_locations",{method:"POST",body:JSON.stringify({event_id:eid,...loc,country_code:"LV",
+  if(!exists.length)await q("event_locations",{method:"POST",body:JSON.stringify({event_id:eid,...loc,country_code:ctx.country,
    location_precision:"unresolved",location_note:item.attendance==="online"
     ?"Tiešsaistes pasākums no Fienta."
     :"Pasākums no Fienta; kartes punkts jāapstiprina adminā."})});
@@ -253,12 +255,12 @@ Deno.serve(async(req)=>{
  const body=await req.json().catch(()=>({}));
  const dry=wantsDry(req)||body?.dryRun===true;
  try{
-  feed=await rpc("meets_fienta_feed",{});
+  feed=await rpc("meets_fienta_feed",{p_feed_id:Number(body?.feedId)||null});
   if(!feed?.id)throw new Error("Fienta plūsma nav atrasta (meets_private.calendar_feeds)");
   if(!dry&&!feed.active)return Response.json({ok:false,error:"Fienta plūsma ir izslēgta: atļauta tikai sausā palaišana (?dry=1)."},{status:409});
-  const today=rigaToday(),windowTo=addMonthsIso(today,3);
-  const read=await readAll(windowTo);
-  const r=classify(read.events,{feedId:feed.id,today,windowTo});
+  const today=rigaToday(),windowTo=addMonthsIso(today,3),country=feedCountry(feed.url);
+  const read=await readAll(windowTo,country);
+  const r=classify(read.events,{feedId:feed.id,today,windowTo,country});
   const stored=await storedEvents(feed.id,today);
   const fresh=r.items.filter(i=>!stored.has(i.key));
   const others=await otherEvents([...new Set(fresh.map(i=>i.dateFrom))]);
@@ -274,7 +276,7 @@ Deno.serve(async(req)=>{
   const unmapped:Record<string,number>={};
   for(const i of r.items)if(i.categoryRaw)unmapped[i.categoryRaw]=(unmapped[i.categoryRaw]||0)+1;
   const summary={
-   feed:{id:feed.id,active:feed.active,source_visible:feed.source_visible},window:{from:today,to:windowTo},
+   feed:{id:feed.id,label:feed.label,country,active:feed.active,source_visible:feed.source_visible},window:{from:today,to:windowTo},
    read:{pages:read.pages,last_page:read.lastPage,events:read.events.length,total:read.total},
    items:r.items.length,skipped:r.skipped,skipped_total:skippedTotal,
    attendance:r.items.reduce((a:any,i:any)=>{a[i.attendance]=(a[i.attendance]||0)+1;return a;},{}),
@@ -291,7 +293,7 @@ Deno.serve(async(req)=>{
    source_key:"fienta-"+feed.id+"-"+new Date().toISOString().replace(/[:.]/g,"-"),source_commit:COMMIT,snapshot_date:today,
    status:"loading",expected_count:todo.length,imported_count:0})});
   rid=run[0].id;
-  const ctx={stored,others,rid,today,sourceId:feed.source_id,visible:feed.source_visible===true};
+  const ctx={stored,others,rid,today,country,tz:COUNTRY_RULES[country].tz,sourceId:feed.source_id,visible:feed.source_visible===true};
   const counts:Record<string,number>={};
   await inBatches(todo,4,async(item:any)=>{const k=await writeItem(item,ctx);counts[k]=(counts[k]||0)+1;});
   // Once the source is shown, waiting events that did not change are offered for

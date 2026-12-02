@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {attendanceMode,classify,descriptionText,eventTimes,hiddenByImport,importKey,mapCategory,missingEvents,needsWrite,
+import {COUNTRY_RULES,attendanceMode,classify,descriptionText,eventTimes,feedCountry,hiddenByImport,importKey,mapCategory,missingEvents,needsWrite,
  normalizeAddress,normalizeTitle,pageIsPastWindow,pageUrl,parsePrice,possibleDuplicate,sampleOf,stripPersonal}
  from '../supabase/functions/_shared/fienta.js';
 
@@ -24,6 +24,64 @@ const OPT={feedId:7,today:'2026-11-30',windowTo:'2027-02-28'};
 
 test('page address',()=>{
  assert.equal(pageUrl(2),'https://fienta.com/api/v1/public/events?country=LV&locale=lv&page=2&per_page=100');
+ assert.equal(pageUrl(1,{country:'EE'}),'https://fienta.com/api/v1/public/events?country=EE&locale=lv&page=1&per_page=100');
+});
+
+test('country of a feed: from its address, Latvia when unknown',()=>{
+ assert.equal(feedCountry('https://fienta.com/api/v1/public/events?country=LT&locale=lv'),'LT');
+ assert.equal(feedCountry('https://fienta.com/api/v1/public/events?country=ee&locale=lv'),'EE');
+ assert.equal(feedCountry('https://fienta.com/api/v1/public/events?country=LV&locale=lv'),'LV');
+ assert.equal(feedCountry('https://fienta.com/api/v1/public/events?country=FI'),'LV');
+ assert.equal(feedCountry('not a url'),'LV');
+ assert.equal(COUNTRY_RULES.EE.tz,'Europe/Tallinn');
+});
+
+// Records shaped as the EE and LT lists returned them on 1.12.2026.
+const ee=over=>base({id:300001,title:'Tartu talveõhtu kontsert',series_id:'tartu-talveohtu',timezone:'Europe/Tallinn',
+ venue:'Vanemuise kontserdimaja',venue_id:'ChIJ-ee',address:'Vanemuise 6, 51003 Tartu, Tartu maakond',
+ address_postal_code:'51003',categories:['music'],...over});
+const lt=over=>base({id:400001,title:'Kalėdinis koncertas',series_id:'kaledinis',timezone:'Europe/Vilnius',
+ venue:'Kultūros centras',venue_id:'ChIJ-lt',address:'Laisvės al. 1, 44001 Kaunas',address_postal_code:'44001',...over});
+
+test('Estonia: only the southern counties, no online events; the address stays as given',()=>{
+ const r=classify([
+  ee(),
+  ee({id:2,series_id:'valga',address:'Kesk 1, 68203 Valga, Valga maakond'}),
+  ee({id:3,series_id:'voru',address:'Jüri 12, 65605 Võru, Võru maakond'}),
+  ee({id:4,series_id:'parnu',address:'Aida 4, 80011 Pärnu, Pärnu maakond'}),
+  ee({id:5,series_id:'viljandi',address:'Tasuja pst 6, 71020 Viljandi, Viljandi maakond'}),
+  ee({id:6,series_id:'tallinn',address:'Narva mnt 7, 10117 Tallinn, Harju maakond'}),
+  ee({id:7,series_id:'nocounty',address:'Rüütli 1, Tartu'}),
+  ee({id:8,series_id:'online',attendance_mode:'online',venue:'Online',address:''}),
+  ee({id:9,series_id:'gift',title:'Kinkekaart spaasse',address:'Kesk 1, 68203 Valga, Valga maakond'})
+ ],{...OPT,country:'EE'});
+ assert.deepEqual(r.items.map(i=>i.fientaIds[0]).sort((a,b)=>a-b),[2,3,4,5,300001]);
+ assert.deepEqual(r.skipped,{outside_region:2,online_abroad:1,gift_card:1});
+ const tartu=r.items.find(i=>i.fientaIds[0]===300001);
+ assert.equal(tartu.addressRaw,'Vanemuise 6, 51003 Tartu, Tartu maakond');
+ assert.equal(tartu.venueName,'Vanemuise kontserdimaja');
+});
+
+test('Lithuania: every place, hybrid kept, online left out',()=>{
+ const r=classify([
+  lt(),
+  lt({id:2,series_id:'hybrid',attendance_mode:'mixed',address:'Gedimino pr. 1, 01103 Vilnius'}),
+  lt({id:3,series_id:'online',attendance_mode:'online',venue:'Online',address:''}),
+  lt({id:4,series_id:'gift',title:'Dovanų kuponas koncertui'})
+ ],{...OPT,country:'LT'});
+ assert.deepEqual(r.items.map(i=>[i.fientaIds[0],i.attendance]).sort((a,b)=>a[0]-b[0]),[[2,'hybrid'],[400001,'in_person']]);
+ assert.deepEqual(r.skipped,{online_abroad:1,gift_card:1});
+ assert.equal(r.items.find(i=>i.fientaIds[0]===400001).addressRaw,'Laisvės al. 1, 44001 Kaunas');
+ assert.equal(classify([lt({id:3,series_id:'online',attendance_mode:'online',venue:'Online',address:''})],OPT).items.length,1,
+  'Latvia keeps online events');
+});
+
+test('no personal data abroad: local Estonian and Lithuanian numbers out, other numbers stay',()=>{
+ assert.equal(descriptionText('<p>Info 5123 4567, piletid 15 EUR, 120 kohta.</p>','EE'),'Info, piletid 15 EUR, 120 kohta.');
+ assert.equal(descriptionText('<p>Tel. +372 5123 4567 või 51234567.</p>','EE'),'Tel. või.');
+ assert.equal(descriptionText('<p>Tel. 8 612 34567, bilietai 20 EUR, 2026-12-17.</p>','LT'),'Tel., bilietai 20 EUR, 2026-12-17.');
+ assert.equal(descriptionText('<p>Įmonės kodas 302345678.</p>','LT'),'Įmonės kodas 302345678.');
+ assert.equal(descriptionText('<p>Zvani 5123 4567</p>'),'Zvani 5123 4567','Latvian rules unchanged');
 });
 
 test('times: 23:59:59 is no end time, a real end is kept, the next morning is the same night',()=>{

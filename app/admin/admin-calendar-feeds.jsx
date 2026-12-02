@@ -19,7 +19,7 @@ function statusBadge(feed){
 const skipList=text=>String(text||'').split(/[,;\n]/).map(s=>s.trim()).filter(Boolean);
 const FORMAT_LABEL={ics:'ICS',rss:'RSS',fienta:'Fienta'};
 // Why a Fienta run left events out (sync-fienta-events, last_skip_reasons).
-const SKIP_LABEL={sold_out:'izpārdoti',sales_ended:'biļešu tirdzniecība beigusies',too_long:'ilgāki par 30 dienām',gift_card:'dāvanu kartes',not_public:'nav publiski',
+const SKIP_LABEL={online_abroad:'tiešsaistē ārzemēs',outside_region:'ārpus reģiona',sold_out:'izpārdoti',sales_ended:'biļešu tirdzniecība beigusies',too_long:'ilgāki par 30 dienām',gift_card:'dāvanu kartes',not_public:'nav publiski',
  cancelled:'atcelti',outside_window:'ārpus 3 mēnešiem',invalid:'nepilnīgi',protected:'admina arhivēti'};
 export function skipReasons(reasons){
  return Object.entries(reasons||{}).filter(([,n])=>Number(n)>0).sort((a,b)=>Number(b[1])-Number(a[1]))
