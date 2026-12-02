@@ -60,7 +60,7 @@ for(const width of cases){
   // The row title opens the event page; the heart saves it.
   if(!await homeRow.locator('a.cev-link[href^="/pasakumi/"]').count()){fails++;console.error('Home row link missing',width);}
   if(!await homeRow.getByRole('button',{name:'Saglabāt pasākumu'}).count()){fails++;console.error('Home row favorite missing',width);}
-  if(!await page.getByRole('navigation',{name:'Mobilā ātrā navigācija'}).isVisible()){fails++;console.error('Mobile bottom navigation missing',width);}
+  if(!await page.getByRole('navigation',{name:'Galvenā izvēlne'}).isVisible()){fails++;console.error('Mobile bottom navigation missing',width);}
   // On phones the hero has no buttons; the near list ends in "Skatīt visus".
   if(!(await page.getByRole('link',{name:/Skatīt pasākumus|Skatīt visus/}).count())){fails++;console.error('Missing link to the event list',width);}
   await assertLayout(page,'home',width);
@@ -221,6 +221,9 @@ await desktop.addInitScript(()=>{
 await desktop.route('**/api/events*',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(mockedCatalog)}));
 try{
  await desktop.goto(base+'/karte?period=week',{waitUntil:'domcontentloaded',timeout:45000});
+ // The glass dock is the main menu on wide screens too (design G2).
+ const dock=desktop.getByRole('navigation',{name:'Galvenā izvēlne'});
+ if(!await dock.isVisible()||!await dock.getByRole('link',{name:'Pasākumi'}).count()){fails++;console.error('Desktop dock missing');}
  await desktop.locator('.map-location-prompt').getByRole('button',{name:'Rīga'}).click();
  const head=await desktop.locator('.nearby-head').innerText();
  if(!/1 pasākums/.test(head)||!/līdz 30 km no: Rīga/.test(head)){fails++;console.error('Nearby summary wrong after choosing a city',head);}

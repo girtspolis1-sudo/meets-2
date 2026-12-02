@@ -12,7 +12,8 @@ const SLIDE_MS=420;
 
 function NavIcon({name}){return <Icon name={name} size={24} strokeWidth={1.9}/>;}
 
-// Floating glass bar; the active item rises into a bubble that sits in a notch
+// The site's main menu on every screen (design G2, 2026-12-02): a floating glass
+// bar at the bottom; the active item rises into a bubble that sits in a notch
 // of the bar. Before the bar is measured (server render) it is a plain rounded
 // bar with the bubble placed by CSS; the notch is added once its width is known.
 export default function MobileBottomNav(){
@@ -27,7 +28,7 @@ export default function MobileBottomNav(){
  const target=width>0&&index>=0?dockItemX(width,index,links.length):null;
 
  // The notch is drawn in pixels, so it follows the real width of the bar
- // (0 while the bar is hidden on wide screens).
+ // (366px on a phone, 480px on wider screens).
  useLayoutEffect(()=>{
   const node=navRef.current;
   if(!node)return;
@@ -68,7 +69,7 @@ export default function MobileBottomNav(){
   '--dock-edge':DOCK.edge+'px','--dock-bubble':DOCK.bubble+'px','--dock-depth':DOCK.depth+'px',
   '--dock-count':links.length,'--dock-steps':links.length-1,'--dock-index':Math.max(index,0)
  };
- return <nav ref={navRef} className={'meets-mobile-bottom-nav'+(d?' is-measured':'')} aria-label="Mobilā ātrā navigācija" style={vars}>
+ return <nav ref={navRef} className={'meets-mobile-bottom-nav'+(d?' is-measured':'')} aria-label="Galvenā izvēlne" style={vars}>
   <div className="meets-dock-glass" aria-hidden="true" style={d?{clipPath:`path('${d}')`,WebkitClipPath:`path('${d}')`}:undefined}/>
   {d&&<svg className="meets-dock-outline" width={width} height={BOX} viewBox={`0 0 ${width} ${BOX}`} aria-hidden="true" focusable="false">
    <defs>

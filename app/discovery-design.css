@@ -16,10 +16,6 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 .header{max-width:1360px;padding:13px 26px;gap:18px;background:rgba(250,251,252,.96);border-bottom:1px solid var(--sniegs)}
 
 .header nav{gap:10px;font-size:13px}
-.header .meets-nav-desktop{gap:5px}
-.header .meets-nav-desktop>a{border-radius:12px;padding:10px 13px;min-height:42px;display:inline-flex;align-items:center;color:var(--teksts-2);font-weight:600}
-.header .meets-nav-desktop>a.active{color:var(--karmins);background:var(--sniegs);text-decoration:none}
-.header .meets-nav-desktop>a:hover{background:var(--sniegs);text-decoration:none}
 .meets-header-logout{border-radius:12px!important}
 main#saturs{max-width:1300px;padding:0 20px}
 body:not(.admin-environment) .button.primary{
@@ -96,7 +92,6 @@ body:not(.admin-environment) .button{border-radius:13px}
 }
 @media(max-width:760px){
  .header{padding:11px 15px;min-height:64px}
- body:not(.admin-environment) .header nav .meets-nav-desktop,body:not(.admin-environment) .header nav .meets-nav-mobile{display:none}
 
  .header nav{margin-left:auto}
  body:not(.admin-environment) main#saturs{padding:0 11px}
@@ -198,7 +193,6 @@ body:not(.admin-environment) .button{border-radius:13px}
 .meets-home-discovery{padding-top:4px}
 
 .meets-home-side-card{box-shadow:none;border-color:var(--migla);border-radius:18px}
-.header .meets-nav-desktop>a.active{background:transparent;color:var(--tinte);border-bottom:2px solid var(--karmins);border-radius:0}
 @media(max-width:760px){
 
  .header nav{display:flex;align-items:center;justify-content:flex-end}

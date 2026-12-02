@@ -3,10 +3,9 @@ import Link from 'next/link';
 import {usePathname} from 'next/navigation';
 import {useEffect,useState} from 'react';
 import {useAdminSession} from './use-admin-session.js';
-import {HEADER_ITEMS,navSection} from '../lib/nav-sections.js';
+import {navSection} from '../lib/nav-sections.js';
 
 const SESSION_KEY='meets_user_session_v1';
-const items=HEADER_ITEMS;
 function readSession(){
  try{return JSON.parse(localStorage.getItem(SESSION_KEY)||'null');}catch{return null;}
 }
@@ -27,9 +26,6 @@ export default function SiteNav(){
  // Close the account menu after moving to another page.
  useEffect(()=>{document.querySelectorAll('.meets-mobile-account[open]').forEach(menu=>menu.removeAttribute('open'));},[pathname]);
  const section=navSection(pathname);
- const profileArea=section==='profile';
- const visibleItems=isAdmin?[...items,{key:'admin',href:'/admin',label:'Admin'}]:items;
- const isActive=item=>item.key===section;
  async function logout(){
   if(loggingOut)return;
   setLoggingOut(true);
@@ -53,13 +49,12 @@ export default function SiteNav(){
  if(pathname.startsWith('/organizatori/'))return <nav aria-label="meets.lv" className="meets-minisite-nav">
   <Link className="meets-minisite-home" href="/karte"><span className="wide">Atklāj vairāk pasākumu meets.lv</span><span className="narrow">Vairāk pasākumu</span> <span aria-hidden="true">→</span></Link>
  </nav>;
- const navLink=item=><Link key={item.href} href={item.href}
-   className={isActive(item)?'active':''} aria-current={isActive(item)?'page':undefined}>{item.label}</Link>;
- const exit=<button className="meets-header-logout" type="button" onClick={logout} disabled={loggingOut}
-  aria-label="Iziet no meets.lv konta">{loggingOut?'Iziet…':'Iziet'}</button>;
- return <nav aria-label="Galvenā izvēlne">
-  {/* Phones: one small account mark beside the logo. Signed in it shows the
-      account's initial and opens a short menu; signed out it is "Ieiet". */}
+ // The sections (Sākums, Karte, Pasākumi, Sports, Profils) are in the glass dock at the
+ // bottom of every screen (mobile-bottom-nav.jsx). The header keeps the logo, "Admin"
+ // for admins and the account mark: the initial opens a short menu, signed out "Ieiet".
+ const adminActive=section==='admin';
+ return <nav aria-label="Konts">
+  {isAdmin&&<Link className={'meets-header-admin'+(adminActive?' active':'')} href="/admin" aria-current={adminActive?'page':undefined}>Admin</Link>}
   {signedIn?<details className="meets-mobile-account">
    <summary aria-label={'Mans konts'+(email?': '+email:'')} title={email||'Mans konts'}><span aria-hidden="true">{initial}</span></summary>
    <div className="meets-mobile-account-menu">
@@ -67,15 +62,9 @@ export default function SiteNav(){
     <Link href="/profils">Mans profils</Link>
     <Link href="/organizators">Pasākumu rīkošana</Link>
     <Link href="/konta-iestatijumi">Konta iestatījumi</Link>
+    {isAdmin&&<Link className="meets-account-admin" href="/admin">Admin</Link>}
     <button type="button" disabled={loggingOut} onClick={logout} aria-label="Iziet no meets.lv konta">{loggingOut?'Iziet…':'Iziet no konta'}</button>
    </div>
   </details>:<Link className="meets-mobile-signin" href="/profils"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c.6-4 3.6-6 8-6s7.4 2 8 6"/></svg>Ieiet</Link>}
-  <div className="meets-nav-desktop">{visibleItems.map(navLink)}{signedIn&&!profileArea&&exit}</div>
-  <div className="meets-nav-mobile">{visibleItems.filter(item=>item.href!='/admin').map(navLink)}
-   {(isAdmin||(signedIn&&!profileArea))&&<details className="meets-nav-more">
-    <summary aria-label="Papildu izvēlne">Vēl</summary>
-    <div className="meets-nav-more-items">{isAdmin&&navLink({href:'/admin',label:'Admin'})}{signedIn&&exit}</div>
-   </details>}
-  </div>
  </nav>;
 }
