@@ -52,7 +52,7 @@ for(const width of cases){
  try{
   // Home (phones): the hero, then the nearest events as short rows (compact-event-row.jsx).
   await page.goto(base+'/',{waitUntil:'domcontentloaded',timeout:45000});
-  await page.locator('.meets-discovery-hero').waitFor({timeout:30000});
+  await page.locator('.hb-hero').waitFor({timeout:30000});
   if(await page.locator('.meets-location-overlay').count())throw Error('Forced location dialog on homepage');
   const homeRow=page.locator('.meets-discovery-home .cev-row').filter({hasText:mockEvent.title}).first();
   try{await homeRow.waitFor({timeout:9000});}

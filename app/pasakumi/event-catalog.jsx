@@ -20,7 +20,7 @@ import {whatFilterCount} from '../../lib/map-search.js';
 import {isOver,listDay,splitForList} from '../../lib/catalog-list.js';
 import {NEAR_PLACES,distanceKm,nearPlace,withinRadius} from '../../lib/event-calendar.js';
 import {eventPath} from '../../lib/seo.js';
-import {WHOLE_COUNTRY,choiceForMunicipality,eventDistanceKm,isNovadsChoice,isPointChoice,matchesChoice,resultPhrase} from '../../lib/location-choice.js';
+import {ALL_COUNTRIES,WHOLE_COUNTRY,choiceForMunicipality,eventDistanceKm,isCountryChoice,isNovadsChoice,isPointChoice,matchesChoice,resultPhrase} from '../../lib/location-choice.js';
 import LocationPicker from '../components/location-picker.jsx';
 import BottomSheet,{ChoiceSheet} from '../components/bottom-sheet.jsx';
 import CompactEventRow from '../components/compact-event-row.jsx';
@@ -114,6 +114,7 @@ export default function EventCatalog({fallback=null}){
   const urlPlace=p.has('radius')||p.has('municipality')||p.has('lat');
   const stored=urlPlace?null:readLocationChoice();
   if(isNovadsChoice(stored))filters.municipality=stored.municipality;
+  if(isCountryChoice(stored)&&stored.country!==ALL_COUNTRIES)filters.country_code=stored.country;
   for(const [from,to] of [['q','title'],['price','price_status'],['municipality','municipality'],['country','country_code'],['subcategory','primary_category'],['type','event_type']]){
    if(p.get(from))filters[to]=p.get(from);
   }

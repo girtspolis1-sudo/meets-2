@@ -6,6 +6,7 @@ import EventQuickActions from './event-quick-actions.jsx';
 import {eventTopicIcon} from '../../lib/event-map-icons.js';
 import {eventPath} from '../../lib/seo.js';
 import {formatDistance} from '../../lib/location-choice.js';
+import {cardPlace} from '../../lib/discovery-card.js';
 
 // One event as a short row for phone lists (about 72px): the theme icon on the
 // navy of the card standard, when, the title in up to two lines, how far and where, and the
@@ -14,7 +15,7 @@ import {formatDistance} from '../../lib/location-choice.js';
 export default function CompactEventRow({event,today,distanceKm=null,heading='h3'}){
  const Heading=heading;
  const topic=eventTopicIcon(event);
- const place=[event.venue_name,event.settlement||event.municipality].filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i).join(', ')||'Vieta nav norādīta';
+ const place=cardPlace(event);
  const km=Number.isFinite(distanceKm)?formatDistance(distanceKm):'';
  return <article className="cev-row">
   <span className="cev-icon" aria-hidden="true"><Icon name={topic?.icon||'event'} size={22} strokeWidth={1.7}/></span>

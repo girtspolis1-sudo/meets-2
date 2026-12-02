@@ -27,6 +27,7 @@ import './tournament.css';
 import './event-create.css';
 import './event-calendar.css';
 import './mobile-discovery.css';
+import './home-search.css';
 
 // Fonts ship with the app, so a build never depends on reaching Google Fonts.
 // app/fonts holds the variable Google Fonts originals (OFL, licences beside
@@ -79,7 +80,7 @@ export default function RootLayout({ children }) {
     <AnalyticsConsent/>
     <footer>
       <Wordmark/>
-      <p>Pasākumi tev blakus. Visā Latvijā.</p>
+      <p>Pasākumi tev blakus: Latvijā, Igaunijā un Lietuvā.</p>
       <nav className="footer-links" aria-label="Kājenes saites">
         <Link href="/karte">Karte</Link>
         <Link href="/pasakumi">Pasākumi</Link>

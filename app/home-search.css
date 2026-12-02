@@ -1,0 +1,83 @@
+/* The top of the home page (design "B · Viena meklēšanas josla", 2026-12-02):
+   the hero with one search bar (Kur · Kad · Ko), its panels and the theme tiles.
+   app/home-featured.jsx and app/home-search-bar.jsx; colours from meets-theme.css. */
+
+.hb-hero{position:relative;margin:20px 0 0;border-radius:24px;padding:72px 48px 40px;text-align:center;color:white;
+ background-color:var(--navy-dzilais);
+ background-image:linear-gradient(180deg,rgba(7,23,49,.74) 0%,rgba(7,23,49,.84) 60%,rgba(7,23,49,.95) 100%),url('/images/meets-hero-concert-full.webp');
+ background-size:cover;background-position:center 35%}
+.hb-eyebrow{margin:0;font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--karmins-soft)}
+.hb-hero h1{font-family:var(--font-display);font-weight:700;font-size:clamp(34px,4.4vw,56px);line-height:1.06;letter-spacing:-.03em;margin:16px auto 0;max-width:820px;color:white}
+.hb-lead{font-size:18px;line-height:1.5;margin:14px auto 0;max-width:560px;color:var(--migla)}
+
+/* The bar */
+.hb-search{position:relative;max-width:940px;margin:34px auto 0;text-align:left}
+.hb-bar{display:flex;align-items:stretch;gap:4px;background:white;border-radius:22px;padding:8px;box-shadow:0 18px 50px rgba(0,0,0,.25)}
+.hb-field{position:relative;display:flex;flex:1 1 200px;min-width:0}
+.hb-where{flex:1.4 1 260px}
+.hb-trigger{flex:1;min-width:0;min-height:60px;border:0;border-radius:16px;background:transparent;padding:10px 18px;text-align:left;color:var(--tinte);font:inherit;cursor:pointer}
+.hb-trigger:hover{background:var(--fons)}
+.hb-trigger[aria-expanded="true"]{background:var(--karmins-soft)}
+.hb-label{display:block;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--teksts-2)}
+.hb-value{display:flex;align-items:center;gap:8px;margin-top:3px;font-size:16px;font-weight:800;color:var(--tinte)}
+.hb-value>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hb-value svg{flex:none}
+.hb-sep{flex:none;width:1px;margin:10px 0;background:var(--migla)}
+.hb-go{flex:none;display:inline-flex;align-items:center;gap:10px;min-height:60px;padding:0 24px;border-radius:16px;background:var(--karmins);color:white;font-size:16px;font-weight:800;white-space:nowrap;text-decoration:none}
+.hb-go:hover{background:var(--karmins-dark);color:white}
+.hb-under{margin:14px 0 0;text-align:center;font-size:14px;color:var(--migla)}
+.hb-under a{color:white;font-weight:800;text-decoration:underline;text-underline-offset:3px}
+
+/* Panels: Kur under the whole bar, Kad and Ko under their own field */
+.hb-panel{position:absolute;left:0;right:0;top:86px;z-index:40;padding:22px 24px 24px;border-radius:22px;background:white;color:var(--tinte);text-align:left;box-shadow:0 24px 60px rgba(0,0,0,.28)}
+.hb-pop{position:absolute;left:0;top:calc(100% + 16px);z-index:40;display:flex;flex-direction:column;gap:2px;min-width:290px;padding:10px;border-radius:18px;background:white;box-shadow:0 24px 60px rgba(0,0,0,.28)}
+.hb-option{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 14px;border:0;border-radius:12px;background:transparent;color:var(--tinte);font:inherit;font-size:15px;font-weight:700;text-align:left;cursor:pointer}
+.hb-option:hover{background:var(--fons)}
+.hb-option[aria-pressed="true"]{background:var(--karmins-soft);color:var(--karmins-dark)}
+.hb-option .meets-category-icon{color:var(--karmins)}
+.hb-panel-top{display:flex;flex-wrap:wrap;gap:10px;padding-bottom:16px;border-bottom:1px solid var(--migla)}
+.hb-pill{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border:1px solid var(--migla);border-radius:999px;background:white;color:var(--tinte);font:inherit;font-size:14px;font-weight:800;cursor:pointer}
+.hb-pill small{font-size:13px;font-weight:700;color:var(--teksts-2)}
+@media(hover:hover){.hb-pill:hover,.hb-town:hover{border-color:var(--karmins)}}
+.hb-pill[aria-pressed="true"],.hb-town[aria-pressed="true"]{border-color:var(--karmins);background:var(--karmins-soft);color:var(--karmins-dark)}
+.hb-countries{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:18px}
+.hb-country-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;width:100%;min-height:40px;padding:8px 10px;border:0;border-radius:10px;background:transparent;color:var(--tinte);font:inherit;text-align:left;cursor:pointer}
+.hb-country-head strong{font-size:16px;font-weight:800}
+.hb-country-head small{font-size:13px;font-weight:700;color:var(--teksts-2)}
+.hb-country-head:hover{background:var(--fons)}
+.hb-country-head[aria-pressed="true"]{background:var(--karmins-soft);color:var(--karmins-dark)}
+.hb-towns{display:flex;flex-wrap:wrap;gap:6px;padding:8px 4px 0}
+.hb-town{min-height:36px;padding:0 12px;border:1px solid var(--migla);border-radius:999px;background:white;color:var(--tinte);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.hb-note{margin:14px 0 0;font-size:14px;color:var(--teksts-2)}
+
+/* Theme tiles */
+.hb-topics{margin:28px 0 40px}
+.hb-topic-grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:12px}
+.hb-topic{display:flex;flex-direction:column;align-items:flex-start;gap:10px;min-height:96px;padding:16px;border:1px solid var(--migla);border-radius:18px;background:white;color:var(--tinte);font:inherit;font-size:14px;font-weight:800;line-height:1.25;text-align:left;cursor:pointer}
+.hb-topic .meets-category-icon{width:26px;height:26px;color:var(--karmins)}
+@media(hover:hover){.hb-topic:hover{border-color:var(--karmins)}}
+.hb-topic[aria-pressed="true"]{border-color:var(--karmins);background:var(--karmins-soft);color:var(--karmins-dark)}
+
+@media(max-width:1100px){
+ .hb-topic-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .hb-countries{gap:16px}
+}
+@media(max-width:900px) and (min-width:761px){
+ .hb-hero{padding:56px 28px 36px}
+ .hb-bar{flex-wrap:wrap}
+ .hb-sep{display:none}
+ .hb-go{flex:1 1 100%;justify-content:center}
+ .hb-panel{top:calc(100% - 26px)}
+}
+/* Phones: the hero's words and the tiles as one row; the place and the days are in home-phone.jsx. */
+@media(max-width:760px){
+ .hb-hero{margin-top:12px;padding:30px 20px 26px;border-radius:20px;
+  background-image:linear-gradient(180deg,rgba(7,23,49,.74) 0%,rgba(7,23,49,.86) 70%,rgba(7,23,49,.95) 100%),url('/images/meets-hero-concert-mobile.webp')}
+ .hb-hero h1{font-size:clamp(28px,8vw,36px)}
+ .hb-lead{font-size:15px}
+ .hb-topics{margin:14px -20px 0;padding:0 20px 2px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-inline:contain}
+ .hb-topics::-webkit-scrollbar{display:none}
+ .hb-topic-grid{display:flex;gap:8px;width:max-content}
+ .hb-topic{flex-direction:row;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:999px;white-space:nowrap}
+ .hb-topic .meets-category-icon{width:18px;height:18px}
+}

@@ -5,12 +5,13 @@ import BottomSheet from './bottom-sheet.jsx';
 import {WherePanel} from '../karte/map-search.jsx';
 import {useLocationChoice} from '../../lib/location-store.js';
 import {DEFAULT_RADIUS,RADII,countLabel} from '../../lib/map-nearby.js';
-import {WHOLE_COUNTRY,choiceAround,choiceForMunicipality,choiceKey,choiceLabel,choiceName,choiceShortLabel,isNovadsChoice,isPointChoice,placeGroups,searchPlaces} from '../../lib/location-choice.js';
+import {ALL_COUNTRIES,WHOLE_COUNTRY,choiceAround,choiceForCountry,choiceForMunicipality,choiceKey,choiceLabel,choiceName,choiceShortLabel,isNovadsChoice,isPointChoice,placeGroups,searchPlaces} from '../../lib/location-choice.js';
+import {COUNTRY_TOWNS,townChoice} from '../../lib/home-search.js';
 
 // The place button on phones ("Ogre · 30 km") and its "Kur meklēt" sheet: the
 // map's WherePanel with the browser's position, all of Latvia, a search, the
-// recent places, every local government once with its number of events, and
-// the radius. Controlled: the page passes the choice it shows and gets the new one.
+// recent places, Igaunija, Lietuva or all three countries with their towns, every
+// local government once with its number of events, and the radius. Controlled: the page passes the choice it shows and gets the new one.
 // trigger(open): another opener instead of the place button (the home page's first-visit card).
 // short: the narrow button of the catalogue's bar ("Tuvumā 30 km").
 export default function LocationPicker({choice,onChange,events=[],countFor=null,className='',trigger=null,short=false}){
@@ -46,6 +47,8 @@ export default function LocationPicker({choice,onChange,events=[],countFor=null,
  };
  const group=(title,items)=>items.length>0&&<section className="mloc-group"><h3>{title}</h3><ul className="mloc-list">{items.map(row)}</ul></section>;
  const count=countFor?countLabel(countFor(current)):'pasākumus';
+ const pill=(next,label)=>{const on=choiceKey(next)===key;
+  return <button key={choiceKey(next)} type="button" className={'msearch-pill'+(on?' on':'')} aria-pressed={on} onClick={()=>pick(next)}>{label}</button>;};
 
  return <>
   {trigger?trigger(()=>setOpen(true)):<button type="button" className={'loc-pill'+(current&&current.source!=='fallback'?' is-set':'')+(className?' '+className:'')} aria-haspopup="dialog" aria-expanded={open}
@@ -68,6 +71,12 @@ export default function LocationPicker({choice,onChange,events=[],countFor=null,
       {recent.map(item=><button key={choiceKey(item)} type="button" className={'msearch-pill'+(choiceKey(item)===key?' on':'')} aria-pressed={choiceKey(item)===key}
        onClick={()=>pick(item)}>{choiceLabel(item)}</button>)}
      </div></section>}
+     <section className="mloc-group"><h3>Valstis</h3><div className="msearch-pills">
+      {pill(choiceForCountry(ALL_COUNTRIES),'Visas valstis')}{pill(choiceForCountry('EE'),'Igaunija')}{pill(choiceForCountry('LT'),'Lietuva')}
+     </div></section>
+     <section className="mloc-group"><h3>Pilsētas Igaunijā un Lietuvā</h3><div className="msearch-pills">
+      {[...COUNTRY_TOWNS.EE,...COUNTRY_TOWNS.LT].map(place=>pill(townChoice(place),place.label))}
+     </div></section>
      {group('Valstspilsētas',groups.cities)}
      {group('Novadi',groups.novadi)}
      {group('Citi',groups.other)}
