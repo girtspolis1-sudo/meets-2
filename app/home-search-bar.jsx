@@ -9,11 +9,8 @@ import {ALL_COUNTRIES,COUNTRIES,choiceForCountry,choiceKey} from '../lib/locatio
 import {COUNTRY_TOWNS,WHEN_CHOICES,catalogueHref,chosenCountry,countryCounts,mapHref,searchCount,townChoice,whereLabel} from '../lib/home-search.js';
 
 const number=n=>Number(n||0).toLocaleString('lv-LV');
-// "Rādīt 1 pasākumu", "Rādīt 21 pasākumu", "Rādīt 5 pasākumus".
-function showLabel(count){
- if(!count)return 'Rādīt pasākumus';
- return 'Rādīt '+number(count)+' '+(count%10===1&&count%100!==11?'pasākumu':'pasākumus');
-}
+// "Rādīt kartē · 714" (the count once the catalogue has loaded).
+const showLabel=count=>'Rādīt kartē'+(count?' · '+number(count):'');
 
 // The home page's search bar (design B): Kur · Kad · Ko and "Rādīt", which opens
 // the map with all three (the list is the link under the bar). Kur is the place for the whole site (the map and

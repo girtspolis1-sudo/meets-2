@@ -53,12 +53,8 @@ time,.event-facts-when{font-variant-numeric:tabular-nums}
 /* Handbook: the wordmark is never smaller than 28 px on screen. */
 .brand .meets-wordmark{font-size:28px}
 footer .meets-wordmark{font-size:28px}
-.header .meets-nav-desktop>a{color:var(--tinte)}
-.header .meets-nav-desktop>a:hover{background:#eef1f4}
-.header nav a.active,.header nav a[aria-current="page"],
-.header .meets-nav-desktop>a.active{background:var(--tinte);color:#fff;box-shadow:none}
-.header nav a.active:hover,.header nav a[aria-current="page"]:hover,
-.header .meets-nav-desktop>a.active:hover{background:#2c3848;color:#fff}
+.header nav a.active,.header nav a[aria-current="page"]{background:var(--tinte);color:#fff;box-shadow:none}
+.header nav a.active:hover,.header nav a[aria-current="page"]:hover{background:#2c3848;color:#fff}
 
 /* Buttons: one flat accent, no gradients ----------------------------------- */
 .primary,body:not(.admin-environment) .button.primary{background:var(--karmins);border-color:var(--karmins);color:#fff;box-shadow:none;filter:none}
@@ -337,22 +333,29 @@ footer .meets-wordmark{font-size:28px}
 .meets-profile-shell .meets-profile-mode-switch a.active svg{stroke:#fff}
 
 /* Phone header: logo and one account mark on a single, low row. */
-.meets-mobile-account,.meets-mobile-signin,.header nav .meets-mobile-account,.header nav a.meets-mobile-signin{display:none}
+/* The account mark beside the logo on every screen (the sections are in the dock,
+   app/mobile-bottom-nav.jsx): the initial opens a short menu; signed out "Ieiet". */
+.meets-mobile-account,.header nav .meets-mobile-account{display:block;position:relative}
+.meets-mobile-account>summary{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--karmins);color:#fff;font-weight:800;font-size:16px;list-style:none;cursor:pointer;box-shadow:0 0 0 3px var(--karmins-soft)}
+.meets-mobile-account>summary::-webkit-details-marker{display:none}
+.meets-mobile-account[open]>summary{box-shadow:0 0 0 3px var(--karmins-soft),0 0 0 5px var(--karmins)}
+.meets-mobile-account-menu{position:absolute;right:0;top:calc(100% + 8px);z-index:1100;display:grid;min-width:220px;padding:6px;border:1px solid var(--migla);border-radius:14px;background:#fff;box-shadow:0 14px 34px rgba(27,36,48,.18)}
+.meets-mobile-account-menu small{padding:8px 10px 6px;font-size:12px;color:var(--teksts-2,#4a5565);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.meets-mobile-account-menu a,.meets-mobile-account-menu button{display:flex;align-items:center;min-height:44px;padding:0 10px;border:0;border-radius:10px;background:transparent;font:inherit;font-size:15px;font-weight:700;color:var(--tinte);text-decoration:none;text-align:left;cursor:pointer}
+.meets-mobile-account-menu button{color:var(--karmins-dark);border-top:1px solid var(--migla);border-radius:0 0 10px 10px}
+.header nav a.meets-mobile-signin,.header nav a.meets-mobile-signin:hover{display:inline-flex;color:#fff;background:var(--tinte);text-decoration:none}
+.meets-mobile-signin{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:0 13px;border-radius:999px;background:var(--tinte);color:#fff;font-size:14px;font-weight:800;text-decoration:none}
+.header nav{display:flex;align-items:center;gap:8px;margin-left:auto}
+.header nav a.meets-header-admin{display:inline-flex;align-items:center;min-height:38px;padding:0 14px;border-radius:999px;background:var(--fons);color:var(--tinte);font-size:14px;font-weight:800;box-shadow:none}
+.header nav a.meets-header-admin.active,.header nav a.meets-header-admin:hover{background:var(--tinte);color:#fff;text-decoration:none}
+/* Phones: "Admin" is in the account menu; wider screens show it beside the mark. */
+@media(max-width:760px){.header nav a.meets-header-admin{display:none}}
+@media(min-width:761px){.meets-mobile-account-menu a.meets-account-admin{display:none}}
 @media(max-width:760px){
  body:not(.admin-environment) .header{flex-wrap:nowrap;min-height:0;padding:8px max(14px,env(safe-area-inset-right,0px)) 8px max(14px,env(safe-area-inset-left,0px))!important;gap:10px}
  body:not(.admin-environment) .header nav{width:auto;order:0;margin-left:auto;overflow:visible}
 
  
- .meets-mobile-account,.header nav .meets-mobile-account{display:block;position:relative}
- .meets-mobile-account>summary{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--karmins);color:#fff;font-weight:800;font-size:16px;list-style:none;cursor:pointer;box-shadow:0 0 0 3px var(--karmins-soft)}
- .meets-mobile-account>summary::-webkit-details-marker{display:none}
- .meets-mobile-account[open]>summary{box-shadow:0 0 0 3px var(--karmins-soft),0 0 0 5px var(--karmins)}
- .meets-mobile-account-menu{position:absolute;right:0;top:calc(100% + 8px);z-index:1100;display:grid;min-width:220px;padding:6px;border:1px solid var(--migla);border-radius:14px;background:#fff;box-shadow:0 14px 34px rgba(27,36,48,.18)}
- .meets-mobile-account-menu small{padding:8px 10px 6px;font-size:12px;color:var(--teksts-2,#4a5565);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
- .meets-mobile-account-menu a,.meets-mobile-account-menu button{display:flex;align-items:center;min-height:44px;padding:0 10px;border:0;border-radius:10px;background:transparent;font:inherit;font-size:15px;font-weight:700;color:var(--tinte);text-decoration:none;text-align:left;cursor:pointer}
- .meets-mobile-account-menu button{color:var(--karmins-dark);border-top:1px solid var(--migla);border-radius:0 0 10px 10px}
- .header nav a.meets-mobile-signin,.header nav a.meets-mobile-signin:hover{display:inline-flex;color:#fff;background:var(--tinte);text-decoration:none}
- .meets-mobile-signin{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:0 13px;border-radius:999px;background:var(--tinte);color:#fff;font-size:14px;font-weight:800;text-decoration:none}
  /* Organizer pages on a phone: no band and no lone tab; the switch says where you are. */
  .meets-org-mode-band{display:none}
 }
@@ -425,7 +428,6 @@ body:not(.admin-environment) .meets-hero-message h1 em{color:var(--roza);font-st
 body:not(.admin-environment) .meets-hero-chips>a.active{background:var(--navy-dzilais);border-color:var(--roza);color:#fff}
 body:not(.admin-environment) .meets-home-section-header>a,body:not(.admin-environment) .meets-home-side-head a{color:var(--karmins-dark)}
 body:not(.admin-environment) .meets-home-side-icon{color:var(--karmins)}
-body:not(.admin-environment) .header .meets-nav-desktop>a.active{border-bottom-color:var(--karmins)}
 
 .meets-profile-avatar{background:var(--tinte)}
 .meets-profile-aside-action,.meets-profile-summary-action{background:var(--karmins)}

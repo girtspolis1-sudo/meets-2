@@ -17,7 +17,6 @@
 .meets-header-logout{display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:8px 15px;border:1px solid #d3dce8;border-radius:11px;background:#fff;color:#9a3640;font-size:13px;font-weight:700;line-height:1.2;font-family:inherit;cursor:pointer;white-space:nowrap}
 .meets-header-logout:hover,.meets-header-logout:focus-visible{background:#eff2f6;border-color:#bb757c}
 .meets-header-logout:disabled{opacity:.65;cursor:wait}
-.meets-nav-more-items .meets-header-logout{width:100%;justify-content:flex-start}
 
 /* Minimal organizer hub: object and event management first */
 
