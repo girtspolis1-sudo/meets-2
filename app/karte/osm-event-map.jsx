@@ -244,6 +244,10 @@ export default function OsmEventMap(){
    if(saved?.source==='novads'){
     known=true;savedRadius=0;
     if(!searchParams.has('municipality'))setPlaceList([saved.municipality]);
+   }else if(saved?.source==='country'){
+    // A country chosen on the home page: the whole map, Igaunija or Lietuva as the country filter.
+    known=true;wholeCountry=true;savedRadius=0;
+    if(saved.country!=='ALL'&&!searchParams.has('country'))setCountry(saved.country);
    }else if(saved&&Number.isFinite(saved.lat)&&Number.isFinite(saved.lon)&&insideBalticView(saved.lat,saved.lon)){
     known=true;wholeCountry=saved.source==='fallback';savedRadius=saved.radiusKm;
     setUserLocation(saved);setLocationQuery(wholeCountry?'':saved.label);

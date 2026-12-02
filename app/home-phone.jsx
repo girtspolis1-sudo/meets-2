@@ -7,7 +7,7 @@ import LocationPicker from './components/location-picker.jsx';
 import {useLocationChoice} from '../lib/location-store.js';
 import {DEFAULT_RADIUS,countLabel} from '../lib/map-nearby.js';
 import {PHONE_PERIODS,homeGames,nearList} from '../lib/home-picks.js';
-import {choiceForMunicipality,eventDistanceKm,isNovadsChoice,isPointChoice,isWholeCountry,locativeOf,municipalityAt,nearbyMunicipalities} from '../lib/location-choice.js';
+import {ALL_COUNTRIES,COUNTRIES,choiceForMunicipality,eventDistanceKm,isCountryChoice,isNovadsChoice,isPointChoice,isWholeCountry,locativeOf,municipalityAt,nearbyMunicipalities} from '../lib/location-choice.js';
 import {municipalityByName} from '../lib/lv-municipalities.js';
 import {municipalitySlug} from '../lib/seo.js';
 import {rigaClockMinutes} from '../lib/event-date.js';
@@ -20,8 +20,9 @@ const LIST_COUNT=6,NOVADS_COUNT=3,GAME_COUNT=4;
 // place button and one row of days, then what is on near the visitor as short
 // rows with the distance, their local government this week and its neighbours,
 // and this week's games not already listed. With no place yet, a card asks for
-// one first. Wider screens keep HomeFeatured's own layout.
-export default function HomePhone({events,today,initialPicks=[],initialGames=[]}){
+// one first. Wider screens keep HomeFeatured's own layout. topic: the theme tile
+// chosen above (HomeFeatured), '' for all.
+export default function HomePhone({events,today,initialPicks=[],initialGames=[],topic=''}){
  const {choice,setChoice}=useLocationChoice();
  // Today's finished events drop off (minutes in Riga, read once the catalogue is here).
  const clock=useMemo(()=>events?rigaClockMinutes():null,[events]);
@@ -30,15 +31,15 @@ export default function HomePhone({events,today,initialPicks=[],initialGames=[]}
  const place=known&&!isWholeCountry(choice)?choice:null;
 
  // Today when something is on today, else the coming week.
- const todayCount=useMemo(()=>events&&place?nearList(events,today,{choice:place,period:'today',clock}).total:0,[events,today,place,clock]);
+ const todayCount=useMemo(()=>events&&place?nearList(events,today,{choice:place,period:'today',topic,clock}).total:0,[events,today,place,topic,clock]);
  const chosenPeriod=period||(place&&todayCount>0?'today':'7days');
- const main=useMemo(()=>events?nearList(events,today,{choice:place,period:chosenPeriod,limit:LIST_COUNT,clock}):{events:initialPicks.slice(0,LIST_COUNT),total:0},
-  [events,today,place,chosenPeriod,initialPicks,clock]);
+ const main=useMemo(()=>events?nearList(events,today,{choice:place,period:chosenPeriod,topic,limit:LIST_COUNT,clock}):{events:initialPicks.slice(0,LIST_COUNT),total:0},
+  [events,today,place,chosenPeriod,topic,initialPicks,clock]);
  const shown=useMemo(()=>new Set(main.events.map(e=>String(e.id))),[main]);
 
- // Block F: the visitor's local government this week, then its neighbours.
+ // Block F: the visitor's local government this week, then its neighbours (not for a whole country).
  const home=useMemo(()=>{
-  if(!place)return null;
+  if(!place||isCountryChoice(place))return null;
   if(isNovadsChoice(place))return municipalityByName(place.municipality);
   return municipalityAt(place,events||[]);
  },[place,events]);
@@ -52,8 +53,8 @@ export default function HomePhone({events,today,initialPicks=[],initialGames=[]}
 
  const games=useMemo(()=>{
   const seen=new Set([...shown,...(novads?.events||[]).map(e=>String(e.id))]);
-  const origin=place&&Number.isFinite(place.lat)?{lat:place.lat,lon:place.lon}:null;
-  return events?homeGames(events,today,{origin,limit:GAME_COUNT,exclude:seen}):initialGames.filter(e=>!seen.has(String(e.id))).slice(0,GAME_COUNT);
+  const origin=place&&!isCountryChoice(place)&&Number.isFinite(place.lat)?{lat:place.lat,lon:place.lon}:null;
+  return events?homeGames(events,today,{origin,choice:isCountryChoice(place)?place:null,limit:GAME_COUNT,exclude:seen}):initialGames.filter(e=>!seen.has(String(e.id))).slice(0,GAME_COUNT);
  },[events,today,place,shown,novads,initialGames]);
 
  function locate(){
@@ -64,10 +65,11 @@ export default function HomePhone({events,today,initialPicks=[],initialGames=[]}
    ()=>{setLocating(false);setNote('Atrašanās vietu neizdevās noteikt. Izvēlies novadu vai pilsētu.');},
    {enableHighAccuracy:false,timeout:10000,maximumAge:600000});
  }
- const countFor=c=>events?nearList(events,today,{choice:c,period:chosenPeriod,limit:0,clock}).total:0;
+ const countFor=c=>events?nearList(events,today,{choice:c,period:chosenPeriod,topic,limit:0,clock}).total:0;
  const picker=extra=><LocationPicker choice={known?choice:null} onChange={next=>{setChoice(next);setPeriod(null);}} events={events||[]} countFor={countFor} {...extra}/>;
 
  const title=!place?(choice===null||choice===undefined?'Tuvākajās dienās':'Visā Latvijā')
+  :isCountryChoice(place)?(place.country===ALL_COUNTRIES?'Visās valstīs':COUNTRIES.find(c=>c.code===place.country)?.locative||place.label)
   :isNovadsChoice(place)?locativeOf(place.municipality):place.source==='browser'?'Tev tuvumā':'Tuvumā: '+place.label;
  const periodLabel=PHONE_PERIODS.find(([key])=>key===chosenPeriod)?.[1]||'';
  const allHref='/pasakumi'+(chosenPeriod&&chosenPeriod!=='7days'?'?period='+chosenPeriod:'?period=7days');
@@ -75,9 +77,9 @@ export default function HomePhone({events,today,initialPicks=[],initialGames=[]}
  return <section className="mhome phone-only" aria-labelledby="mhome-title">
   {choice===null&&<div className="mhome-ask">
    <h2>Rādīt pasākumus tev tuvumā?</h2>
-   <p>Atrašanās vieta paliek tavā telefonā. Vari izvēlēties arī novadu vai pilsētu.</p>
+   <p>Atrašanās vieta paliek tavā telefonā. Vari izvēlēties arī novadu, pilsētu vai valsti.</p>
    <button type="button" className="mhome-ask-primary" onClick={locate} disabled={locating}><Icon name="locate" size={18}/>{locating?'Nosaka…':'Izmantot manu atrašanās vietu'}</button>
-   {picker({trigger:open=><button type="button" className="mhome-ask-secondary" onClick={open}><Icon name="pin" size={18}/>Izvēlēties novadu vai pilsētu</button>})}
+   {picker({trigger:open=><button type="button" className="mhome-ask-secondary" onClick={open}><Icon name="pin" size={18}/>Izvēlēties novadu, pilsētu vai valsti</button>})}
    {note&&<p className="mhome-note" role="status">{note}</p>}
   </div>}
 
@@ -113,7 +115,7 @@ export default function HomePhone({events,today,initialPicks=[],initialGames=[]}
   </section>}
 
   {games.length>0&&<section className="mhome-section" aria-labelledby="mhome-games-title">
-   <header className="mhome-head"><div><h2 id="mhome-games-title">Spēles šonedēļ</h2>{place&&<p>Tuvākās vispirms</p>}</div>
+   <header className="mhome-head"><div><h2 id="mhome-games-title">Spēles šonedēļ</h2>{place&&!isCountryChoice(place)&&<p>Tuvākās vispirms</p>}</div>
     <Link href={SPORTS_PATH} className="mhome-all">Visas spēles <span aria-hidden="true">→</span></Link></header>
    <div className="cev-list">{games.map(e=><CompactEventRow key={e.id} event={e} today={today} distanceKm={eventDistanceKm(e,place)}/>)}</div>
   </section>}

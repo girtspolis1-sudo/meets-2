@@ -7,7 +7,7 @@ import EventCardMedia,{EventCardHead} from './event-card-media.jsx';
 import CardIcon from './card-icon.jsx';
 import {cardCategoryInfo,cardTopic} from '../../lib/card-standard.js';
 import {isYouthSport,sportLine} from '../../lib/sport-line.js';
-import {cardGroup,cardImage} from '../../lib/discovery-card.js';
+import {cardGroup,cardImage,cardPlace} from '../../lib/discovery-card.js';
 import {officialEventUrl} from '../../lib/event-sharing.js';
 import {isApproximatePlace} from '../../lib/map-nearby.js';
 import {rigaTodayIso} from '../../lib/event-date.js';
@@ -26,7 +26,7 @@ export default function DiscoveryEventCard({event,actions=false,footer=null}){
  const group=cardGroup(event),today=rigaTodayIso(),cat=cardCategoryInfo(event);
  const original=officialEventUrl(event),host=original?hostOf(original):'';
  const orgId=event.organization_id,orgName=event.organizer_name;
- const place=[event.venue_name,event.settlement||event.municipality].filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i).join(', ')||'Vieta nav norādīta';
+ const place=cardPlace(event);
  const online={online:'Tiešsaistē',hybrid:'Klātienē un tiešsaistē'}[event.attendance_mode]||'';
  const league=sportLine(event),meta=[cardTopic(event),league].filter(Boolean).join(' · ');
  // The title always leads to the event's page.

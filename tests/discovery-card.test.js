@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {cardArt,cardCategory,cardDate,cardDescription,cardImage,cardLocation,cardPrice} from '../lib/discovery-card.js';
+import {cardArt,cardCategory,cardDate,cardDescription,cardImage,cardLocation,cardPlace,cardPrice} from '../lib/discovery-card.js';
 
 test('card keeps real event title, category and location',()=>{
  const event={title:'Pasākums Rīgā',event_type:'concert',venue_name:'Kultūras pils',date_from:'2026-11-02',time_from:'19:00'};
@@ -27,4 +27,11 @@ test('standard picture follows the event group',()=>{
  assert.deepEqual(cardArt({event_type:'exhibition'}),{palette:'tinte',icon:'frame'});
  assert.deepEqual(cardArt({event_type:'workshop'}),{palette:'slate',icon:'bulb'});
  assert.deepEqual(cardArt({}),{palette:'tinte',icon:'spark'});
+});
+
+test('card place: venue, town, and the country outside Latvia',()=>{
+ assert.equal(cardPlace({venue_name:'Kultūras pils',municipality:'Ogres novads',country_code:'LV'}),'Kultūras pils, Ogres novads');
+ assert.equal(cardPlace({venue_name:'Teater TEMUFI',settlement:'Vīlande',country_code:'EE'}),'Teater TEMUFI, Vīlande, Igaunija');
+ assert.equal(cardPlace({venue_name:'Loftas',country_code:'LT'}),'Loftas, Lietuva');
+ assert.equal(cardPlace({}),'Vieta nav norādīta');
 });

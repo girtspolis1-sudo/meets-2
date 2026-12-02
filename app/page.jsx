@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import HomeFeatured from './home-featured.jsx';
 import PhoneCollapse from './components/phone-collapse.jsx';
-import CategoryIcon from './components/category-icon.jsx';
 import {HOME_CATEGORY_FILTERS,HOME_GROUP_KEYS} from '../lib/home-category-filters.js';
 import {nearestEvents} from '../lib/home-server.js';
 import {listingPath} from '../lib/event-listings.js';
@@ -11,7 +10,6 @@ import {jsonLdScript} from '../lib/event-seo.js';
 import {CONTROLLER} from '../lib/legal.js';
 import {siteSocialLinks} from '../lib/site-social.js';
 import {pageMeta} from '../lib/page-meta.js';
-import {brandFactsLine} from '../lib/brand-facts.js';
 
 // Served from the CDN and rebuilt every five minutes.
 export const dynamic='force-static';
@@ -35,28 +33,13 @@ function siteJsonLd(){
 
 const GROUPS=HOME_GROUP_KEYS.map(key=>({key,...HOME_CATEGORY_FILTERS[key]}));
 
-// From the top: the hero (the only theme row), the "Kur un kad" bar, the coming
-// days with saved and followed beside them, this week's games (HomeFeatured,
-// client), the weekend towns, and the server-rendered links for search engines.
+// From the top: the hero with the search bar, the theme tiles, the coming days
+// with saved and followed beside them, this week's games (HomeFeatured, client),
+// the weekend towns, and the server-rendered links for search engines.
 export default async function Home(){
- const {picks,games,sports,weekend,towns,leagues,facts}=await nearestEvents(12);
- const factsLine=brandFactsLine(facts);
+ const {picks,games,sports,weekend,towns,leagues}=await nearestEvents(12);
  return <div className="meets-discovery-home">
   <script type="application/ld+json" dangerouslySetInnerHTML={{__html:jsonLdScript(siteJsonLd())}}/>
-  <section className="meets-discovery-hero" aria-labelledby="meets-welcome-title">
-   <div className="meets-hero-message">
-    <h1 id="meets-welcome-title">Pasākumi tev blakus.<br/><em>Visā Latvijā.</em></h1>
-    <p>Viss, kas notiek tev blakus, vienā kartē. Šodien, rīt un brīvdienās.</p>
-    {/* Handbook numbers, counted from the catalogue (lib/brand-facts.js). */}
-    {factsLine&&<p className="meets-hero-facts"><strong>{factsLine.events}</strong> pasākumu {factsLine.places}</p>}
-    <div className="meets-hero-ctas"><Link className="meets-hero-cta-primary" href="/karte">Atvērt karti <span aria-hidden="true">↗</span></Link><Link className="meets-hero-cta-secondary" href="/pasakumi">Skatīt pasākumus <span aria-hidden="true">→</span></Link></div>
-    <div className="meets-hero-chips" aria-label="Tēmas">
-     <Link href="/karte" className="active">Visi</Link>
-     {GROUPS.map(group=><Link key={group.key} href={'/karte?category='+group.key}>
-      <CategoryIcon name={group.key}/>{group.title}</Link>)}
-    </div>
-   </div>
-  </section>
   <HomeFeatured initialPicks={picks} initialGames={games} initialSports={sports}/>
   {weekend.length>0&&<section className="meets-home-weekend" aria-labelledby="home-weekend-title">
    <header className="meets-home-section-header"><div><p className="eyebrow">Ceļojumam</p><h2 id="home-weekend-title">Brīvdienās Latvijā</h2></div>
