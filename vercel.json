@@ -6,6 +6,26 @@
   "regions": [
     "fra1"
   ],
+  "routes": [
+    {
+      "src": "/(.*)",
+      "has": [
+        {
+          "type": "header",
+          "key": "x-vercel-ip-country",
+          "value": {
+            "inc": [
+              "RU",
+              "BY"
+            ]
+          }
+        }
+      ],
+      "mitigate": {
+        "action": "deny"
+      }
+    }
+  ],
   "crons": [
     {
       "path": "/api/indexnow",
