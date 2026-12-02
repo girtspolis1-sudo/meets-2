@@ -49,23 +49,25 @@ test('the bar names the place',()=>{
  assert.equal(chosenCountry(null),'ALL');assert.equal(chosenCountry(WHOLE_COUNTRY),'LV');assert.equal(chosenCountry(townChoice(tartu)),'');
 });
 
-test('counts: coming events by place, days and theme',()=>{
- assert.equal(searchCount(events,today),4);
- assert.equal(searchCount(events,today,{choice:WHOLE_COUNTRY}),2);
+test('counts: the events the map shows by place, days (7 by default) and theme',()=>{
+ assert.equal(searchCount(events,today),3,'"later" is after the coming 7 days');
+ assert.equal(searchCount(events,today,{choice:WHOLE_COUNTRY}),1);
  assert.equal(searchCount(events,today,{choice:WHOLE_COUNTRY,period:'today'}),1);
  assert.equal(searchCount(events,today,{topic:'culture'}),1);
- assert.deepEqual(countryCounts(events,today),{ALL:4,LV:2,EE:1,LT:1});
+ assert.deepEqual(countryCounts(events,today),{ALL:3,LV:1,EE:1,LT:1});
  assert.deepEqual(countryCounts(events,today,{period:'today'}),{ALL:3,LV:1,EE:1,LT:1});
 });
 
-test('"Rādīt" and the map link carry the search; the own position never goes in the address',()=>{
- assert.equal(catalogueHref({choice:choiceForCountry('EE'),period:'weekend',topic:'music'}),'/pasakumi?country=EE&period=weekend&category=music&view=list');
- assert.equal(catalogueHref({choice:null}),'/pasakumi?view=list');
- assert.equal(catalogueHref({choice:WHOLE_COUNTRY}),'/pasakumi?country=LV&view=list');
- assert.equal(catalogueHref({choice:townChoice(tartu)}),'/pasakumi?lat=58.378&lon=26.729&radius=30&view=list');
+test('"Rādīt" opens the map with the search, the list link the same days; the own position never goes in the address',()=>{
+ assert.equal(mapHref({choice:choiceForCountry('EE'),period:'weekend',topic:'music'}),'/karte?country=EE&period=weekend&category=music');
+ assert.equal(mapHref({choice:null}),'/karte');
+ assert.equal(mapHref({choice:WHOLE_COUNTRY}),'/karte?country=LV');
+ assert.equal(mapHref({choice:townChoice(tartu)}),'/karte?lat=58.378&lon=26.729&radius=30');
  assert.equal(mapHref({choice:{lat:57.1,lon:24.2,source:'browser',label:'Mana atrašanās vieta',radiusKm:30},period:'today'}),'/karte?period=today');
  assert.equal(mapHref({choice:choiceForCountry(ALL_COUNTRIES)}),'/karte');
- assert.equal(catalogueHref({choice:null,period:'nonsense',topic:'nonsense'}),'/pasakumi?view=list');
+ assert.equal(catalogueHref({choice:null}),'/pasakumi?period=7days&view=list');
+ assert.equal(catalogueHref({choice:choiceForCountry('EE'),period:'weekend',topic:'music'}),'/pasakumi?country=EE&period=weekend&category=music&view=list');
+ assert.equal(catalogueHref({choice:null,period:'nonsense',topic:'nonsense'}),'/pasakumi?period=7days&view=list');
 });
 
 test('the home lists follow the country and the theme',()=>{

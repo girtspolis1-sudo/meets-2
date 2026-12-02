@@ -915,9 +915,11 @@ export default function OsmEventMap(){
  const origin=userLocation&&userLocation.source!=='fallback'?userLocation:null;
  const nearby=useMemo(()=>nearbyGroups(activeEvents,today,origin),[activeEvents,today,origin]);
  const placeName=origin?(userLocation.label||'izvēlētā vieta'):'';
+ // With a country filter (Igaunija, Lietuva) "the whole map" is that country.
+ const wholeArea=country&&country!=='LV'?countryLabel(country)||country:'visa Latvija';
  const periodText=periodPhrase(periodMode,from,to);
  const summary=(periodText.charAt(0).toUpperCase()+periodText.slice(1))+
-  (placeList.length?' · '+(areaFilter?(areaFilter==='Citur'?'citur, ':areaFilter+', '):'')+placeList.join(', '):radiusKm>0&&origin?' · līdz '+radiusKm+' km no: '+placeName:origin?' · visa Latvija, attālums no: '+placeName:' · visa Latvija');
+  (placeList.length?' · '+(areaFilter?(areaFilter==='Citur'?'citur, ':areaFilter+', '):'')+placeList.join(', '):radiusKm>0&&origin?' · līdz '+radiusKm+' km no: '+placeName:origin?' · '+wholeArea+', attālums no: '+placeName:' · '+wholeArea);
  // When nothing matches, offer the next wider search together with how many it would show.
  const wider=useMemo(()=>{
   if(activeEvents.length)return [];
@@ -977,7 +979,7 @@ export default function OsmEventMap(){
  // Desktop shows the radius in its own chip next to the place; phones keep it in the label.
  // The radius is its own small chip next to the place name, on phones too.
  const radiusChip=Boolean(origin)&&!placeList.length;
- const whereLabel=placeList.length?placeList[0]+(placeList.length>1?' +'+(placeList.length-1):''):origin?(userLocation.label+(radiusKm>0&&!radiusChip?' · '+radiusKm+' km':'')):'Visa Latvija';
+ const whereLabel=placeList.length?placeList[0]+(placeList.length>1?' +'+(placeList.length-1):''):origin?(userLocation.label+(radiusKm>0&&!radiusChip?' · '+radiusKm+' km':'')):country&&country!=='LV'?countryLabel(country)||'Visa Latvija':'Visa Latvija';
  function clearWhere(){if(municipality){touchPlace();setMunicipality('');}else chooseRiga();}
  function submitWhat(){setEventSearch(whatQuery.trim());setPanel('');setBarOpen(false);}
  function pickSuggestedEvent(event){setPanel('');setBarOpen(false);showOnMap(event);}
