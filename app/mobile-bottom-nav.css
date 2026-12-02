@@ -1,98 +1,100 @@
-/* The bottom dock (app/mobile-bottom-nav.jsx), the site's main menu on every
-   screen (design G2): a floating glass bar; the active item rises into a bubble
-   that sits in a notch of the bar. The notched outline comes from lib/mobile-dock.js; its sizes arrive here as --dock-*
-   variables set by the component.
-   Brand colours (meets-theme.css): Tinte glass, Karmīns bubble and press tint
-   (the one accent), Migla rim, Sniegs icons. */
-/* Distance from the bottom of the screen to the top edge of the bar (bottom
-   offset + DOCK.height); content keeps clear of it. */
-:root{--meets-dock-height:calc(max(10px,env(safe-area-inset-bottom)) + 64px)}
+/* The site's main menu on every screen (app/mobile-bottom-nav.jsx, design M3):
+   a glass capsule with four sections and, beside it, the round Karmīns map
+   button. Rounded shapes only: Safari does not clip a backdrop blur to a
+   clip-path. Brand colours (meets-theme.css): Sniegs glass, Tinte icons and
+   active pill, Karmīns map button (the one accent). */
+/* Distance from the bottom of the screen to the top of the dock (bottom offset
+   + the 66 px map button); content keeps clear of it. */
+:root{--meets-dock-height:calc(max(14px,env(safe-area-inset-bottom)) + 66px)}
 .meets-mobile-bottom-nav{
- /* Tinte (#1b2430) glass, lighter at the top; Karmīns (#9e3039) tints. */
- --dock-glass-top:rgba(27,36,48,.68);
- --dock-glass-bottom:rgba(27,36,48,.9);
- --dock-hover:rgba(158,48,57,.28);
- --dock-press:rgba(158,48,57,.45);
- position:fixed;z-index:1000;display:block;
- left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));
- bottom:max(10px,env(safe-area-inset-bottom));
- max-width:480px;margin:0 auto;
- height:calc(var(--dock-top) + var(--dock-bar));
- pointer-events:none;
+ /* Sniegs (#fafbfc) glass, 60 % see-through; the blur keeps icons legible. */
+ --dock-glass:rgba(250,251,252,.4);
+ --dock-ease:cubic-bezier(.2,.8,.2,1);
+ position:fixed;z-index:1000;
+ left:max(14px,env(safe-area-inset-left));right:max(14px,env(safe-area-inset-right));
+ bottom:max(14px,env(safe-area-inset-bottom));
+ max-width:440px;margin:0 auto;
+ display:flex;align-items:center;gap:10px;
  -webkit-tap-highlight-color:transparent;
 }
-.meets-dock-glass{
- position:absolute;left:0;right:0;top:var(--dock-top);bottom:0;
- border:1px solid rgba(216,222,230,.5);border-radius:var(--dock-radius);
- background:linear-gradient(180deg,var(--dock-glass-top),var(--dock-glass-bottom));
- box-shadow:0 12px 28px rgba(27,36,48,.26);
- -webkit-backdrop-filter:blur(18px) saturate(150%);
- backdrop-filter:blur(18px) saturate(150%);
- pointer-events:auto;
+.meets-dock-bar{
+ flex:1 1 auto;min-width:0;height:62px;box-sizing:border-box;padding:6px;border-radius:31px;
+ display:flex;align-items:center;justify-content:space-between;gap:2px;
+ background:var(--dock-glass);
+ border:1px solid rgba(250,251,252,.72);
+ box-shadow:inset 0 1px 0 rgba(250,251,252,.9),inset 0 -1px 0 rgba(27,36,48,.06),0 12px 30px rgba(7,23,49,.2);
+ -webkit-backdrop-filter:blur(20px) saturate(180%);
+ backdrop-filter:blur(20px) saturate(180%);
 }
-/* Once measured, the glass fills the whole box and the notched outline clips
-   it; the rim and the shadow are drawn by the SVG above it. */
-.meets-mobile-bottom-nav.is-measured .meets-dock-glass{
- top:0;border:0;border-radius:0;box-shadow:none;
- background:linear-gradient(180deg,var(--dock-glass-top) var(--dock-top),var(--dock-glass-bottom));
+/* Each section: a 48 px icon button; the active one becomes a Tinte pill with
+   its name. Only the name's width animates, so the others glide aside. */
+.meets-dock-link{
+ flex:0 0 auto;min-width:48px;height:50px;box-sizing:border-box;padding:0 12px;border-radius:25px;
+ display:flex;align-items:center;justify-content:center;
+ color:var(--tinte);text-decoration:none;outline:none;
+ transition:background-color .2s ease,color .2s ease,transform .15s ease;
 }
-.meets-dock-outline{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
-.meets-dock-shadow{fill:var(--tinte,#1b2430);fill-opacity:.34}
-.meets-dock-sheen{stroke:var(--sniegs,#fafbfc);stroke-opacity:.08}
-.meets-dock-rim-top{stop-color:var(--migla,#d8dee6);stop-opacity:.85}
-.meets-dock-rim-bottom{stop-color:var(--migla,#d8dee6);stop-opacity:.28}
-.meets-dock-bubble{
- position:absolute;z-index:1;box-sizing:border-box;
- top:calc(var(--dock-top) + var(--dock-depth) - var(--dock-bubble) / 2);
- left:calc(var(--dock-edge) + var(--dock-index) * (100% - 2 * var(--dock-edge)) / var(--dock-steps) - var(--dock-bubble) / 2);
- width:var(--dock-bubble);height:var(--dock-bubble);border-radius:50%;
- border:1px solid rgba(246,232,234,.45);
- background:
-  radial-gradient(circle at 34% 28%,rgba(250,251,252,.3),rgba(250,251,252,0) 48%),
-  radial-gradient(circle at 50% 42%,var(--karmins,#9e3039) 52%,var(--karmins-dark,#7a2029) 100%);
- box-shadow:0 10px 22px rgba(122,32,41,.34),inset 0 1px 1px rgba(250,251,252,.3);
- pointer-events:auto;
+.meets-dock-link svg{flex:0 0 24px}
+.meets-dock-label{
+ display:block;max-width:0;margin-left:0;overflow:hidden;opacity:0;white-space:nowrap;
+ font-size:14px;line-height:18px;font-weight:800;
+ transition:max-width .32s var(--dock-ease),margin-left .32s var(--dock-ease),opacity .2s ease;
 }
-.meets-dock-items{
- position:absolute;z-index:2;left:0;right:0;bottom:0;height:var(--dock-bar);
- display:grid;grid-template-columns:repeat(var(--dock-count),minmax(0,1fr));
- /* Item centres sit --dock-edge from both ends, at equal steps between. */
- padding:0 calc(var(--dock-edge) - (100% - 2 * var(--dock-edge)) / (2 * var(--dock-steps)));
+.meets-dock-link.active{background:var(--tinte);color:var(--sniegs)}
+.meets-dock-link.active .meets-dock-label{max-width:96px;margin-left:8px;opacity:1}
+.meets-dock-link:not(.active):active{transform:scale(.92)}
+.meets-dock-link:focus-visible{box-shadow:0 0 0 2px var(--sniegs),0 0 0 4px var(--karmins)}
+
+.meets-dock-map{
+ flex:0 0 66px;width:66px;height:66px;box-sizing:border-box;border-radius:50%;
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+ color:var(--sniegs);text-decoration:none;outline:none;
+ background:linear-gradient(180deg,rgba(250,251,252,.24),rgba(250,251,252,0) 55%),var(--karmins);
+ border:1px solid rgba(250,251,252,.55);
+ box-shadow:inset 0 1px 0 rgba(250,251,252,.4),0 12px 28px rgba(122,32,41,.4);
+ transition:background-color .2s ease,transform .15s ease;
 }
-/* Each item: a 40 px icon over its 12 px name (40 + 2 + 14 = 56 px, centred
-   in the 64 px bar, so the icon's centre is 24 px below the bar's top edge). */
-.meets-dock-link{position:relative;display:grid;grid-template-rows:40px 14px;row-gap:2px;align-content:center;justify-items:center;min-width:0;min-height:var(--dock-bar);color:var(--sniegs,#fafbfc);text-decoration:none;outline:none;pointer-events:auto}
-.meets-dock-icon{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;transition:transform .34s cubic-bezier(.2,.8,.2,1.15),background-color .2s ease}
-.meets-dock-icon svg{width:22px;height:22px}
-.meets-dock-label{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;line-height:14px;font-weight:600;letter-spacing:0;color:rgba(250,251,252,.78)}
-.meets-dock-link.active .meets-dock-label{color:var(--sniegs,#fafbfc);font-weight:800}
-/* The active icon rises into the bubble; its name stays in the bar under it. The
-   short delay lets the sliding bubble arrive first (slide: 420 ms in the component). */
-.meets-dock-link.active .meets-dock-icon{transform:translateY(calc(var(--dock-depth) - (var(--dock-bar) - 56px) / 2 - 20px));transition-delay:.12s}
-.meets-dock-link:not(.active):active .meets-dock-icon{background:var(--dock-press);transform:scale(.92)}
-/* The ring goes round the icon (also inside the bubble), not the whole slot. */
-.meets-dock-link:focus-visible{outline:none}
-.meets-dock-link:focus-visible .meets-dock-icon{box-shadow:0 0 0 2px var(--sniegs,#fafbfc),0 0 0 4px var(--karmins,#9e3039)}
+.meets-dock-map-label{font-size:12px;line-height:14px;font-weight:800}
+.meets-dock-map.active{box-shadow:0 0 0 3px var(--sniegs),0 0 0 5px var(--tinte),0 12px 28px rgba(122,32,41,.4)}
+.meets-dock-map:active{transform:scale(.94)}
+.meets-dock-map:focus-visible{box-shadow:0 0 0 3px var(--sniegs),0 0 0 6px var(--tinte)}
+
+/* Small phones (320–380 px): a little tighter, still 44 px per item. */
+@media(max-width:380px){
+ :root{--meets-dock-height:calc(max(12px,env(safe-area-inset-bottom)) + 60px)}
+ .meets-mobile-bottom-nav{left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));gap:8px}
+ .meets-dock-bar{height:58px;padding:5px;border-radius:29px}
+ .meets-dock-link{min-width:44px;height:48px;padding:0 10px}
+ .meets-dock-link.active .meets-dock-label{margin-left:6px}
+ .meets-dock-label{font-size:13px}
+ .meets-dock-map{flex-basis:60px;width:60px;height:60px}
+}
+
+/* 320 px phones: the active pill keeps its colour but drops its name. */
+@media(max-width:340px){
+ .meets-dock-link.active .meets-dock-label{max-width:0;margin-left:0;opacity:0}
+}
 
 body.admin-environment .meets-mobile-bottom-nav{display:none}
-/* Content, the footer and sticky form actions keep clear of the bar. */
+/* Content, the footer and sticky form actions keep clear of the dock. */
 body:not(.admin-environment):has(.meets-mobile-bottom-nav) main#saturs{padding-bottom:calc(var(--meets-dock-height) + 12px)}
 body:has(.meets-mobile-bottom-nav) footer{padding-bottom:calc(var(--meets-dock-height) + 30px)}
 @media(hover:hover){
- .meets-dock-link:not(.active):hover .meets-dock-icon{background:var(--dock-hover)}
+ .meets-dock-link:not(.active):hover{background:rgba(27,36,48,.08)}
+ .meets-dock-map:hover{background-color:var(--karmins-dark)}
 }
 @media(prefers-reduced-motion:reduce){
- .meets-dock-icon{transition:none}
+ .meets-dock-link,.meets-dock-label,.meets-dock-map{transition:none}
 }
-/* Without see-through glass the bar turns nearly opaque, so icons stay legible. */
+/* Without see-through glass the capsule turns nearly opaque, so icons stay legible. */
 @media(prefers-reduced-transparency:reduce){
- .meets-mobile-bottom-nav{--dock-glass-top:rgba(27,36,48,.96);--dock-glass-bottom:rgba(27,36,48,.98)}
+ .meets-mobile-bottom-nav{--dock-glass:rgba(250,251,252,.96)}
 }
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
- .meets-mobile-bottom-nav{--dock-glass-top:rgba(27,36,48,.94);--dock-glass-bottom:rgba(27,36,48,.97)}
+ .meets-mobile-bottom-nav{--dock-glass:rgba(250,251,252,.94)}
 }
 /* Wider screens: the same dock, centred a little higher off the bottom edge. */
 @media(min-width:761px){
- :root{--meets-dock-height:82px}
+ :root{--meets-dock-height:84px}
  .meets-mobile-bottom-nav{bottom:18px}
 }
