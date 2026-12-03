@@ -28,6 +28,7 @@ import './event-create.css';
 import './event-calendar.css';
 import './mobile-discovery.css';
 import './home-search.css';
+import './inner-glass.css';
 
 // Fonts ship with the app, so a build never depends on reaching Google Fonts.
 // app/fonts holds the variable Google Fonts originals (OFL, licences beside
