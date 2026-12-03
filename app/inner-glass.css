@@ -1,0 +1,87 @@
+/* Inner pages (design V3, 2026-12-03): the header is a floating glass capsule
+   like the dock, the top of the page lies on a frosted, washed-out photo, and
+   the controls on it are white glass. The home page keeps its own photo hero
+   (home-search.css); the admin, embedded widgets and the printable flyer keep
+   their plain look. Sniegs glass, as in the dock (mobile-bottom-nav.css). */
+:root{
+ --glass-white:rgba(250,251,252,.6);
+ --glass-rim:rgba(250,251,252,.88);
+ --glass-blur:blur(18px) saturate(180%);
+ --glass-lift:inset 0 1px 0 rgba(250,251,252,.95),0 6px 18px rgba(7,23,49,.08);
+}
+
+/* 1. The header capsule: logo and account mark. It floats over the page on wide
+   screens; on a phone it scrolls away, so the screen stays for the content. */
+body:not(.admin-environment):not(:has(.hb-hero)):not(:has(.meets-embed-root))>.header{
+ position:relative;z-index:900;box-sizing:border-box;
+ width:calc(100% - 48px);max-width:1240px;min-height:62px;margin:12px auto 0;padding:8px 10px 8px 22px;
+ border:1px solid var(--glass-rim);border-radius:31px;
+ background:rgba(250,251,252,.55);
+ box-shadow:inset 0 1px 0 rgba(250,251,252,.95),0 10px 30px rgba(7,23,49,.12);
+ -webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);
+}
+@media(min-width:761px){
+ body:not(.admin-environment):not(:has(.hb-hero)):not(:has(.meets-embed-root))>.header{position:sticky;top:12px}
+}
+@media(max-width:760px){
+ body:not(.admin-environment):not(:has(.hb-hero)):not(:has(.meets-embed-root))>.header{
+  width:calc(100% - 20px);min-height:58px;margin:8px auto 0;border-radius:29px;
+ }
+}
+
+/* 2. The frosted photo behind the top of the page: the small concert picture,
+   blurred and washed out towards Sniegs. It starts behind the header. */
+html:has(body:not(.admin-environment)),body:not(.admin-environment){overflow-x:clip}
+body:not(.admin-environment):not(:has(.hb-hero)):not(:has(.meets-embed-root)):not(:has(.flyer-sheet))>main#saturs{position:relative;isolation:isolate}
+body:not(.admin-environment):not(:has(.hb-hero)):not(:has(.meets-embed-root)):not(:has(.flyer-sheet))>main#saturs::before,
+body:not(.admin-environment):not(:has(.hb-hero)):not(:has(.meets-embed-root)):not(:has(.flyer-sheet))>main#saturs::after{
+ content:"";position:absolute;z-index:-1;pointer-events:none;
+ top:-130px;left:50%;width:calc(100vw + 160px);height:580px;transform:translateX(-50%);
+}
+body:not(.admin-environment):not(:has(.hb-hero)):not(:has(.meets-embed-root)):not(:has(.flyer-sheet))>main#saturs::before{
+ background:url('/images/meets-hero-concert.webp') center 30%/cover no-repeat;
+ filter:blur(40px) saturate(130%);opacity:.5;
+ /* The mask also cuts the blur's spill outside the box, so the band has no edge. */
+ -webkit-mask-image:linear-gradient(180deg,rgba(0,0,0,1) 50%,transparent 94%);
+ mask-image:linear-gradient(180deg,rgba(0,0,0,1) 50%,transparent 94%);
+}
+body:not(.admin-environment):not(:has(.hb-hero)):not(:has(.meets-embed-root)):not(:has(.flyer-sheet))>main#saturs::after{
+ background:linear-gradient(180deg,rgba(250,251,252,.55) 0%,rgba(250,251,252,.78) 62%,var(--sniegs) 100%);
+}
+@media(max-width:760px){
+ body:not(.admin-environment):not(:has(.hb-hero)):not(:has(.meets-embed-root)):not(:has(.flyer-sheet))>main#saturs::before,
+ body:not(.admin-environment):not(:has(.hb-hero)):not(:has(.meets-embed-root)):not(:has(.flyer-sheet))>main#saturs::after{top:-90px;height:440px}
+}
+
+/* 3. White glass for the controls at the top of the lists: search, place,
+   filters, topic and sport chips. Chosen and active states keep their colour. */
+.catalog-search-field input,
+.catalog-near select,
+.catalog-filter-toggle:not([aria-expanded="true"]):not(.has-filters),
+.map-chip-row button:not(.active),
+.listing-chips a:not([aria-current]),
+.sports-page .sport-type-chips a,
+.mcat-chip:not(.on){
+ background-color:var(--glass-white);border-color:var(--glass-rim);box-shadow:var(--glass-lift);
+ -webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);
+}
+.catalog-search-field input:focus{border-color:var(--karmins)}
+/* Glass makes the field its own layer: the search icon stays above it. */
+.catalog-search-field svg{z-index:1}
+/* The phone's sticky filter bar turns to glass, so the list shows through it. */
+@media(max-width:760px){
+ .mcat-bar{background:rgba(250,251,252,.72);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur)}
+}
+
+/* Without see-through glass, or without backdrop-filter, the surfaces turn opaque. */
+@media(prefers-reduced-transparency:reduce){
+ :root{--glass-white:rgba(250,251,252,.96)}
+ body:not(.admin-environment):not(:has(.hb-hero)):not(:has(.meets-embed-root))>.header{background:rgba(250,251,252,.97)}
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+ :root{--glass-white:rgba(250,251,252,.94)}
+ body:not(.admin-environment):not(:has(.hb-hero)):not(:has(.meets-embed-root))>.header{background:rgba(250,251,252,.96)}
+}
+@media print{
+ main#saturs::before,main#saturs::after{display:none!important}
+}
