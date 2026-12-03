@@ -14,19 +14,23 @@ import {jsonLdScript} from '../../../lib/event-seo.js';
 import {pageMeta} from '../../../lib/page-meta.js';
 import './sports.css';
 
-// Rendered on first visit, then served from the CDN and rebuilt every five minutes.
-export const dynamic='force-static';
-export const revalidate=300;
+// Rendered on each visit from the server's copy of the catalogue (lib/events-server.js
+// keeps it for a minute). Built once and revalidated, as before, these two pages stayed
+// empty in production: the build could not read the catalogue and the empty copy was
+// never replaced. The league and category pages are rendered at request time and work.
+export const dynamic='force-dynamic';
 
 const SHOWN=40;
 const TITLE='Sports Latvijā';
 const DESCRIPTION='Basketbola, hokeja, futbola, volejbola, handbola un florbola spēles Latvijā: līgas, tuvākās spēles, laiki un vietas.';
 
-// The catalogue may be out of reach while the site is built (preview builds): the page
-// is then built empty, as the home page is, and filled at the next revalidation.
+// When the catalogue cannot be read the page says so, instead of "no games".
 async function data(){
  try{return await read();}
- catch{return {today:rigaTodayIso(),games:[],leagues:[],sports:[]};}
+ catch(error){
+  console.error('sports_page_read_failed',{name:error?.name||'Error',message:String(error?.message||'').slice(0,160)});
+  return {today:rigaTodayIso(),games:[],leagues:[],sports:[],failed:true};
+ }
 }
 async function read(){
  const {events}=await readEventsCached();
@@ -43,14 +47,14 @@ export async function generateMetadata(){
 
 // /pasakumi/sports — adult leagues and the coming games. Youth sport has its own page.
 export default async function SportsPage(){
- const {today,games,leagues,sports}=await data();
+ const {today,games,leagues,sports,failed}=await data();
  const crumbs=[{name:'Sākums',path:'/'},{name:'Pasākumi',path:'/pasakumi'},{name:TITLE,path:'/pasakumi/sports'}];
  const typeOf=label=>SPORT_TYPES.find(t=>t.label===label);
  return <section className="section catalog listing-page sports-page">
   <script type="application/ld+json" dangerouslySetInnerHTML={{__html:jsonLdScript(breadcrumbJsonLd(crumbs))}}/>
   <nav className="listing-crumbs" aria-label="Ceļš"><Link href="/pasakumi">Pasākumi</Link></nav>
   <h1>{TITLE}</h1>
-  <p className="lead">{games.length?'Pieaugušo līgas un tuvākās spēles: '+games.length+' '+(games.length%10===1&&games.length%100!==11?'spēle':'spēles')+' tuvākajos mēnešos.':'Šobrīd nav nevienas spēles.'}</p>
+  <p className="lead">{games.length?'Pieaugušo līgas un tuvākās spēles: '+games.length+' '+(games.length%10===1&&games.length%100!==11?'spēle':'spēles')+' tuvākajos mēnešos.':failed?'Spēļu sarakstu šobrīd neizdevās ielādēt. Mēģini pēc brīža vai skaties spēles kartē.':'Šobrīd nav nevienas spēles.'}</p>
   <SportLevelLinks current="senior" page/>
   {sports.length>0&&<nav className="sport-type-chips" aria-label="Sporta veids">{sports.map(s=>{
    const type=typeOf(s.label);
