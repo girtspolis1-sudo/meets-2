@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {whatFilterCount} from '../lib/map-search.js';
-import {DEFAULT_LEVEL,LEVELS,ageGroupLevel,isSportEvent,levelKey,matchesLevel,sportLevel} from '../lib/sport-level.js';
+import {DEFAULT_LEVEL,LEVELS,ageGroupLevel,isSportEvent,levelKey,matchesLevel,searchIndexable,sportLevel} from '../lib/sport-level.js';
 
 const match=(competition_name,extra={})=>({event_type:'sports_match',primary_category:'Basketbols',sport_format:'basketball',competition_name,...extra});
 
@@ -109,4 +109,12 @@ test('a youth league in the competition list is told apart by its name', ()=>{
  assert.equal(matchesLevel(asEvent('U16, nacionālais līgas kauss')),false);
  assert.equal(matchesLevel(asEvent('Latvijas Basketbola līga')),true);
  assert.equal(matchesLevel(asEvent('U12 Puiši'),'youth'),true);
+});
+
+test('search: youth games stay out of the index, adult games and other events stay in',()=>{
+ assert.equal(searchIndexable({event_type:'sports_match',sport_level:'youth',competition_name:'U15 Puiši, Nacionālā līga'}),false);
+ assert.equal(searchIndexable({event_type:'sports_match',competition_name:'Latvijas Bērnu un Jaunatnes čempionāts hokejā (U14)'}),false);
+ assert.equal(searchIndexable({event_type:'sports_match',sport_level:'senior',competition_name:'Optibet Hokeja līga'}),true);
+ assert.equal(searchIndexable({title:'Ziemassvētku koncerts',event_type:'concert'}),true);
+ assert.equal(searchIndexable({title:'Bērnu sporta svētki'}),true);
 });
