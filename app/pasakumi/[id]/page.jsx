@@ -16,6 +16,7 @@ import {addIsoDays,rigaClockMinutes,rigaTodayIso} from '../../../lib/event-date.
 import EventTournaments from '../../components/event-tournaments.jsx';
 import Icon from '../../components/line-icon.jsx';
 import {isYouthSport,sportLine} from '../../../lib/sport-line.js';
+import {searchIndexable} from '../../../lib/sport-level.js';
 import {teamKey} from '../../../lib/team-key.js';
 import TeamFollowButton from '../../components/team-follow-button.jsx';
 import {eventDescription,eventJsonLd,eventTitle,fullDateLine,jsonLdScript} from '../../../lib/event-seo.js';
@@ -61,7 +62,8 @@ export async function generateMetadata({params}){
  return {
   title:(ended?'Beidzies: ':'')+eventTitle(event),
   description,
-  robots:pageRobots(!ended||indexableEnded(event)),
+  // Youth games stay noindex, follow: the page works and its links count, but it is not a search result.
+  robots:pageRobots(searchIndexable(event)&&(!ended||indexableEnded(event))),
   ...pageMeta(canonical,{title:event.title,description:cardDate(event)+' · '+cardLocation(event),
    images:[shareImage(event,image)]})
  };
