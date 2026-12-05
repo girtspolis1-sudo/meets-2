@@ -7,12 +7,14 @@ const BUILT=['2026-11-27T10:00:00.123456+00:00','2026-11-27T10:05:00.654321+00:0
 
 // A fresh copy of the module (its shared catalogue starts empty) and a fake Supabase:
 // `version()` answers meets_public_catalog_version, `catalog(n)` the n-th full read.
-async function setup(name,{version,catalog=n=>({fetchedAt:BUILT[0],events:[{id:'e'+n,title:'T',date_from:day,status:'published'}]})}){
+// `compact(n)` answers meets_public_catalog_compact (by default: not there, 404).
+async function setup(name,{version,catalog=n=>({fetchedAt:BUILT[0],events:[{id:'e'+n,title:'T',date_from:day,status:'published'}]}),compact=null}){
  const original=globalThis.fetch,realNow=Date.now;
- const calls={full:0,version:0};
+ const calls={full:0,version:0,compact:0};
  let now=realNow();
  globalThis.fetch=async url=>{
   if(String(url).endsWith('/rpc/meets_public_catalog_version')){calls.version++;return version();}
+  if(String(url).endsWith('/rpc/meets_public_catalog_compact')){calls.compact++;return compact?Response.json(compact(calls.compact)):new Response('{}',{status:404});}
   calls.full++;
   return Response.json(catalog(calls.full));
  };
@@ -110,4 +112,30 @@ test('an ended event read that fails gives no page instead of an error',async()=
   const mod=await import('../lib/events-server.js?case=ended-error');
   assert.equal(await mod.findPublicEvent({kind:'key',prefix:'abcdef12'}),null);
  }finally{globalThis.fetch=original;}
+});
+
+test('the compact catalogue is read when the database has it, and expands to the same events',async()=>{
+ const t=await setup('compact',{
+  version:()=>Response.json(BUILT[0]),
+  compact:()=>({v:1,fetchedAt:BUILT[0],competitions:[{competition_key:'k',name:'Līga'}],
+   fields:['date_from','id','map_visible','status','title'],
+   rows:[[day,'c1',null,'published','Spēle'],[day,'c2',false,'published','Slēpts']]})
+ });
+ try{
+  const data=await t.mod.readEventsCached();
+  assert.equal(t.calls.compact,1);
+  assert.equal(t.calls.full,0);
+  assert.deepEqual(data.events.map(e=>e.id),['c1']);
+  assert.equal(data.events[0].title,'Spēle');
+  assert.equal(data.competitions[0].name,'Līga');
+  assert.equal(data.fetchedAt,BUILT[0]);
+ }finally{t.restore();}
+});
+
+test('expandCompactCatalog rejects anything that is not the compact form',async()=>{
+ const {expandCompactCatalog}=await import('../lib/events-server.js?case=expand');
+ assert.equal(expandCompactCatalog(null),null);
+ assert.equal(expandCompactCatalog({events:[]}),null);
+ assert.equal(expandCompactCatalog({v:2,fields:[],rows:[]}),null);
+ assert.deepEqual(expandCompactCatalog({v:1,fetchedAt:'x',competitions:[],fields:['a','b'],rows:[[1,null]]}).events,[{a:1}]);
 });
