@@ -61,7 +61,7 @@ function PlaceView({place,today,clock,distance,activeIds,favorites,onFavorite,on
 
 // Upcoming events near the chosen place, grouped Šodien → Rīt → Brīvdienās → Vēlāk.
 // On phones the panel is a sheet over the map that can be dragged between three heights.
-export default function NearbyList({groups,total,today,clock,summary,loading,favorites,highlightedId,onSelect,onHover,onFavorite,
+export default function NearbyList({groups,total,today,clock,summary,loading,failed=null,favorites,highlightedId,onSelect,onHover,onFavorite,
  onCalendar,empty,listRef,place=null,onClosePlace,activeIds,distance,isAdmin=false,collapsed=false,headExtra=null,headLinks=null}){
  const [shown,setShown]=useState(PAGE);
  const [sheet,setSheet]=useState('peek');
@@ -123,7 +123,7 @@ export default function NearbyList({groups,total,today,clock,summary,loading,fav
  return <aside className={'nearby-panel sheet-'+sheet+(place?' has-place':'')} aria-labelledby="nearby-title" ref={setRefs}>
   <header className="nearby-head" onPointerDown={startDrag} onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={endDrag}>
    <button type="button" className="nearby-handle" onClick={step} aria-label={sheet==='full'?'Samazināt sarakstu':'Paplašināt sarakstu'}><span aria-hidden="true"/></button>
-   <h2 id="nearby-title">{loading?'Ielādē pasākumus…':countLabel(total-longCount)}{!loading&&longCount>0&&<small className="nearby-long-count"> + {longCount} ilgstoši</small>}</h2>
+   <h2 id="nearby-title">{loading?'Ielādē pasākumus…':failed?'Pasākumus neizdevās ielādēt':countLabel(total-longCount)}{!loading&&longCount>0&&<small className="nearby-long-count"> + {longCount} ilgstoši</small>}</h2>
    {summary&&<p>{summary}</p>}
    {headLinks&&<div className="nearby-head-links">{headLinks}</div>}
    {headExtra}
@@ -131,7 +131,7 @@ export default function NearbyList({groups,total,today,clock,summary,loading,fav
   <div className="nearby-scroll" ref={scrollRef}>
    {place?<PlaceView place={place} today={today} clock={clock} distance={distance} activeIds={activeIds} favorites={favorites}
      onFavorite={onFavorite} onCalendar={onCalendar} onClose={onClosePlace} isAdmin={isAdmin} highlightedId={highlightedId}/>:<>
-    {!loading&&!total&&empty}
+    {!loading&&!total&&(failed||empty)}
     {groups.map(group=>{
      if(left<=0)return null;
      const own=group.items.filter(item=>!isBackgroundLong(item.event,today));

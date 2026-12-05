@@ -1038,6 +1038,11 @@ export default function OsmEventMap(){
  return <>
   <div className="map-layout">
   <NearbyList groups={nearby} total={activeEvents.length} today={today} clock={rigaClockMinutes(clockNow)} summary={summary} loading={loading&&!events.length}
+   failed={error&&!data?.events?.length?<div className="nearby-empty" role="alert">
+    <strong>Pasākumus šobrīd neizdevās ielādēt.</strong>
+    <span>Serveris neatbildēja laikā. Pamēģini vēlreiz pēc brīža.</span>
+    <div className="nearby-empty-actions"><button type="button" className="button compact" onClick={refresh}>Mēģināt vēlreiz</button></div>
+   </div>:null}
    favorites={favorites} highlightedId={highlightedId} onSelect={showOnMap} onHover={hoverEvent} onFavorite={toggleFavorite}
    onCalendar={calendarDownload} empty={emptyState} listRef={listRef} activeIds={activeIds} distance={distanceFrom} isAdmin={isAdminSession}
    place={!isPhone?openPlace:null} onClosePlace={()=>setPlaceKey('')} collapsed={locationPrompt}
