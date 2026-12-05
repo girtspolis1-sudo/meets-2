@@ -3,9 +3,8 @@ import EventLinkList from '../../components/event-link-list.jsx';
 import Icon from '../../components/line-icon.jsx';
 import SportLevelLinks from './level-links.jsx';
 import LeagueList from './league-list.jsx';
-import {readEventsCached} from '../../../lib/events-server.js';
+import {sportsPageData} from '../../../lib/sports-pages-server.js';
 import {rigaTodayIso} from '../../../lib/event-date.js';
-import {sportGames,sportLeagues,sportsOf} from '../../../lib/sports-pages.js';
 import {SPORT_TYPES} from '../../../lib/home-category-filters.js';
 import {MIN_INDEXABLE_EVENTS,pageRobots} from '../../../lib/seo.js';
 import {YOUTH_SPORTS_PATH} from '../../../lib/nav-sections.js';
@@ -14,8 +13,8 @@ import {jsonLdScript} from '../../../lib/event-seo.js';
 import {pageMeta} from '../../../lib/page-meta.js';
 import './sports.css';
 
-// Rendered on each visit from the server's copy of the catalogue (lib/events-server.js
-// keeps it for a minute). Built once and revalidated, as before, these two pages stayed
+// Rendered on each visit from the sports data shared by all server instances
+// (lib/sports-pages-server.js, refreshed every two minutes). Built once and revalidated, as before, these two pages stayed
 // empty in production: the build could not read the catalogue and the empty copy was
 // never replaced. The league and category pages are rendered at request time and work.
 export const dynamic='force-dynamic';
@@ -29,32 +28,27 @@ async function data(){
  try{return await read();}
  catch(error){
   console.error('sports_page_read_failed',{name:error?.name||'Error',message:String(error?.message||'').slice(0,160)});
-  return {today:rigaTodayIso(),games:[],leagues:[],sports:[],failed:true};
+  return {today:rigaTodayIso(),games:[],total:0,leagues:[],sports:[],failed:true};
  }
 }
-async function read(){
- const {events}=await readEventsCached();
- const today=rigaTodayIso();
- const games=sportGames(events,today);
- return {today,games,leagues:sportLeagues(events,today),sports:sportsOf(games)};
-}
+const read=()=>sportsPageData('senior',SHOWN);
 
 export async function generateMetadata(){
- const {games}=await data().catch(()=>({games:[]}));
- return {title:TITLE,description:DESCRIPTION,robots:pageRobots(games.length>=MIN_INDEXABLE_EVENTS),
+ const {total}=await data().catch(()=>({total:0}));
+ return {title:TITLE,description:DESCRIPTION,robots:pageRobots(total>=MIN_INDEXABLE_EVENTS),
   ...pageMeta('/pasakumi/sports',{title:TITLE,description:DESCRIPTION})};
 }
 
 // /pasakumi/sports — adult leagues and the coming games. Youth sport has its own page.
 export default async function SportsPage(){
- const {today,games,leagues,sports,failed}=await data();
+ const {today,games,total,leagues,sports,failed}=await data();
  const crumbs=[{name:'Sākums',path:'/'},{name:'Pasākumi',path:'/pasakumi'},{name:TITLE,path:'/pasakumi/sports'}];
  const typeOf=label=>SPORT_TYPES.find(t=>t.label===label);
  return <section className="section catalog listing-page sports-page">
   <script type="application/ld+json" dangerouslySetInnerHTML={{__html:jsonLdScript(breadcrumbJsonLd(crumbs))}}/>
   <nav className="listing-crumbs" aria-label="Ceļš"><Link href="/pasakumi">Pasākumi</Link></nav>
   <h1>{TITLE}</h1>
-  <p className="lead">{games.length?'Pieaugušo līgas un tuvākās spēles: '+games.length+' '+(games.length%10===1&&games.length%100!==11?'spēle':'spēles')+' tuvākajos mēnešos.':failed?'Spēļu sarakstu šobrīd neizdevās ielādēt. Mēģini pēc brīža vai skaties spēles kartē.':'Šobrīd nav nevienas spēles.'}</p>
+  <p className="lead">{total?'Pieaugušo līgas un tuvākās spēles: '+total+' '+(total%10===1&&total%100!==11?'spēle':'spēles')+' tuvākajos mēnešos.':failed?'Spēļu sarakstu šobrīd neizdevās ielādēt. Mēģini pēc brīža vai skaties spēles kartē.':'Šobrīd nav nevienas spēles.'}</p>
   <SportLevelLinks current="senior" page/>
   {sports.length>0&&<nav className="sport-type-chips" aria-label="Sporta veids">{sports.map(s=>{
    const type=typeOf(s.label);
@@ -66,8 +60,8 @@ export default async function SportsPage(){
   </section>}
   {games.length>0&&<section className="sport-section" aria-labelledby="sport-games-title">
    <h2 id="sport-games-title">Tuvākās spēles</h2>
-   <EventLinkList events={games.slice(0,SHOWN)}/>
-   {games.length>SHOWN&&<p className="listing-more">Rādītas tuvākās {SHOWN}. Visas spēles vari filtrēt <Link href="/pasakumi?category=sport">pasākumu sarakstā</Link> vai <Link href="/karte?category=sport">kartē</Link>.</p>}
+   <EventLinkList events={games}/>
+   {total>SHOWN&&<p className="listing-more">Rādītas tuvākās {SHOWN}. Visas spēles vari filtrēt <Link href="/pasakumi?category=sport">pasākumu sarakstā</Link> vai <Link href="/karte?category=sport">kartē</Link>.</p>}
   </section>}
   <aside className="sport-youth-link">
    <h2>Jauniešu sports</h2>
