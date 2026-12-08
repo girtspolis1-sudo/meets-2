@@ -1,8 +1,9 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import {SITES,uniqueItems} from "../_shared/city-events.js";
+import {SITES,uniqueItems,sameGame} from "../_shared/city-events.js";
 
-// Events of Daugavpils, Jelgava, Valmiera and Cēsis from their own websites (see
-// _shared/city-events.js). Weekly cron; body {"site":"jelgava"} reads one site.
+// Events of Daugavpils, Jelgava, Valmiera, Cēsis, Liepāja and Kuldīga from their own websites (see
+// _shared/city-events.js). Weekly cron; body {"site":"jelgava"} reads one site,
+// {"site":"liepaja","dryRun":true} only reads and groups the list.
 // Events wait in review until their place is known, like the other imports.
 const U=Deno.env.get("SUPABASE_URL")!,K=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const H={"apikey":K,"Authorization":"Bearer "+K,"Content-Type":"application/json"};
@@ -31,9 +32,10 @@ async function inBatches<T>(items:T[],size:number,fn:(x:T)=>Promise<void>){
 async function readSite(site:any,today:string,windowTo:string){
  const items:any[]=[];
  for(let n=1;n<=site.maxPages;n++){
-  const url=site.pages(n);
-  if(!url)break;
-  const r=await fetch(url,{headers:UA,signal:AbortSignal.timeout(30000)});
+  // A page is a GET address (pages) or a request with its own method and body (request).
+  const req=site.request?site.request(n,today,windowTo):{url:site.pages(n,today,windowTo),init:{}};
+  if(!req.url)break;
+  const r=await fetch(req.url,{...req.init,headers:{...UA,...(req.init?.headers||{})},signal:AbortSignal.timeout(30000)});
   if(!r.ok){if(n===1)throw new Error(site.domain+" HTTP "+r.status);break;}
   const found=site.parse(site.json?await r.json():await r.text(),today);
   if(!found.length)break;
@@ -43,7 +45,59 @@ async function readSite(site:any,today:string,windowTo:string){
   // Lists run by date: a page that starts after the window ends the reading (and keeps within the CPU limit).
   if(found.every((e:any)=>e.dateFrom>windowTo))break;
  }
+ // Pages read every time besides the list (Kuldīga's running exhibitions).
+ for(const url of site.extraPages||[]){
+  const r=await fetch(url,{headers:UA,signal:AbortSignal.timeout(30000)});
+  if(r.ok)items.push(...site.parse(await r.text(),today));
+  else console.error("city_extra_page_failed",url,r.status);
+ }
  return uniqueItems(items);
+}
+
+// The list of a site; a grouping site (Liepāja) first learns which of its events are
+// already stored as one running item (import key without a date).
+async function listSite(site:any,today:string,windowTo:string){
+ const listed=await readSite(site,today,windowTo);
+ if(!site.group)return listed;
+ const prefix=site.domain+":";
+ const stored=await q("events?import_key=like."+encodeURIComponent(prefix+"/e/*")+"&date_to=gte."+today+"&select=import_key");
+ const running=new Set<string>(stored.map((e:any)=>e.import_key.slice(prefix.length)).filter((k:string)=>!/:\d{4}-\d{2}-\d{2}$/.test(k)));
+ return site.group(listed,running);
+}
+
+// A city list that also shows league games (Liepāja): a game the sports imports already have,
+// on the same day and hour in the same municipality and with a team word in common, is not
+// added a second time.
+async function sportsTwin(item:any,municipality:number|null){
+ if(!municipality||!item.timeFrom||item.dateFrom!==item.dateTo)return null;
+ const rows=await q("events?date_from=eq."+item.dateFrom+"&time_from=eq."+item.timeFrom+":00&event_type=eq.sports_match&status=neq.archived"
+  +"&select=id,title,event_locations!inner(municipality_id)&event_locations.municipality_id=eq."+municipality+"&limit=10");
+ return rows.find((r:any)=>sameGame(item.title,r.title))||null;
+}
+async function municipalityId(site:any){
+ return (await q("municipalities?name=eq."+encodeURIComponent(site.municipality)+"&select=id"))[0]?.id??null;
+}
+
+// {"site":…,"dryRun":true,"raw":true}: also the start of the first page as the site sends it,
+// for writing a parser.
+async function rawFirstPage(site:any,today:string,windowTo:string){
+ const req=site.request?site.request(1,today,windowTo):{url:site.pages(1,today,windowTo),init:{}};
+ const r=await fetch(req.url,{...req.init,headers:{...UA,...(req.init?.headers||{})},signal:AbortSignal.timeout(30000)});
+ return {status:r.status,type:r.headers.get("content-type"),head:(await r.text()).slice(0,3000)};
+}
+
+async function previewSite(name:string,today:string,windowTo:string,raw=false){
+ const site=(SITES as any)[name];
+ if(raw)return {site:name,ok:true,dryRun:true,raw:await rawFirstPage(site,today,windowTo)};
+ const listed=await listSite(site,today,windowTo);
+ const events=listed.filter((e:any)=>e.dateTo>=today&&e.dateFrom<=windowTo);
+ const twins:any[]=[];
+ if(site.sportsTwins){
+  const municipality=await municipalityId(site);
+  await inBatches(events,4,async(item:any)=>{const t=await sportsTwin(item,municipality);if(t)twins.push([item.dateFrom,item.timeFrom,item.title,t.title]);});
+ }
+ return {site:name,ok:true,dryRun:true,listed:listed.length,imported:events.length-twins.length,running:events.filter((e:any)=>e.running).length,
+  sportsTwins:twins,first:events.slice(0,5),runningItems:events.filter((e:any)=>e.running).slice(0,20).map((e:any)=>[e.title,e.dateFrom,e.dateTo,e.timeFrom])};
 }
 
 async function syncSite(name:string,today:string,windowTo:string){
@@ -53,25 +107,39 @@ async function syncSite(name:string,today:string,windowTo:string){
   snapshot_date:today,status:"loading",expected_count:0,imported_count:0})});
  const rid=run[0].id;
  try{
-  const listed=await readSite(site,today,windowTo);
+  const listed=await listSite(site,today,windowTo);
   const events=listed.filter((e:any)=>e.dateTo>=today&&e.dateFrom<=windowTo);
   await q("import_runs?id=eq."+rid,{method:"PATCH",body:JSON.stringify({expected_count:events.length})});
-  const municipality=(await q("municipalities?name=eq."+encodeURIComponent(site.municipality)+"&select=id"))[0]?.id??null;
+  const municipality=await municipalityId(site);
   let source=(await q("sources?domain=eq."+encodeURIComponent(site.domain)+"&select=id"))[0];
   if(!source)source=(await q("sources",{method:"POST",headers:{"Prefer":"return=representation"},
    body:JSON.stringify({domain:site.domain,calendar_url:site.calendar,municipality_id:municipality})}))[0];
-  let created=0,updated=0;
+  let created=0,updated=0,pagesRead=0,twins=0;
   await inBatches(events,4,async(item:any)=>{
-   const key=site.domain+":"+item.key+":"+item.dateFrom;
-   const old=await q("events?import_key=eq."+encodeURIComponent(key)+"&select=id");
-   const base={
-    title:item.title.slice(0,300),description:item.description||null,
+   const key=site.domain+":"+(item.importKey??item.key+":"+item.dateFrom);
+   const old=await q("events?import_key=eq."+encodeURIComponent(key)+"&select=id,description");
+   if(!old.length&&site.sportsTwins&&await sportsTwin(item,municipality)){twins++;return;}
+   const kept=String(old[0]?.description||"").trim();
+   let description=item.description||"";
+   // Sites whose list has no text: a short summary from the event page, read only until the event has one
+   // (at most 150 pages a run, to stay within the function's time limit).
+   if(!description&&site.describe&&!kept&&pagesRead<150){
+    pagesRead++;
+    try{
+     const page=await fetch(item.url,{headers:UA,signal:AbortSignal.timeout(15000)});
+     if(page.ok)description=site.describe(await page.text());
+    }catch(e){console.error("city_event_page_failed",item.url,String(e));}
+   }
+   const base:any={
+    title:item.title.slice(0,300),
     date_from:item.dateFrom,date_to:item.dateTo,time_from:item.timeFrom?item.timeFrom+":00":null,time_to:item.timeTo?item.timeTo+":00":null,
     schedule_type:item.dateFrom===item.dateTo?"single_day":"continuous",
     time_type:item.timeFrom?(item.timeTo?"fixed_interval":"start_only"):"unspecified",
     attendance_mode:"in_person",record_type:"event",primary_category:item.category,
     price_status:item.price_status,price_text:item.price_text,review_status:"needs_review",quality_flags:["location_unverified"],import_run_id:rid
    };
+   // A description already saved stays when this run brings none.
+   if(description||!kept)base.description=description||null;
    let eid:string;
    if(old.length){eid=old[0].id;await q("events?id=eq."+eid,{method:"PATCH",body:JSON.stringify(base)});updated++;}
    else{eid=(await q("events",{method:"POST",headers:{"Prefer":"return=representation"},body:JSON.stringify({...base,import_key:key,status:"pending_review"})}))[0].id;created++;}
@@ -91,8 +159,8 @@ async function syncSite(name:string,today:string,windowTo:string){
    else await q("event_sources?event_id=eq."+eid+"&source_id=eq."+source.id,{method:"PATCH",body:JSON.stringify({source_url:item.url,retrieved_on:today})});
   });
   await q("import_runs?id=eq."+rid,{method:"PATCH",body:JSON.stringify({status:"complete",imported_count:events.length,added_count:created,
-   updated_count:updated,skipped_count:listed.length-events.length,completed_at:new Date().toISOString(),error_text:null})});
-  return {site:name,ok:true,listed:listed.length,imported:events.length,created,updated};
+   updated_count:updated,skipped_count:listed.length-events.length+twins,completed_at:new Date().toISOString(),error_text:null})});
+  return {site:name,ok:true,listed:listed.length,imported:events.length-twins,created,updated,sportsTwins:twins,pagesRead};
  }catch(e){
   try{await q("import_runs?id=eq."+rid,{method:"PATCH",body:JSON.stringify({status:"failed",completed_at:new Date().toISOString(),error_text:String(e).slice(0,500)})});}catch{}
   console.error("sync_city_events_failed",name,e);
@@ -105,6 +173,10 @@ Deno.serve(async(req)=>{
  const names=body?.site&&(SITES as any)[body.site]?[body.site]:Object.keys(SITES);
  const today=rigaToday(),windowTo=addMonthsIso(today,3);
  const results=[];
- for(const name of names)results.push(await syncSite(name,today,windowTo));
+ for(const name of names){
+  if(body?.dryRun){
+   try{results.push(await previewSite(name,today,windowTo,!!body.raw));}catch(e){results.push({site:name,ok:false,dryRun:true,error:String(e)});}
+  }else results.push(await syncSite(name,today,windowTo));
+ }
  return Response.json({ok:results.every(r=>r.ok),results},{status:results.every(r=>r.ok)?200:500});
 });
