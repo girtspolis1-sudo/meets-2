@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {dayMonth,splitPlace,parseDaugavpils,parseJelgava,parseValmiera,parseCesis,parseLiepaja,groupRunning,sameGame,parseKuldiga,kuldigaRequest,shortText,parseJelgavaDescription,uniqueItems,SITES} from '../supabase/functions/_shared/city-events.js';
+import {dayMonth,splitPlace,parseDaugavpils,parseJelgava,parseValmiera,parseCesis,parseLiepaja,groupRunning,sameGame,parseKuldiga,kuldigaRequest,shortText,parseJelgavaDescription,uniqueItems,parseRezekne,parseRezekneEvent,priceOf,parseOlaineMonth,olaineMonthPage,parseOlaineEvent,mergeDetail,parseVentspils,parseVentspilsEvent,nearTime,SITES} from '../supabase/functions/_shared/city-events.js';
 
 test('dayMonth picks the year nearest after today',()=>{
  assert.equal(dayMonth('12','Nov','2026-11-12'),'2026-11-12');
@@ -140,7 +140,8 @@ test('sameGame finds one game written two ways and not a concert at the same hou
  assert.equal(sameGame('Liepājas HK pret Prizma/RTU','Liepājas hokeja komanda – HK Prizma/RTU'),true);
  assert.equal(sameGame('BK &quot;Liepāja&quot; - BK &quot;Ventspils&quot;','BK Liepaja – BK Ventspils'),true);
  assert.equal(sameGame('V1: FK Kurši FSS - Masters Ulbroka','FK Kurši FSS – Masters Ulbroka'),true);
- assert.equal(sameGame('Liepājas Simfoniskā orķestra koncerts','BK Liepaja – BK Ventspils'),false);
+ assert.equal(sameGame('Liepājas Simfoniskā orķestra koncerts','BK Liepaja – BK Ventspils',SITES.liepaja.homeWords),false);
+ assert.equal(sameGame('BK Liepāja - BK Ventspils','BK Liepaja – BK Ventspils',SITES.liepaja.homeWords),true,'the away town is a team word');
  assert.equal(sameGame('Ziemassvētku tirdziņš','Liepājas hokeja komanda – HC Panter'),false);
 });
 
@@ -178,4 +179,164 @@ test('Kuldīga requests ask for 50 upcoming cards a page',()=>{
  assert.equal(first.init.method,'POST');
  assert.deepEqual([a.get('action'),a.get('layout'),a.get('per_page'),a.get('time_event'),a.get('offset')],['search_ajax_events','1','50','upcoming',null]);
  assert.deepEqual([b.get('action'),b.get('offset')],['search_ajax_events_pagination','3']);
+});
+
+const SVG='<svg version="1.1" viewBox="0 0 1024 1024"><path d="M507.422 343.040c0-33.267 26.968-60.235"></path></svg>';
+const rezekneCard=(slug,title,parish,place,time,date)=>'<article class="pdg-event relative loaded">\n <div class="pdg-event__inner">\n'
+ +' <h3 class="pdg-event__title h3">'+title+'</h3>\n <div class="pdg-event__data flex align-items-center">\n'
+ +(parish?' <!-- Category -->\n <p class="c-primary semibold">'+parish+'</p>\n':'')
+ +(place?' <p class="pdg-event__meta">\n <span class="icon ic ic-marker"></span>\n '+place+' </p>\n':'')
+ +(time?' <p class="pdg-event__meta">\n '+SVG+'\n\n '+time+' </p>\n':'')
+ +' <p class="pdg-event__meta">\n '+SVG+'\n '+date+' </p>\n </div>\n </div>\n'
+ +' <a class="post-overlay" href="https://rezeknesnovads.lv/iedzivotajiem/kalendars/'+slug+'/"></a>\n</article>\n';
+
+test('Rēzeknes novads cards: hours, dates and the parish in the address',()=>{
+ const html='<h3 class="events-list__title h3 c-primary">Šodienas pasākumi</h3>'
+  +rezekneCard('lekcija','Informatīvi izglītojoša lekcija','Nautrēnu pagasts','Nautrēnu vidusskola','08:30 - 11:35','08.12.2026')
+  +'<h3 class="events-list__title h3 c-primary">Drīzumā</h3>'
+  +rezekneCard('atskanu-koncerts','Atskaņu koncerts &#8220;Kam savu dziesmu es dziedu?&#8221;','Dricānu pagasts','Dricānu pagasta kultūras nams','19:00','10.12.2026')
+  +rezekneCard('gadatirgus','Gadatirgus',null,null,null,'12.12.2026 - 13.12.2026')
+  +rezekneCard('bez-datuma','Bez datuma','Maltas pagasts','Maltas kultūras nams','18:00','');
+ const [a,b,c,...rest]=parseRezekne(html);
+ assert.equal(rest.length,0,'a card without a date is skipped');
+ assert.deepEqual([a.key,a.dateFrom,a.dateTo,a.timeFrom,a.timeTo,a.venue,a.address,a.category],
+  ['/iedzivotajiem/kalendars/lekcija','2026-12-08','2026-12-08','08:30','11:35','Nautrēnu vidusskola','Nautrēnu vidusskola, Nautrēnu pagasts, Rēzeknes novads',null]);
+ assert.deepEqual([b.title,b.timeFrom,b.timeTo,b.url],['Atskaņu koncerts “Kam savu dziesmu es dziedu?”','19:00',null,'https://rezeknesnovads.lv/iedzivotajiem/kalendars/atskanu-koncerts/']);
+ assert.equal('price_status' in b,false,'the list has no price, so a saved one stays');
+ assert.deepEqual([c.dateFrom,c.dateTo,c.timeFrom,c.venue,c.address],['2026-12-12','2026-12-13',null,null,'Rēzeknes novads']);
+ assert.equal(SITES.rezekne.pages(1),'https://rezeknesnovads.lv/iedzivotajiem/kalendars/');
+ assert.equal(SITES.rezekne.pages(3),'https://rezeknesnovads.lv/iedzivotajiem/kalendars/?pno=3');
+});
+
+test('Rēzeknes novads event page gives a summary and the entry fee',()=>{
+ const page='<div class="meta"><div class="item flex"> <div class="meta-col-1 p semibold">Datums</div> <div class="meta-col-2">10.12.2026</div> </div>'
+  +'<div class="item flex"> <div class="meta-col-1 p semibold">Ieejas maksa</div> <div class="meta-col-2">Bezmaksas</div> </div></div>'
+  +'<div class="em pixelbones em-item em-item-single em-event em-event-single em-event-10681 " id="em-event-6"><p>Dricānu kultūras nams aicina uz koncertu.<br /> Piedalās koris &#8220;Ezerzeme&#8221;.</p>'
+  +'<p><a href="https://bilesuserviss.lv">Biļetes</a></p><div class="gsp_post_data"><p>Dalīties</p></div></div>';
+ assert.deepEqual(parseRezekneEvent(page),{description:'Dricānu kultūras nams aicina uz koncertu. Piedalās koris “Ezerzeme”.',price_status:'free',price_text:'Bezmaksas'});
+ const paid=page.replace('Bezmaksas','5 EUR');
+ assert.deepEqual([parseRezekneEvent(paid).price_status,parseRezekneEvent(paid).price_text],['paid','5 EUR']);
+ assert.deepEqual(parseRezekneEvent('<p>nekas</p>'),{description:''});
+});
+
+test('priceOf tells free, paid and a free concert with a paid ball apart',()=>{
+ assert.equal(priceOf('Bezmaksas').price_status,'free');
+ assert.equal(priceOf('Ieeja brīva, sākums 19:00').price_status,'free','an hour is not a price');
+ assert.equal(priceOf('Ieeja koncertā - bezmaksas; Ieejas maksa ballē: 5 EUR').price_status,'mixed');
+ assert.equal(priceOf('Bērniem bez maksas, pieaugušajiem 3 €').price_status,'mixed');
+ assert.equal(priceOf('10,00 EUR').price_status,'paid');
+ assert.equal(priceOf('Pēc ziedojuma').price_status,'unknown');
+ assert.deepEqual(priceOf(''),{price_status:'unknown',price_text:null});
+});
+
+const olaineChecks=(y,m)=>'<input class="dropdown__input" type="radio" id="year-9-1"\n   name="year"\n   value="'+y+'" checked>'
+ +'<input class="dropdown__input" type="radio" id="month-1-1"\n   name="month"\n   value="'+m+'" checked>';
+const olaineDay=(cls,d,links)=>'<div class="day '+cls+'">\n <p>'+d+'</p>\n'+(links.length?' <div class="day-events">\n'
+ +links.map(([slug,t])=>'  <a href="/lv/pasakumi/'+slug+'" class="item" style=\'border: 1px solid rgba(38, 62, 15, 0.5); background: #263e0f;\'>'+t+'</a>\n').join('')+' </div>\n':'')+'</div>\n';
+
+test('Olaine month grid: days of the month, the month before and after, one item per day',()=>{
+ // January 2027 as the site sends it: no "this-month", starting with 28–31 December.
+ const html=olaineChecks(2027,1)+'<div class="days">'
+  +olaineDay('',28,[['aiziet-lidz-jurai','Aiziet līdz jūrai...']])+olaineDay('',29,[])+olaineDay('',30,[])+olaineDay('',31,[])
+  +olaineDay('',1,[])+olaineDay('',9,[['zoles-turnira-4-posms','Zoles turnīra 4. posms (2026-2027)'],['olaines-alpinisma-sacensibas','Olaines alpīnisma sacensības &quot;Winter open 2027&quot;']])
+  +olaineDay('',31,[]) +olaineDay('',1,[['ziemas-balle','Ziemas balle']])
+  +'</div><a href="/lv/pasakumi/kartite" class="card-event card-event__green">x</a>';
+ const items=parseOlaineMonth(html);
+ assert.deepEqual(items.map(i=>[i.key,i.dateFrom]),[
+  ['/lv/pasakumi/aiziet-lidz-jurai','2026-12-28'],['/lv/pasakumi/zoles-turnira-4-posms','2027-01-09'],
+  ['/lv/pasakumi/olaines-alpinisma-sacensibas','2027-01-09'],['/lv/pasakumi/ziemas-balle','2027-02-01']]);
+ assert.equal(items[2].title,'Olaines alpīnisma sacensības "Winter open 2027"');
+ assert.equal(items[1].url,'https://www.olaine.lv/lv/pasakumi/zoles-turnira-4-posms');
+ const dec=olaineChecks(2026,12)+olaineDay('this-month',1,[['a','A']])+olaineDay('today this-month',8,[['a','A'],['b','B']]);
+ assert.deepEqual(parseOlaineMonth(dec).map(i=>i.dateFrom),['2026-12-01','2026-12-08','2026-12-08'],'a month starting on Monday');
+ assert.deepEqual(parseOlaineMonth('<p>nav</p>'),[]);
+});
+
+test('Olaine reads the months of the window',()=>{
+ assert.equal(olaineMonthPage(1,'2026-12-08','2027-03-08'),'https://www.olaine.lv/lv/pasakumi?year=2026&month=12');
+ assert.equal(olaineMonthPage(2,'2026-12-08','2027-03-08'),'https://www.olaine.lv/lv/pasakumi?year=2027&month=1');
+ assert.equal(olaineMonthPage(4,'2026-12-08','2027-03-08'),'https://www.olaine.lv/lv/pasakumi?year=2027&month=3');
+ assert.equal(olaineMonthPage(5,'2026-12-08','2027-03-08'),null);
+});
+
+const olainePage=(cat,when,place,text)=>'<h1 class="article-head__heading heading-3">X</h1><p class="article-head__category">'+cat+'</p>'
+ +'<div class="event-head"><p class="icon-text"><svg class="icon"><use xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="/dist/icons-sprite.svg#calendar"></use> </svg>'
+ +' <span class="icon-text__text">'+when+'</span></p><p class="icon-text"><svg class="icon"><use xlink:href="/dist/icons-sprite.svg#place"></use> </svg>'
+ +' <span class="icon-text__text">'+place+'</span></p></div><div class="text">'+text+'</div><div class="width-100 margin-bottom-80"></div>'
+ +'<footer><p>Olaines novada pa&scaron;valdība</p></footer>';
+
+test('Olaine event page: hours, place, kind, text and entry',()=>{
+ const talk=parseOlaineEvent(olainePage('Kultūra','09.12.2026 19:00','Olaines bibliotēka',
+  '<p>9. decembrī plkst. 19.00 Olaines bibliotēkā notiks tik&scaron;anās ar autoru.&nbsp;</p><p>Ieeja brīva</p><p><img src="x.jpg" /></p>'));
+ assert.deepEqual(talk,{timeFrom:'19:00',timeTo:null,venue:'Olaines bibliotēka',address:'Olaines bibliotēka, Olaines novads',category:'Kultūra',
+  description:'9. decembrī plkst. 19.00 Olaines bibliotēkā notiks tikšanās ar autoru. Ieeja brīva',price_status:'free',price_text:'Ieeja brīva'});
+ const walk=parseOlaineEvent(olainePage('Sports','07.12.2026 10:00 - 13.12.2026 18:00','Olaine','<p>Soļo!</p>'));
+ assert.deepEqual([walk.timeFrom,walk.timeTo,'price_status' in walk],['10:00','18:00',false]);
+ const show=parseOlaineEvent(olainePage('Muzejs','01.12.2026  - 30.12.2026 ','Olaines Vēstures un mākslas muzejā ',''));
+ assert.deepEqual([show.timeFrom,show.venue,show.description],[null,'Olaines Vēstures un mākslas muzejā','']);
+ assert.equal(parseOlaineEvent('<h1>Lapa nav atrasta</h1>'),null);
+});
+
+test('mergeDetail: the page gives place and text, the hours fill only an item without them',()=>{
+ const item={key:'/a',dateFrom:'2026-12-09',timeFrom:null,timeTo:null,venue:null,address:null,category:null,description:''};
+ const merged=mergeDetail(item,{timeFrom:'20:15',timeTo:null,venue:'Olaines Slidotava',address:'Olaines Slidotava, Olaines novads',category:'Sports',description:'Spēle',price_status:'free',price_text:'Bezmaksas'});
+ assert.deepEqual([merged.dateFrom,merged.timeFrom,merged.venue,merged.category,merged.price_status],['2026-12-09','20:15','Olaines Slidotava','Sports','free']);
+ assert.equal(mergeDetail({...item,timeFrom:'10:00'},{timeFrom:'20:15'}).timeFrom,'10:00');
+ assert.equal(mergeDetail(item,null),item,'a page that could not be read changes nothing');
+});
+
+test('Latvian letters written as HTML entities are read',()=>{
+ const [item]=parseRezekne(rezekneCard('x','Tik&scaron;anās &Scaron;eit, &Zcaron;agarē','Maltas pagasts','Kultūras nams','18:00','10.12.2026'));
+ assert.equal(item.title,'Tikšanās Šeit, Žagarē');
+});
+
+const ventspilsCard=(theme,slug,title,date)=>'<div class="col col-33 col-m-50 col-s-full"> <article class="post-item post-item--small"> <div class="post-item__wrap">'
+ +' <p class="post-item__event-date">'+date+'</p> <a class="post-item__image" href="https://www.ventspils.lv/notikumi/'+theme+'/'+slug+'/"> <img src="x.jpg" alt=""> </a> </div>'
+ +' <div class="post-item__content"> <div class="post-item__meta"> <div class="post-item__meta-sep"></div> </div>'
+ +' <h2 class="post-item__title"><a href="https://www.ventspils.lv/notikumi/'+theme+'/'+slug+'/">'+title+'</a> </h2> </div> </article> </div>';
+
+test('Ventspils cards: date with the month name, title and address',()=>{
+ const html=ventspilsCard('izklaide','seminars-uzkrajumi','Seminārs “Uzkrājumi drošai šodienai”','09.decembris, 2026')
+  +ventspilsCard('sports','jurmalas-kauss','Jūrmalas kauss','07.augusts, 2027')+ventspilsCard('sports','bez','Bez datuma','drīzumā');
+ const items=parseVentspils(html);
+ assert.deepEqual(items.map(i=>[i.key,i.dateFrom,i.title]),[
+  ['/notikumi/izklaide/seminars-uzkrajumi','2026-12-09','Seminārs “Uzkrājumi drošai šodienai”'],['/notikumi/sports/jurmalas-kauss','2027-08-07','Jūrmalas kauss']]);
+ assert.equal(SITES.ventspils.pages(1),'https://www.ventspils.lv/notikumi/?view=all');
+ assert.equal(SITES.ventspils.pages(2),'https://www.ventspils.lv/notikumi/page/2/?view=all');
+});
+
+const ventspilsPage=(event,text)=>'<head><script type="application/ld+json" class="rank-math-schema-pro">'+JSON.stringify({'@context':'https://schema.org','@graph':[
+ {'@type':'Place','@id':'https://www.ventspils.lv/#place','address':{'streetAddress':'Jūras iela 36'}},{...event,'@type':'Event'}]})+'</script></head>'
+ +'<h1 class="h2 text-blue">X</h1><div class="post-meta"> <div class="post-meta__item"> <div> <p>Gāliņciema bibliotēka</p> <a href="https://www.google.com/maps/search/?api=1&amp;query=57.37,21.57">Apskatīt Google maps</a> </div> </div> </div>'
+ +'<div class="post-meta post-meta--footer"> <p>Tēma:</p> <p class="post-meta__cat">Izklaide un kultūra</p> </div>'
+ +'<div class="entry-content"> <div class="entry-content"> '+text+' </div> </div> <div class="entry-content"> <div class="post-gallery" data-ids="1"><p>Galerija</p></div></div>';
+
+test('Ventspils event page: dates and hours from schema.org, place, theme, text and entry',()=>{
+ const one=parseVentspilsEvent(ventspilsPage({startDate:'2026-12-09T17:30:00+02:00',endDate:'2026-12-09T17:30:00+02:00',location:{'@type':'Place',name:'Gāliņciema bibliotēka'}},
+  '9. decembrī plkst. 17.30 Gāliņciema bibliotēkā notiks seminārs. Ieeja brīva.'));
+ assert.deepEqual(one,{dateFrom:'2026-12-09',dateTo:'2026-12-09',timeFrom:'17:30',timeTo:null,venue:'Gāliņciema bibliotēka',address:'Gāliņciema bibliotēka, Ventspils',
+  category:'Izklaide un kultūra',description:'9. decembrī plkst. 17.30 Gāliņciema bibliotēkā notiks seminārs. Ieeja brīva.',price_status:'free',price_text:'Ieeja brīva.'});
+ const fest=parseVentspilsEvent(ventspilsPage({startDate:'2027-08-07T00:00:00+03:00',endDate:'2027-08-08T00:00:00+03:00'},'Svētki. Biļetes 15 EUR.'));
+ assert.deepEqual([fest.dateFrom,fest.dateTo,fest.timeFrom,fest.timeTo,fest.venue,fest.price_status],['2027-08-07','2027-08-08',null,null,'Gāliņciema bibliotēka','paid']);
+ const show=parseVentspilsEvent(ventspilsPage({startDate:'2026-12-20T18:00:00+02:00',endDate:'2026-12-20T20:00:00+02:00'},'Koncerts.'));
+ assert.deepEqual([show.timeFrom,show.timeTo],['18:00','20:00']);
+ assert.equal(parseVentspilsEvent('<h1>Nav</h1>'),null);
+ const item={key:'/notikumi/x',dateFrom:'2026-12-09',dateTo:'2026-12-09',timeFrom:null,timeTo:null,venue:null};
+ assert.deepEqual([mergeDetail(item,fest).dateFrom,mergeDetail(item,fest).dateTo],['2027-08-07','2027-08-08'],'the page gives the dates');
+});
+
+test('a ticket button is no price, and Ventspils is not a team word',()=>{
+ const page=ventspilsPage({startDate:'2026-12-09T19:00:00+02:00'},'Koncerts zālē. Pirkt biļeti');
+ assert.equal('price_status' in parseVentspilsEvent(page),false);
+ assert.equal(sameGame('Ventspils “Spars” – BK Jelgava-BJSS','Ventspils Spars - BK Jelgava/BJSS',SITES.ventspils.homeWords),true);
+ assert.equal(sameGame('Ventspils kamerorķestra koncerts','BK Ventspils – VEF Rīga',SITES.ventspils.homeWords),false);
+});
+
+test('one game at two hours in two lists, and two Spars games apart',()=>{
+ assert.equal(nearTime('12:30','11:00:00'),true);
+ assert.equal(nearTime('19:00','11:00:00'),false);
+ assert.equal(nearTime('15:30',null),true,'a league game without an hour');
+ const home=SITES.ventspils.homeWords;
+ assert.equal(sameGame('Latvijas Jaunatnes basketbola līgas spēle meitenēm Ventspils “Spars” – Mārupes NSS (U-19 vec.gr.)','Ventspils Spars U19S – Mārupes NSS U19S',home),true);
+ assert.equal(sameGame('Latvijas Jaunatnes basketbola līgas spēle zēniem Ventspils “Spars” – Kandavas BJSS (U-16 vec. gr.)','Spars U-17 – BK Tērauds',home),false);
 });

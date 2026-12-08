@@ -1,7 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import {SITES,uniqueItems,sameGame} from "../_shared/city-events.js";
+import {SITES,uniqueItems,sameGame,nearTime,mergeDetail} from "../_shared/city-events.js";
 
-// Events of Daugavpils, Jelgava, Valmiera, Cēsis, Liepāja and Kuldīga from their own websites (see
+// Events of Daugavpils, Jelgava, Valmiera, Cēsis, Liepāja, Kuldīga, Rēzeknes novads, Olaine and Ventspils from their own websites (see
 // _shared/city-events.js). Weekly cron; body {"site":"jelgava"} reads one site,
 // {"site":"liepaja","dryRun":true} only reads and groups the list.
 // Events wait in review until their place is known, like the other imports.
@@ -38,10 +38,11 @@ async function readSite(site:any,today:string,windowTo:string){
   const r=await fetch(req.url,{...req.init,headers:{...UA,...(req.init?.headers||{})},signal:AbortSignal.timeout(30000)});
   if(!r.ok){if(n===1)throw new Error(site.domain+" HTTP "+r.status);break;}
   const found=site.parse(site.json?await r.json():await r.text(),today);
-  if(!found.length)break;
+  // allPages: a fixed set of pages (Olaine's months), where an empty month says nothing of the next one.
+  if(!found.length){if(site.allPages)continue;break;}
   const before=items.length;
   items.push(...found);
-  if(uniqueItems(items).length===uniqueItems(items.slice(0,before)).length)break; // the page repeated the previous one
+  if(!site.allPages&&uniqueItems(items).length===uniqueItems(items.slice(0,before)).length)break; // the page repeated the previous one
   // Lists run by date: a page that starts after the window ends the reading (and keeps within the CPU limit).
   if(found.every((e:any)=>e.dateFrom>windowTo))break;
  }
@@ -54,25 +55,40 @@ async function readSite(site:any,today:string,windowTo:string){
  return uniqueItems(items);
 }
 
+// Sites whose list has only titles and days (Olaine): each event page is read once a run for the
+// hour, place, kind, text and price (site.detail), which then hold for every day of that event.
+async function addDetails(site:any,items:any[]){
+ const urls=[...new Set(items.map((i:any)=>i.url))].slice(0,site.maxDetails||150);
+ const pages=new Map<string,any>();
+ await inBatches(urls,site.detailBatch||4,async(url:string)=>{
+  try{
+   const r=await fetch(url,{headers:UA,signal:AbortSignal.timeout(15000)});
+   if(r.ok)pages.set(url,site.detail(await r.text()));else console.error("city_event_page_failed",url,r.status);
+  }catch(e){console.error("city_event_page_failed",url,String(e));}
+ });
+ return items.map((i:any)=>mergeDetail(i,pages.get(i.url)));
+}
+
 // The list of a site; a grouping site (Liepāja) first learns which of its events are
 // already stored as one running item (import key without a date).
 async function listSite(site:any,today:string,windowTo:string){
- const listed=await readSite(site,today,windowTo);
+ let listed=await readSite(site,today,windowTo);
+ if(site.detail)listed=await addDetails(site,listed.filter((e:any)=>e.dateTo>=today&&e.dateFrom<=windowTo));
  if(!site.group)return listed;
  const prefix=site.domain+":";
- const stored=await q("events?import_key=like."+encodeURIComponent(prefix+"/e/*")+"&date_to=gte."+today+"&select=import_key");
+ const stored=await q("events?import_key=like."+encodeURIComponent(prefix+"*")+"&date_to=gte."+today+"&select=import_key");
  const running=new Set<string>(stored.map((e:any)=>e.import_key.slice(prefix.length)).filter((k:string)=>!/:\d{4}-\d{2}-\d{2}$/.test(k)));
  return site.group(listed,running);
 }
 
-// A city list that also shows league games (Liepāja): a game the sports imports already have,
-// on the same day and hour in the same municipality and with a team word in common, is not
-// added a second time.
-async function sportsTwin(item:any,municipality:number|null){
+// A city list that also shows league games (Liepāja, Ventspils): a game the sports imports already
+// have, on the same day in the same municipality, with a team word in common and an hour no more
+// than three hours apart, is not added a second time.
+async function sportsTwin(site:any,item:any,municipality:number|null){
  if(!municipality||!item.timeFrom||item.dateFrom!==item.dateTo)return null;
- const rows=await q("events?date_from=eq."+item.dateFrom+"&time_from=eq."+item.timeFrom+":00&event_type=eq.sports_match&status=neq.archived"
-  +"&select=id,title,event_locations!inner(municipality_id)&event_locations.municipality_id=eq."+municipality+"&limit=10");
- return rows.find((r:any)=>sameGame(item.title,r.title))||null;
+ const rows=await q("events?date_from=eq."+item.dateFrom+"&event_type=eq.sports_match&status=neq.archived"
+  +"&select=id,title,time_from,event_locations!inner(municipality_id)&event_locations.municipality_id=eq."+municipality+"&limit=50");
+ return rows.find((r:any)=>sameGame(item.title,r.title,site.homeWords||[])&&nearTime(item.timeFrom,r.time_from))||null;
 }
 async function municipalityId(site:any){
  return (await q("municipalities?name=eq."+encodeURIComponent(site.municipality)+"&select=id"))[0]?.id??null;
@@ -94,7 +110,7 @@ async function previewSite(name:string,today:string,windowTo:string,raw=false){
  const twins:any[]=[];
  if(site.sportsTwins){
   const municipality=await municipalityId(site);
-  await inBatches(events,4,async(item:any)=>{const t=await sportsTwin(item,municipality);if(t)twins.push([item.dateFrom,item.timeFrom,item.title,t.title]);});
+  await inBatches(events,4,async(item:any)=>{const t=await sportsTwin(site,item,municipality);if(t)twins.push([item.dateFrom,item.timeFrom,item.title,t.title]);});
  }
  return {site:name,ok:true,dryRun:true,listed:listed.length,imported:events.length-twins.length,running:events.filter((e:any)=>e.running).length,
   sportsTwins:twins,first:events.slice(0,5),runningItems:events.filter((e:any)=>e.running).slice(0,20).map((e:any)=>[e.title,e.dateFrom,e.dateTo,e.timeFrom])};
@@ -118,16 +134,22 @@ async function syncSite(name:string,today:string,windowTo:string){
   await inBatches(events,4,async(item:any)=>{
    const key=site.domain+":"+(item.importKey??item.key+":"+item.dateFrom);
    const old=await q("events?import_key=eq."+encodeURIComponent(key)+"&select=id,description");
-   if(!old.length&&site.sportsTwins&&await sportsTwin(item,municipality)){twins++;return;}
+   if(!old.length&&site.sportsTwins&&await sportsTwin(site,item,municipality)){twins++;return;}
    const kept=String(old[0]?.description||"").trim();
    let description=item.description||"";
+   let price:any={price_status:item.price_status,price_text:item.price_text};
    // Sites whose list has no text: a short summary from the event page, read only until the event has one
-   // (at most 150 pages a run, to stay within the function's time limit).
+   // (at most 150 pages a run, to stay within the function's time limit). A page can also give the price
+   // (Rēzekne: {description,price_status,price_text}); a list without prices leaves a saved price alone.
    if(!description&&site.describe&&!kept&&pagesRead<150){
     pagesRead++;
     try{
      const page=await fetch(item.url,{headers:UA,signal:AbortSignal.timeout(15000)});
-     if(page.ok)description=site.describe(await page.text());
+     if(page.ok){
+      const got=site.describe(await page.text());
+      if(typeof got==="string")description=got;
+      else if(got){description=got.description||"";if(got.price_status&&got.price_status!=="unknown")price={price_status:got.price_status,price_text:got.price_text};}
+     }
     }catch(e){console.error("city_event_page_failed",item.url,String(e));}
    }
    const base:any={
@@ -136,13 +158,13 @@ async function syncSite(name:string,today:string,windowTo:string){
     schedule_type:item.dateFrom===item.dateTo?"single_day":"continuous",
     time_type:item.timeFrom?(item.timeTo?"fixed_interval":"start_only"):"unspecified",
     attendance_mode:"in_person",record_type:"event",primary_category:item.category,
-    price_status:item.price_status,price_text:item.price_text,review_status:"needs_review",quality_flags:["location_unverified"],import_run_id:rid
+    price_status:price.price_status,price_text:price.price_text,review_status:"needs_review",quality_flags:["location_unverified"],import_run_id:rid
    };
    // A description already saved stays when this run brings none.
    if(description||!kept)base.description=description||null;
    let eid:string;
    if(old.length){eid=old[0].id;await q("events?id=eq."+eid,{method:"PATCH",body:JSON.stringify(base)});updated++;}
-   else{eid=(await q("events",{method:"POST",headers:{"Prefer":"return=representation"},body:JSON.stringify({...base,import_key:key,status:"pending_review"})}))[0].id;created++;}
+   else{eid=(await q("events",{method:"POST",headers:{"Prefer":"return=representation"},body:JSON.stringify({...base,price_status:base.price_status??"unknown",import_key:key,status:"pending_review"})}))[0].id;created++;}
    await q("event_occurrences?on_conflict=event_id,occurrence_key",{method:"POST",headers:{"Prefer":"resolution=merge-duplicates"},
     body:JSON.stringify({event_id:eid,occurrence_key:"source",occurrence_kind:"confirmed_date",date_from:item.dateFrom,date_to:item.dateTo,
      time_from:base.time_from,time_to:base.time_to,time_type:base.time_type,timezone:"Europe/Riga"})});
@@ -150,7 +172,8 @@ async function syncSite(name:string,today:string,windowTo:string){
     location_basis:site.domain+" event list",location_source:item.url};
    if(municipality){loc.municipality_id=municipality;loc.source_municipality_id=municipality;}
    const existing=await q("event_locations?event_id=eq."+eid+"&select=event_id,verified_at");
-   if(existing.length){if(!existing[0].verified_at)await q("event_locations?event_id=eq."+eid,{method:"PATCH",body:JSON.stringify(loc)});}
+   // A detail site whose event page could not be read this run keeps the place it has.
+   if(existing.length){if(!existing[0].verified_at&&(item.venue||!site.detail))await q("event_locations?event_id=eq."+eid,{method:"PATCH",body:JSON.stringify(loc)});}
    else await q("event_locations",{method:"POST",body:JSON.stringify({event_id:eid,...loc,location_precision:"unresolved",
     location_note:"Pasākums no pašvaldības vietnes; kartes punkts jāapstiprina."})});
    await q("rpc/meets_import_publish_if_ready",{method:"POST",body:JSON.stringify({p_event_id:eid})});
