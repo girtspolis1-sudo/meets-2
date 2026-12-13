@@ -11,9 +11,9 @@ import {CONTROLLER} from '../lib/legal.js';
 import {siteSocialLinks} from '../lib/site-social.js';
 import {pageMeta} from '../lib/page-meta.js';
 
-// Served from the CDN and rebuilt every five minutes.
+// Served from the CDN and rebuilt every hour (keeps ISR writes within the Vercel plan).
 export const dynamic='force-static';
-export const revalidate=300;
+export const revalidate=3600;
 
 const HOME_DESCRIPTION='Kas notiek tev blakus: šodien un brīvdienās. Koncerti, izrādes, izstādes un sporta spēles visā Latvijā.';
 export const metadata={

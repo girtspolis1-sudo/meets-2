@@ -4,7 +4,7 @@ import {nearestEvents} from '../../lib/home-server.js';
 import {pageMeta} from '../../lib/page-meta.js';
 
 export const dynamic='force-static';
-export const revalidate=300;
+export const revalidate=3600;
 export const metadata = {
  title:'Pasākumu saraksts',
  description:'Gaidāmie pasākumi visā Latvijā: koncerti, izrādes, izstādes, sports un tirdziņi. Filtrē pēc datuma, novada un intereses.',

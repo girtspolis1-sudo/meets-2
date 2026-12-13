@@ -29,9 +29,9 @@ import ListingPage,{buildListing,listingMetadata} from '../listing-page.jsx';
 import {FRAMES,coverFit,coverSize} from '../../../lib/cover-fit.js';
 
 // Rendered on first visit, then served from the CDN and rebuilt in the background every
-// five minutes. The catalogue read is not put into the data cache (it is over its 2 MB limit).
+// hour, to keep ISR writes within the Vercel plan. The catalogue read is not put into the data cache (it is over its 2 MB limit).
 export const dynamic='force-static';
-export const revalidate=300;
+export const revalidate=3600;
 export async function generateStaticParams(){return [];}
 
 // One read per request for generateMetadata and the page: an event, or a municipality listing.
