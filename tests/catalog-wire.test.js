@@ -79,11 +79,11 @@ test('the catalogue version is its build time, and a matching If-None-Match is r
  assert.equal(sameEtag('',etag),false);
 });
 
-// The light server catalogue cleans and cuts descriptions in Postgres
-// (regexp_replace '<[^>]*>' and '\s+' with ASCII spaces, btrim, left(…, 320)).
+// The light server catalogue cleans and cuts descriptions in Postgres (tags and runs of
+// JavaScript's \s characters to one space, btrim, left(…, 320) characters).
 // The list built from it must be the list built from the full description.
 function databaseCut(text){
- const clean=String(text||'').replace(/<[^>]*>/g,' ').replace(/[ \t\n\r\f\v]+/g,' ').replace(/^[ ]+|[ ]+$/g,'');
+ const clean=String(text||'').replace(/<[^>]*>/g,' ').replace(/[\s\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+/g,' ').replace(/^ +| +$/g,'');
  return clean?Array.from(clean).slice(0,320).join(''):null;
 }
 test('a description cut by the database gives the same list description',()=>{

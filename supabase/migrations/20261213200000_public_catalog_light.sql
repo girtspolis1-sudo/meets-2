@@ -74,8 +74,10 @@ as $function$
       (e->'competition_stage')::json, (e->'competition_type')::json,
       (e->'country_code')::json, (e->'cover_height')::json, (e->'cover_image_path')::json,
       (e->'cover_width')::json, (e->'date_from')::json, (e->'date_to')::json,
+      -- The same cleaning as lib/catalog-wire.js (JavaScript \s, tags to spaces, trim).
       to_json(nullif(left(btrim(regexp_replace(regexp_replace(
-        coalesce(e->>'description', ''), '<[^>]*>', ' ', 'g'), '\s+', ' ', 'g')), 320), '')),
+        coalesce(e->>'description', ''), '<[^>]*>', ' ', 'g'),
+        '[\s\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+', ' ', 'g')), 320), '')),
       (e->'event_type')::json, (e->'governing_body')::json, (e->'home_team')::json, (e->'id')::json,
       (e->'latitude')::json, (e->'location_precision')::json,
       (e->'longitude')::json, (e->'map_visible')::json, (e->'municipality')::json,
