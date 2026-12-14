@@ -12,7 +12,8 @@ Next.js 16 App Router + React 19 (plain JavaScript), Supabase (project `MEETS 2`
 ## Public data
 
 - Browser code reads events through `/api/events` (light list form, `lib/catalog-wire.js`) and `/api/events/[id]` (full record). Never call `meets_public_catalog` from the browser.
-- New public event fields must be added to `PUBLIC_FIELDS` (lib/catalog.js) and, if the list needs them, to `LIST_FIELDS` (lib/catalog-wire.js).
+- New public event fields must be added to `PUBLIC_FIELDS` (lib/catalog.js) and, if the list needs them, to `LIST_FIELDS` (lib/catalog-wire.js) and to the light server catalogue (`LIGHT_FIELDS` plus a migration that changes `meets_private.light_catalog_fields` and `light_catalog_rows`; a test checks they match).
+- The server (`lib/events-server.js`) keeps one light copy of the catalogue per process (`meets_public_catalog_light`), brings it up to date with `meets_public_catalog_light_since` (only the changed events) and reads one full record with `meets_public_catalog_event`. Do not read `meets_public_catalog` per request: it is about 8 MB and counts against Supabase egress.
 - Organizer events are also shared by link: `/ielugums/[token]` (page) and `/sludinajums/[token]` (printable A4 flyer) read one event through `meets_shared_event(p_token)` (lib/shared-event-server.js). Private events (`visibility='private'`, status `private`) are never reviewed and never in the catalogue or on the map.
 
 ## Tournaments and team roles

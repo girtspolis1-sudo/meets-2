@@ -10,7 +10,9 @@ export const dynamic='force-dynamic';
 // Share image of an event without its own picture: title, date, time and place.
 export async function GET(_request,{params}){
  const {id}=await params;
- const found=isUuid(id)?await findPublicEvent({kind:'uuid',id:String(id).toLowerCase()}).catch(()=>null):null;
+ // The list fields are enough for the card; a server instance that holds no catalogue
+ // yet (crawlers fetch many cards at once) reads this one event, not the whole catalogue.
+ const found=isUuid(id)?await findPublicEvent({kind:'uuid',id:String(id).toLowerCase()},{full:false,load:false}).catch(()=>null):null;
  if(!found)return new Response('Not found',{status:404});
  const e=found.event;
  const time=e.time_from?' plkst. '+String(e.time_from).slice(0,5):'';

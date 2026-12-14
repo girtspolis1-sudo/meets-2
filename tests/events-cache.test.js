@@ -7,23 +7,36 @@ const BUILT=['2026-11-27T10:00:00.123456+00:00','2026-11-27T10:05:00.654321+00:0
 
 // A fresh copy of the module (its shared catalogue starts empty) and a fake Supabase:
 // `version()` answers meets_public_catalog_version, `catalog(n)` the n-th full read.
-async function setup(name,{version,catalog=n=>({fetchedAt:BUILT[0],events:[{id:'e'+n,title:'T',date_from:day,status:'published'}]})}){
+// `compact(n)` answers meets_public_catalog_compact, `light(n)` meets_public_catalog_light,
+// `since(body)` meets_public_catalog_light_since and `event(body)` meets_public_catalog_event
+// (by default: not there, 404).
+async function setup(name,{version,catalog=n=>({fetchedAt:BUILT[0],events:[{id:'e'+n,title:'T',date_from:day,status:'published'}]}),compact=null,light=null,since=null,event=null}){
  const original=globalThis.fetch,realNow=Date.now;
- const calls={full:0,version:0};
+ const calls={full:0,version:0,compact:0,light:0,since:0,event:0,bodies:[]};
  let now=realNow();
- globalThis.fetch=async url=>{
-  if(String(url).endsWith('/rpc/meets_public_catalog_version')){calls.version++;return version();}
+ const missing=()=>new Response('{"code":"PGRST202"}',{status:404});
+ globalThis.fetch=async(url,init)=>{
+  const u=String(url),body=init?.body?JSON.parse(init.body):null;
+  calls.bodies.push([u.split('/rpc/')[1],body]);
+  if(u.endsWith('/rpc/meets_public_catalog_version')){calls.version++;return version();}
+  if(u.endsWith('/rpc/meets_public_catalog_compact')){calls.compact++;return compact?Response.json(compact(calls.compact)):missing();}
+  if(u.endsWith('/rpc/meets_public_catalog_light')){calls.light++;return light?Response.json(light(calls.light)):missing();}
+  if(u.endsWith('/rpc/meets_public_catalog_light_since')){calls.since++;return since?since(body):missing();}
+  if(u.endsWith('/rpc/meets_public_catalog_event')){calls.event++;return event?event(body):missing();}
+  if(u.endsWith('/rpc/meets_public_ended_event'))return Response.json(null);
   calls.full++;
   return Response.json(catalog(calls.full));
  };
  Date.now=()=>now;
- const mod=await import('../lib/events-server.js?case='+name);
+ const mod=await fresh(name);
  return {
   mod,calls,
   later(ms){now+=ms;},
   restore(){globalThis.fetch=original;Date.now=realNow;}
  };
 }
+// Every case starts with an empty copy (the copy lives on globalThis, shared by module instances).
+const fresh=name=>{delete globalThis[Symbol.for('meets.catalogue')];return import('../lib/events-server.js?case='+name);};
 const settle=()=>new Promise(resolve=>setTimeout(resolve,0));
 
 test('the public catalogue is read once a minute and served stale while refreshing',async()=>{
@@ -86,7 +99,7 @@ test('an event page finds a current event in the catalogue and an ended one by i
   return Response.json({fetchedAt:BUILT[0],events:[{id:'12345678-0000-4000-8000-000000000001',title:'T',date_from:day,status:'published'}]});
  };
  try{
-  const mod=await import('../lib/events-server.js?case=ended');
+  const mod=await fresh('ended');
   const current=await mod.findPublicEvent({kind:'key',prefix:'12345678'});
   assert.equal(current.ended,false);
   assert.equal(bodies.length,0,'a current event needs no extra read');
@@ -107,7 +120,194 @@ test('an ended event read that fails gives no page instead of an error',async()=
   ?new Response('{"message":"timeout"}',{status:500})
   :Response.json({fetchedAt:BUILT[0],events:[]});
  try{
-  const mod=await import('../lib/events-server.js?case=ended-error');
+  const mod=await fresh('ended-error');
   assert.equal(await mod.findPublicEvent({kind:'key',prefix:'abcdef12'}),null);
  }finally{globalThis.fetch=original;}
+});
+
+test('the compact catalogue is read when the database has it, and expands to the same events',async()=>{
+ const t=await setup('compact',{
+  version:()=>Response.json(BUILT[0]),
+  compact:()=>({v:1,fetchedAt:BUILT[0],competitions:[{competition_key:'k',name:'Līga'}],
+   fields:['date_from','id','map_visible','status','title'],
+   rows:[[day,'c1',null,'published','Spēle'],[day,'c2',false,'published','Slēpts']]})
+ });
+ try{
+  const data=await t.mod.readEventsCached();
+  assert.equal(t.calls.compact,1);
+  assert.equal(t.calls.full,0);
+  assert.deepEqual(data.events.map(e=>e.id),['c1']);
+  assert.equal(data.events[0].title,'Spēle');
+  assert.equal(data.competitions[0].name,'Līga');
+  assert.equal(data.fetchedAt,BUILT[0]);
+ }finally{t.restore();}
+});
+
+test('expandCompactCatalog rejects anything that is not the compact form',async()=>{
+ const {expandCompactCatalog}=await fresh('expand');
+ assert.equal(expandCompactCatalog(null),null);
+ assert.equal(expandCompactCatalog({events:[]}),null);
+ assert.equal(expandCompactCatalog({v:2,fields:[],rows:[]}),null);
+ assert.deepEqual(expandCompactCatalog({v:1,fetchedAt:'x',competitions:[],fields:['a','b'],rows:[[1,null]]}).events,[{a:1}]);
+});
+
+// The light catalogue: list fields as rows, the description cut to 320 cleaned characters.
+const LIGHT_FIELDS=['date_from','description','id','map_visible','sources','status','title'];
+const longText='Garš apraksts '+'vārds '.repeat(80);
+const lightAt=(fetchedAt,rows)=>({v:1,fetchedAt,competitions:[{competition_key:'k',name:'Līga'}],fields:LIGHT_FIELDS,rows});
+const id=n=>String(n).padStart(8,'0')+'-0000-4000-8000-000000000000';
+const lightRow=(n,extra={})=>{const e={date_from:day,description:'Īss '+n,id:id(n),map_visible:true,sources:[{source:'a.lv',url:'https://a.lv/'+n}],status:'published',title:'T'+n,...extra};return LIGHT_FIELDS.map(f=>e[f]??null);};
+
+test('the light catalogue is read first and gives list descriptions',async()=>{
+ const t=await setup('light',{version:()=>Response.json(BUILT[0]),light:()=>lightAt(BUILT[0],[lightRow(2),lightRow(1,{description:longText.slice(0,320)})])});
+ try{
+  const data=await t.mod.readEventsCached();
+  assert.deepEqual([t.calls.light,t.calls.compact,t.calls.full],[1,0,0]);
+  assert.equal(data.fullRecords,false);
+  assert.deepEqual(data.events.map(e=>e.id),[id(2),id(1)],'catalogue order as sent');
+  const long=data.events[1];
+  assert.equal(long.description_more,true);
+  assert.ok(long.description.endsWith('…')&&long.description.length<=281);
+  assert.equal(data.events[0].description,'Īss 2');
+  assert.equal(data.events[0].description_more,false);
+  assert.equal(data.events[0].terms,null,'detail fields are empty in the list copy');
+  assert.equal(data.competitions[0].name,'Līga');
+ }finally{t.restore();}
+});
+
+test('a new version brings only the changed rows, merged in catalogue order',async()=>{
+ const later=new Date(Date.now()+2*86400000).toISOString().slice(0,10);
+ const t=await setup('delta',{
+  version:()=>Response.json(BUILT[1]),
+  light:()=>lightAt(BUILT[0],[lightRow(1),lightRow(2),lightRow(3)]),
+  since:body=>Response.json({v:1,since:body.p_since,fetchedAt:BUILT[1],competitions:null,fields:LIGHT_FIELDS,
+   rows:[lightRow(2,{title:'Mainīts',date_from:later}),lightRow(0)],removed:[id(3)]})
+ });
+ try{
+  await t.mod.readEventsCached();
+  t.later(61*1000);
+  await t.mod.readEventsCached();
+  await settle();await settle();await settle();
+  assert.deepEqual([t.calls.version,t.calls.since,t.calls.light],[1,1,1],'no second whole read');
+  assert.deepEqual(t.calls.bodies.find(([name])=>name==='meets_public_catalog_light_since')[1],{p_since:BUILT[0]});
+  const data=await t.mod.readEventsCached();
+  assert.deepEqual(data.events.map(e=>e.id),[id(0),id(1),id(2)]);
+  assert.equal(data.events[2].title,'Mainīts');
+  assert.equal(data.fetchedAt,BUILT[1]);
+  assert.equal(data.competitions[0].name,'Līga','unchanged competitions are kept');
+ }finally{t.restore();}
+});
+
+test('without a usable change list the whole light catalogue is read again',async()=>{
+ for(const [name,since] of [['delta-null',()=>Response.json(null)],['delta-fields',body=>Response.json({v:1,since:body.p_since,fetchedAt:BUILT[1],fields:['id'],rows:[],removed:[]})],['delta-error',()=>new Response('{}',{status:500})]]){
+  const t=await setup(name,{version:()=>Response.json(BUILT[1]),since,
+   light:n=>lightAt(BUILT[n===1?0:1],[lightRow(n)])});
+  try{
+   await t.mod.readEventsCached();
+   t.later(61*1000);
+   await t.mod.readEventsCached();
+   await settle();await settle();await settle();
+   assert.equal(t.calls.light,2,name);
+   assert.equal((await t.mod.readEventsCached()).events[0].id,id(2),name);
+  }finally{t.restore();}
+ }
+});
+
+test('a new day in Riga filters the same copy again without reading it',async()=>{
+ const t=await setup('new-day',{version:()=>Response.json(BUILT[0]),light:()=>lightAt(BUILT[0],[lightRow(1)])});
+ try{
+  const first=await t.mod.readEventsCached();
+  // Pretend the copy was made on another day.
+  first.window.from='2000-01-01';
+  t.later(61*1000);
+  await t.mod.readEventsCached();
+  await settle();await settle();
+  const data=await t.mod.readEventsCached();
+  assert.notEqual(data.window.from,'2000-01-01');
+  assert.deepEqual([t.calls.light,t.calls.since],[1,0]);
+ }finally{t.restore();}
+});
+
+test('an event page reads the full record of a light event',async()=>{
+ const full={id:id(1),title:'T1',description:longText,date_from:day,status:'published',map_visible:true,terms:'Ieeja ar biļetēm'};
+ const t=await setup('full-record',{version:()=>Response.json(BUILT[0]),light:()=>lightAt(BUILT[0],[lightRow(1,{description:longText.slice(0,320)})]),
+  event:body=>Response.json(body.p_id===id(1)?full:null)});
+ try{
+  const found=await t.mod.findPublicEvent({kind:'key',prefix:id(1).slice(0,8)});
+  assert.equal(found.ended,false);
+  assert.equal(found.event.description,longText);
+  assert.equal(found.event.terms,'Ieeja ar biļetēm');
+  assert.deepEqual(t.calls.bodies.find(([name])=>name==='meets_public_catalog_event')[1],{p_id:id(1)});
+  // The list fields alone: no record read.
+  const light=await t.mod.findPublicEvent({kind:'uuid',id:id(1)},{full:false});
+  assert.equal(light.event.description_more,true);
+  assert.equal(t.calls.event,1);
+  assert.equal((await t.mod.readPublicEvent(id(1).toUpperCase())).terms,'Ieeja ar biļetēm');
+  assert.equal(await t.mod.readPublicEvent(id(9)),null);
+ }finally{t.restore();}
+});
+
+test('when the full record cannot be read, the page uses the list fields',async()=>{
+ const t=await setup('full-record-error',{version:()=>Response.json(BUILT[0]),light:()=>lightAt(BUILT[0],[lightRow(1)]),
+  event:()=>new Response('{}',{status:500})});
+ try{
+  const found=await t.mod.findPublicEvent({kind:'uuid',id:id(1)});
+  assert.equal(found.event.title,'T1');
+ }finally{t.restore();}
+});
+
+test('a share image on a fresh server reads one event, not the catalogue',async()=>{
+ const t=await setup('share-image',{version:()=>Response.json(BUILT[0]),light:()=>lightAt(BUILT[0],[lightRow(1)]),
+  event:body=>Response.json(body.p_id===id(1)?{id:id(1),title:'T1',date_from:day,status:'published'}:null)});
+ try{
+  const found=await t.mod.findPublicEvent({kind:'uuid',id:id(1)},{full:false,load:false});
+  assert.equal(found.event.title,'T1');
+  assert.equal(await t.mod.findPublicEvent({kind:'uuid',id:id(2)},{full:false,load:false}),null);
+  assert.deepEqual([t.calls.light,t.calls.compact,t.calls.full],[0,0,0]);
+  assert.equal(t.mod.peekEventsCached(),null);
+  // With a copy in memory the copy answers.
+  await t.mod.readEventsCached();
+  await t.mod.findPublicEvent({kind:'uuid',id:id(1)},{full:false,load:false});
+  assert.equal(t.calls.event,2);
+ }finally{t.restore();}
+});
+
+test('the Excel export gets the fields the list leaves out, from the compact form',async()=>{
+ const t=await setup('details',{version:()=>Response.json(BUILT[0]),light:()=>lightAt(BUILT[0],[lightRow(1)]),
+  compact:()=>({v:1,fetchedAt:BUILT[0],competitions:[],fields:['date_from','description','id','status','terms','title'],rows:[[day,longText,id(1),'published','Noteikumi','T1']]})});
+ try{
+  await t.mod.readEventsCached();
+  const details=await t.mod.readCatalogDetails();
+  assert.equal(details.fetchedAt,BUILT[0]);
+  assert.equal(details.events[0].id,id(1));
+  assert.equal(details.events[0].description,longText);
+  assert.equal(details.events[0].terms,'Noteikumi');
+  assert.ok(!('title' in details.events[0]),'list fields stay out');
+  await t.mod.readCatalogDetails();
+  assert.equal(t.calls.compact,1,'kept while the version is the same');
+ }finally{t.restore();}
+});
+
+test('sortCatalog and applyCatalogDelta keep the database order and reject other copies',async()=>{
+ const {sortCatalog,applyCatalogDelta}=await fresh('pure');
+ assert.deepEqual(sortCatalog([{id:'b',date_from:'2026-01-02'},{id:'c'},{id:'a',date_from:'2026-01-02'},{id:'z',date_from:'2026-01-01'}]).map(e=>e.id),['z','a','b','c']);
+ const source={mode:'light',fetchedAt:BUILT[0],fields:['id','date_from'],competitions:[],events:[{id:'a',date_from:'2026-01-01'}]};
+ const delta={v:1,since:BUILT[0],fetchedAt:BUILT[1],competitions:null,fields:['id','date_from'],rows:[['b','2025-12-31']],removed:[]};
+ assert.deepEqual(applyCatalogDelta(source,delta).events.map(e=>e.id),['b','a']);
+ assert.equal(applyCatalogDelta({...source,mode:'compact'},delta),null);
+ assert.equal(applyCatalogDelta(source,{...delta,since:BUILT[1]}),null);
+ assert.equal(applyCatalogDelta(source,{...delta,rows:[[null,'2026-01-01']]}),null);
+ assert.equal(applyCatalogDelta(source,{...delta,removed:null}),null);
+ assert.deepEqual(applyCatalogDelta(source,{...delta,rows:[],removed:['a']}).events,[]);
+});
+
+test('page and route bundles of one server share one copy of the catalogue',async()=>{
+ const t=await setup('bundle-a',{version:()=>Response.json(BUILT[0]),light:()=>lightAt(BUILT[0],[lightRow(1)])});
+ try{
+  await t.mod.readEventsCached();
+  // A second instance of the module, as another Next.js bundle in the same process has.
+  const other=await import('../lib/events-server.js?case=bundle-b');
+  assert.equal((await other.readEventsCached()).events[0].id,id(1));
+  assert.equal(t.calls.light,1);
+ }finally{t.restore();}
 });
