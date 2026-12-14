@@ -1,4 +1,4 @@
-// Manual check of supabase/migrations/20261213200000_public_catalog_light.sql on an
+// Manual check of supabase/migrations/20261214044226_public_catalog_light.sql on an
 // in-memory Postgres (PGlite) with stub catalogue objects. Not part of npm test.
 // Run from the repo root: npm i --no-save @electric-sql/pglite && node database/light-catalogue-check.mjs .
 // Applies the PR #209 migration and the new light-catalogue migration to an in-memory
@@ -47,7 +47,7 @@ await q(`insert into public.sports_competitions(competition_key,name) values ('o
 await ex(`insert into meets_private.public_catalog_snapshot(id,data,built_at) values (1, meets_private.build_public_catalog(), now())`);
 // PR #209, then the new migration.
 await ex(fs.readFileSync(repo+'/supabase/migrations/20261205054820_public_catalog_compact.sql','utf8'));
-await ex(fs.readFileSync(repo+'/supabase/migrations/20261213200000_public_catalog_light.sql','utf8'));
+await ex(fs.readFileSync(repo+'/supabase/migrations/20261214044226_public_catalog_light.sql','utf8'));
 
 const snap=async()=>(await q(`select built_at::text b, checked_at::text c, light::text l, data from meets_private.public_catalog_snapshot where id=1`)).rows[0];
 let s=await snap();
@@ -149,5 +149,5 @@ for(const r of acl){
  else assert.doesNotMatch(r.a||'',/anon=X|authenticated=X/);
 }
 // Applying the migration twice is harmless.
-await ex(fs.readFileSync(repo+'/supabase/migrations/20261213200000_public_catalog_light.sql','utf8'));
+await ex(fs.readFileSync(repo+'/supabase/migrations/20261214044226_public_catalog_light.sql','utf8'));
 console.log('all migration checks passed');
