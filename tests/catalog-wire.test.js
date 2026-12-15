@@ -128,3 +128,24 @@ test('the light server catalogue has every list field and matches its migration'
  const order=[...rows.matchAll(/e->>?'([a-z_]+)'/g)].map(m=>m[1]).filter((f,i,a)=>a.indexOf(f)===i&&f!=='source');
  assert.deepEqual(order,LIGHT_FIELDS);
 });
+
+test('form v2 of the light catalogue names a dictionary for every light field, by position',async()=>{
+ const fs=await import('node:fs');
+ const {LIGHT_FIELDS}=await import('../lib/catalog-wire.js');
+ const dir=new URL('../supabase/migrations/',import.meta.url);
+ const latest=fs.readdirSync(dir).sort().reverse().map(f=>fs.readFileSync(new URL(f,dir),'utf8'))
+  .find(sql=>sql.includes('function meets_private.light_catalog_dicts'));
+ const names=latest.match(/light_catalog_dicts\(\)[\s\S]*?array\[([\s\S]*?)\]::text\[\]/)[1].split(',').map(x=>x.trim()).map(x=>x==='null'?null:x.slice(1,-1));
+ assert.equal(names.length,LIGHT_FIELDS.length);
+ const shared={home_team:'team',away_team:'team',date_from:'date',date_to:'date',time_from:'time',time_to:'time',sources:'source'};
+ assert.deepEqual(names,LIGHT_FIELDS.map(f=>f==='id'||f==='title'?null:shared[f]||f));
+ // The encoder reads each row cell by its position and puts it in that field's dictionary.
+ const body=latest.match(/function meets_private\.light_catalog_v2[\s\S]*?\$function\$([\s\S]*?)\$function\$/)[1];
+ const cells=[...body.matchAll(/\('([a-z_]+)', ev\.r->(\d+)\)/g)],lookups=[...body.matchAll(/mp\."([a-z_]+)"->>\(ev\.r->(\d+)\)/g)];
+ const encoded=names.filter(Boolean).length-1;   // all but sources
+ assert.deepEqual([cells.length,lookups.length],[encoded,encoded]);
+ for(const [, name, at] of cells)assert.equal(names[Number(at)],name,'cell '+at);
+ for(const [, name, at] of lookups)assert.equal(names[Number(at)],name,'row cell '+at);
+ assert.match(body,new RegExp(`ev\\.r->${LIGHT_FIELDS.indexOf('sources')}\\b`));
+});
+
