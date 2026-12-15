@@ -28,7 +28,8 @@ const {catalog,ended}=await (await fetch(MOCK+'/__catalog')).json();
 const events=catalog.events;
 const stats=async()=>(await fetch(MOCK+'/__stats')).json();
 const reset=()=>fetch(MOCK+'/__reset');
-const total=s=>Object.values(s).reduce((a,v)=>({calls:a.calls+v.calls,bytes:a.bytes+v.bytes}),{calls:0,bytes:0});
+// Supabase only: "cdn:" entries are the CDN stand-in (shown, not added).
+const total=s=>Object.entries(s).filter(([k])=>!k.startsWith('cdn:')).map(([,v])=>v).reduce((a,v)=>({calls:a.calls+v.calls,bytes:a.bytes+v.bytes}),{calls:0,bytes:0});
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function get(p){
  const r=await fetch(APP+p,{redirect:'manual'});

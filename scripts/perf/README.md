@@ -11,12 +11,17 @@ Nothing here runs in `npm test` or in production.
   MB: a fresh server's first event page, the list, a detail view, warm pages, share images,
   health checks, the Excel export, a catalogue change, a rebuild without changes, and crawler
   bursts on fresh servers (event pages, ended events, share images).
-- `compare-pages.mjs`: two servers on the same data must give the same output. It compares the
-  list rows, detail records, event pages (visible text, links, JSON-LD), listing pages and
-  sitemap URLs.
+- `compare-pages.mjs`: two servers on the same data must give the same output. It compares
+  event pages first (visible text, links, JSON-LD; a fresh server renders them without a
+  catalogue copy), then the list rows, detail records, listing pages and sitemap URLs.
+- `compare.sh <branch dir> <main dir>`: event pages rendered without a catalogue copy against
+  the same pages rendered from one, on the branch and against main (three servers, three
+  mocks with the same data).
 - `mobile.mjs`: a phone session (Pixel 5, CPU ×4, 150 ms latency). Home → map → list, with
   requests, API bytes and time until the list data arrives.
-- `run.sh`: one measured build (its own mock, clean build, all scenarios).
+- `run.sh`: one measured build (its own mock, clean build, all scenarios). The mock also stands
+  in for the CDN copy of `/api/site-index` (read once from the built server, counted as
+  `cdn:`, not as Supabase).
 
 ## Setup
 

@@ -8,7 +8,8 @@
 // Env: REPO (repo whose supabase/migrations are applied; default: this repo), PORT,
 // N (current events, default 4350), ENDED (ended events, default 300), SEED.
 // Control endpoints: /__stats, /__reset, /__catalog (ids and fields for scenarios, not
-// counted), /__mutate?n=5&drop=1 (a real change), /__touch (a change row, same content).
+// counted), /__mutate?n=5&drop=1 (a real change), /__touch (a change row, same content),
+// /__site-index?from=<app> and GET /api/site-index (the CDN copy of the site index).
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -101,6 +102,7 @@ async function functions(){
 }
 let FN=await functions();
 let stats={};
+let siteIndex=null;
 const note=(name,bytes)=>{const s=stats[name]??={calls:0,bytes:0};s.calls++;s.bytes+=bytes;};
 const send=(res,status,body)=>{res.writeHead(status,{'Content-Type':'application/json'});res.end(body);};
 const current=async()=>(await db.query(`select built_at::text b from meets_private.public_catalog_snapshot`)).rows[0].b;
@@ -124,6 +126,18 @@ http.createServer((req,res)=>{
     if(drop)await db.query(`delete from meets_private.public_catalog_events where id in (select id from meets_private.public_catalog_events where end_date >= (now() at time zone 'Europe/Riga')::date order by id desc limit $1)`,[drop]);
     await db.exec(`insert into meets_private.public_catalog_changes default values; select meets_private.refresh_public_catalog();`);
     return send(res,200,JSON.stringify({version:await current()}));
+   }
+   // A stand-in for the CDN in front of the site's /api/site-index (cached for an hour in
+   // production): /__site-index?from=<app> reads it once from a warm app, then
+   // GET /api/site-index serves that copy. Counted apart from Supabase as "cdn:".
+   if(url.pathname==='/__site-index'){
+    const r=await fetch(url.searchParams.get('from')+'/api/site-index');
+    siteIndex=r.ok?await r.text():null;
+    return send(res,r.ok?200:502,JSON.stringify({bytes:siteIndex?.length||0}));
+   }
+   if(url.pathname==='/api/site-index'){
+    note('cdn:site-index',siteIndex?Buffer.byteLength(siteIndex):0);
+    return siteIndex?send(res,200,siteIndex):send(res,404,'{}');
    }
    if(url.pathname==='/__touch'){
     await db.exec(`insert into meets_private.public_catalog_changes default values; select meets_private.refresh_public_catalog();`);
