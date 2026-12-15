@@ -3,7 +3,7 @@ import WhenChip from './when-chip.jsx';
 import StatusChip from './status-chip.jsx';
 import {rowPlace,rowTile} from '../../lib/event-row.js';
 import {eventPath} from '../../lib/seo.js';
-import {rigaTodayIso} from '../../lib/event-date.js';
+import {whenEvent} from '../../lib/when-chip.js';
 import {isYouthSport,sportLine} from '../../lib/sport-line.js';
 import './event-row.css';
 
@@ -15,7 +15,9 @@ import './event-row.css';
 // variant: public | map | personal | organizer | admin.
 // No hooks: server pages render it; client lists pass their own title button
 // (title), place line (place) and actions.
-export default function EventRow({event,today=rigaTodayIso(),variant='public',title=null,href=null,place=null,
+// today is no longer used (the chip works it out in the browser); it stays here so that
+// callers passing it do not put it on the element.
+export default function EventRow({event,today,variant='public',title=null,href=null,place=null,
  status=null,badges=[],actions=null,footer=null,highlighted=false,muted=false,as:Tag='li',className='',...rest}){
  const tile=rowTile(event),league=sportLine(event);
  const link=href===false?null:href||eventPath(event);
@@ -25,7 +27,7 @@ export default function EventRow({event,today=rigaTodayIso(),variant='public',ti
   <div className="erow-info">
    {heading}
    <span className="erow-facts">
-    <WhenChip event={event} today={today}/>
+    <WhenChip event={whenEvent(event)}/>
     {status&&(typeof status==='string'?<StatusChip status={status}/>:status)}
     <span className="erow-place">{place??rowPlace(event)}</span>
    </span>

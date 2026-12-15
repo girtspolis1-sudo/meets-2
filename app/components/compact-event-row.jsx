@@ -20,7 +20,7 @@ export default function CompactEventRow({event,today,distanceKm=null,heading='h3
  return <article className="cev-row">
   <span className="cev-icon" aria-hidden="true"><Icon name={topic?.icon||'event'} size={22} strokeWidth={1.7}/></span>
   <div className="cev-main">
-   <p className="cev-when"><WhenChip event={event} today={today} className="cev-chip"/>{event.price_status==='free'&&<span className="cev-free">Bezmaksas</span>}</p>
+   <p className="cev-when"><WhenChip event={event} className="cev-chip"/>{event.price_status==='free'&&<span className="cev-free">Bezmaksas</span>}</p>
    <Heading className="cev-title"><Link className="cev-link" href={eventPath(event)}>{event.title}</Link></Heading>
    <p className="cev-place">{km&&<><b>{km}</b><span aria-hidden="true"> · </span></>}<span>{place}</span></p>
   </div>
