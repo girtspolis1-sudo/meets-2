@@ -45,7 +45,10 @@ create or replace function public.meets_public_ended_event(p_key text) returns j
     and pe.end_date < (now() at time zone 'Europe/Riga')::date
     and pe.end_date >= ((now() at time zone 'Europe/Riga')::date - interval '6 months')::date
   order by pe.date_from, pe.id limit 1 $f$;
-create or replace function public.meets_event_tournaments(p_event_id uuid default null, p_submission_id uuid default null) returns jsonb language sql stable as $f$ select '[]'::jsonb $f$;
+-- A linked tournament for every event whose id starts with 0 (about one in sixteen), so pages show one.
+create or replace function public.meets_event_tournaments(p_event_id uuid default null, p_submission_id uuid default null) returns jsonb language sql stable as $f$
+  select case when left(p_event_id::text, 1) = '0' then jsonb_build_array(jsonb_build_object('title', 'Kausa turnīrs', 'sport', 'football',
+    'share_token', '00000000-0000-4000-8000-' || right(replace(p_event_id::text, '-', ''), 12))) else '[]'::jsonb end $f$;
 create or replace function public.meets_public_sitemap_entries() returns jsonb language sql stable as $f$ select '{"venues":[],"organizers":[]}'::jsonb $f$;`);
 
 const today=(await db.query(`select (now() at time zone 'Europe/Riga')::date::text d`)).rows[0].d;
