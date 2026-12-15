@@ -25,8 +25,10 @@ for(let run=0;run<3;run++){
   const wait=page.waitForResponse(r=>r.url().startsWith(BASE+'/api/events')&&r.status()<400,{timeout:60000}).catch(()=>null);
   await page.goto(BASE+path,{waitUntil:'domcontentloaded'});
   const dcl=Date.now()-t0;
-  const got=await Promise.race([wait,new Promise(r=>setTimeout(()=>r(null),20000))]);
+  // Until the whole list answer has arrived (not just its headers), then let its byte count in.
+  const got=await Promise.race([wait.then(async r=>{if(r)await r.finished().catch(()=>{});return r;}),new Promise(r=>setTimeout(()=>r(null),20000))]);
   timing[path]={dcl,data:got?Date.now()-t0:null};
+  await new Promise(r=>setTimeout(r,300));
  }
  results.push({timing,requests:all,apiRequests:api,apiMB:+(apiBytes/1e6).toFixed(3),transferMB:+(bytes/1e6).toFixed(2)});
  await ctx.close();
