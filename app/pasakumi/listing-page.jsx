@@ -9,6 +9,7 @@ import {HOME_CATEGORY_FILTERS,HOME_GROUP_KEYS} from '../../lib/home-category-fil
 import {rigaTodayIso} from '../../lib/event-date.js';
 import {sportLevel} from '../../lib/sport-level.js';
 import SportLevelLinks from './sports/level-links.jsx';
+import ListingDayTitle from './listing-day-title.jsx';
 
 const MAX_SHOWN=200;
 const weekdayName=iso=>['svētdiena','pirmdiena','otrdiena','trešdiena','ceturtdiena','piektdiena','sestdiena'][new Date(iso+'T12:00:00Z').getUTCDay()];
@@ -69,7 +70,7 @@ export default function ListingPage({data,allEvents,municipality=null,category='
    {Object.entries(TIME_SLUGS).map(([slug,word])=><Link key={slug} href={listingPath({municipalitySlug:municipality.slug,time:slug})} aria-current={time===slug?'page':undefined}>{word[0].toUpperCase()+word.slice(1)}</Link>)}
   </nav>}
   {byDay(shown,data.window?.from||data.today).map(group=><section key={group.date} className="listing-day">
-   <h2>{group.date===data.today?'Šodien':weekdayName(group.date)[0].toUpperCase()+weekdayName(group.date).slice(1)}, {sentenceDate(group.date)}</h2>
+   <ListingDayTitle date={group.date} weekday={weekdayName(group.date)[0].toUpperCase()+weekdayName(group.date).slice(1)} rest={sentenceDate(group.date)}/>
    <EventLinkList events={group.events}/>
   </section>)}
   {data.events.length>MAX_SHOWN&&<p className="listing-more">Rādīti pirmie {MAX_SHOWN}. Visus vari filtrēt <Link href="/pasakumi">pasākumu sarakstā</Link> vai <Link href="/karte">kartē</Link>.</p>}
