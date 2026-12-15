@@ -45,6 +45,27 @@ node scripts/perf/mobile.mjs --app http://127.0.0.1:3000 --label branch
 Both mocks make the same events (same seed). `compare-pages.mjs` reads the event list from the
 `--mock` it is given. Results go to `scripts/perf/results/` (not committed).
 
+## ISR Writes
+
+Vercel bills an ISR write when a rebuilt page differs from the stored one, in 8 KB units of
+compressed output.
+
+- `isr.sh <dir> <label> [pages]`: two fresh servers of one build on the same data, the second
+  with its clock moved (`SHIFT_MS`, default one hour; `86400000` for the next day; `MUTATE=n`
+  changes n events first). `isr-diff.mjs` lists the pages whose HTML or RSC differ, that is,
+  the pages Vercel would store again.
+- `isr-units.mjs`: what one write of each page kind costs. On a fresh `next start` it requests
+  a sample of every ISR route (sitemap paths plus the town × time and category × town pages
+  that listing pages link to), then sizes what the server stored for each page under
+  `.next/server/app` (`.html`, `.rsc`, `.meta`, `.segments/*`): raw, gzip and brotli, and
+  units rounded per file and for the whole write. Vercel's own per-route numbers decide which
+  rounding matches.
+
+```bash
+scripts/perf/run.sh . branch 3000 54321    # or any fresh `next start` on the mock
+node scripts/perf/isr-units.mjs --app http://127.0.0.1:3000 --repo . --per 30 --out scripts/perf/results/units.json
+```
+
 ## Production numbers
 
 Use the Supabase edge logs (MCP `query_logs`, source `edge_logs`, `user-agent: node`) for call

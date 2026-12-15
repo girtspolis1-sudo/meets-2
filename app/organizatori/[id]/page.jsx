@@ -2,7 +2,7 @@ import Icon from '../../components/line-icon.jsx';
 import Link from 'next/link';
 import EventRow from '../../components/event-row.jsx';
 import EventListActions from '../../components/event-list-actions.jsx';
-import {nearbyMapPath} from '../../../lib/event-sharing.js';
+import {listActionEvent,nearbyMapPath} from '../../../lib/event-sharing.js';
 import {notFound,permanentRedirect} from 'next/navigation';
 import {publicOrganizer,validOrganizerId} from '../../../lib/public-organizers.js';
 import {organizerPath} from '../../../lib/organizer-path.js';
@@ -82,7 +82,7 @@ export default async function OrganizerPublicPage({params}){
     const map=e.id?nearbyMapPath(ev):null;
     return <EventRow key={e.submission_id||e.id} event={ev} href={e.id?undefined:false} actions={e.id?<>
      {map&&<Link className="elist-map" href={map}><span>Kartē</span></Link>}
-     <EventListActions event={ev}/>
+     <EventListActions event={listActionEvent(ev)}/>
     </>:null}/>;})}</ul>
    :<p className="org-empty">Šobrīd nav gaidāmu pasākumu. Seko rīkotājam — paziņosim, kad parādīsies jauni.</p>}
   </section>
