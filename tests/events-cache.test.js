@@ -10,9 +10,9 @@ const BUILT=['2026-11-27T10:00:00.123456+00:00','2026-11-27T10:05:00.654321+00:0
 // `compact(n)` answers meets_public_catalog_compact, `light(n)` meets_public_catalog_light,
 // `since(body)` meets_public_catalog_light_since and `event(body)` meets_public_catalog_event
 // (by default: not there, 404).
-async function setup(name,{version,catalog=n=>({fetchedAt:BUILT[0],events:[{id:'e'+n,title:'T',date_from:day,status:'published'}]}),compact=null,light=null,since=null,event=null}){
+async function setup(name,{version,catalog=n=>({fetchedAt:BUILT[0],events:[{id:'e'+n,title:'T',date_from:day,status:'published'}]}),compact=null,light=null,since=null,event=null,page=null,neighbours=null,index=null,ended=null}){
  const original=globalThis.fetch,realNow=Date.now;
- const calls={full:0,version:0,compact:0,light:0,since:0,event:0,bodies:[]};
+ const calls={full:0,version:0,compact:0,light:0,since:0,event:0,page:0,neighbours:0,index:0,bodies:[]};
  let now=realNow();
  const missing=()=>new Response('{"code":"PGRST202"}',{status:404});
  globalThis.fetch=async(url,init)=>{
@@ -23,7 +23,10 @@ async function setup(name,{version,catalog=n=>({fetchedAt:BUILT[0],events:[{id:'
   if(u.endsWith('/rpc/meets_public_catalog_light')){calls.light++;return light?Response.json(light(calls.light)):missing();}
   if(u.endsWith('/rpc/meets_public_catalog_light_since')){calls.since++;return since?since(body):missing();}
   if(u.endsWith('/rpc/meets_public_catalog_event')){calls.event++;return event?event(body):missing();}
-  if(u.endsWith('/rpc/meets_public_ended_event'))return Response.json(null);
+  if(u.endsWith('/rpc/meets_public_event_page')){calls.page++;return page?page(body):missing();}
+  if(u.endsWith('/rpc/meets_public_event_neighbours')){calls.neighbours++;return neighbours?neighbours(body):missing();}
+  if(u.endsWith('/api/site-index')){calls.index++;return index?index():new Response('{}',{status:503});}
+  if(u.endsWith('/rpc/meets_public_ended_event'))return Response.json(ended?ended(body):null);
   calls.full++;
   return Response.json(catalog(calls.full));
  };
@@ -309,5 +312,98 @@ test('page and route bundles of one server share one copy of the catalogue',asyn
   const other=await import('../lib/events-server.js?case=bundle-b');
   assert.equal((await other.readEventsCached()).events[0].id,id(1));
   assert.equal(t.calls.light,1);
+ }finally{t.restore();}
+});
+
+
+// An event page on a server without a catalogue copy.
+const pageEvent={id:id(5),title:'T5',date_from:day,status:'published',municipality:'Siguldas novads',home_team:'A',away_team:'B',terms:'Noteikumi'};
+const pageAnswer=body=>Response.json({v:1,fetchedAt:BUILT[0],event:body.p_key===id(5).slice(0,8)||body.p_key===id(5)?pageEvent:null,fields:LIGHT_FIELDS,
+ day:[lightRow(6,{}),lightRow(7,{date_from:'2000-01-01',date_to:'2000-01-01'})],teams:[lightRow(8,{})]});
+
+test('a fresh server reads an event page in one small read, not the catalogue',async()=>{
+ const t=await setup('event-page',{version:()=>Response.json(BUILT[0]),light:()=>lightAt(BUILT[0],[lightRow(1)]),page:pageAnswer});
+ try{
+  const found=await t.mod.findEventForPage({kind:'key',prefix:id(5).slice(0,8)});
+  assert.equal(found.event.terms,'Noteikumi');
+  assert.equal(found.ended,false);
+  assert.deepEqual(found.context.day.map(e=>e.id),[id(6)],'rows outside the window are left out');
+  assert.equal(found.context.day[0].description_more,false);
+  assert.deepEqual(found.context.teams.map(e=>e.id),[id(8)]);
+  assert.deepEqual(t.calls.bodies.find(([n])=>n==='meets_public_event_page')[1].p_key,id(5).slice(0,8));
+  assert.deepEqual([t.calls.light,t.calls.full,t.calls.compact],[0,0,0]);
+  // Not current: the ended event is read, with no rows.
+  const old=await setup('event-page-ended',{version:()=>Response.json(BUILT[0]),page:pageAnswer,ended:()=>({id:id(9),title:'Beidzies',date_from:'2026-01-01',status:'published'})});
+  try{
+   const ended=await old.mod.findEventForPage({kind:'uuid',id:id(9)});
+   assert.equal(ended.ended,true);
+   assert.deepEqual(ended.context,{});
+  }finally{old.restore();}
+  // The same read gives the ended event: no second call.
+  let endedCalls=0;
+  const one=await setup('event-page-ended-one',{version:()=>Response.json(BUILT[0]),
+   page:()=>Response.json({v:1,fetchedAt:BUILT[0],event:null,ended:{id:id(9),title:'Beidzies',date_from:'2026-01-01',status:'published'}}),
+   ended:()=>{endedCalls++;return null;}});
+  try{
+   const ended=await one.mod.findEventForPage({kind:'key',prefix:id(9).slice(0,8)});
+   assert.equal(ended.event.title,'Beidzies');
+   assert.equal(ended.ended,true);
+   assert.equal(endedCalls,0);
+   const none=await setup('event-page-none',{version:()=>Response.json(BUILT[0]),page:()=>Response.json({v:1,fetchedAt:BUILT[0],event:null,ended:null})});
+   try{assert.equal(await none.mod.findEventForPage({kind:'key',prefix:'abcdef12'}),null);assert.equal(none.calls.light,0);}finally{none.restore();}
+  }finally{one.restore();}
+ }finally{t.restore();}
+});
+
+test('with a catalogue copy, or before the migration, the page reads as before',async()=>{
+ const t=await setup('event-page-copy',{version:()=>Response.json(BUILT[0]),light:()=>lightAt(BUILT[0],[lightRow(5)]),page:pageAnswer,
+  event:body=>Response.json(body.p_id===id(5)?{id:id(5),title:'T5',date_from:day,status:'published'}:null)});
+ try{
+  await t.mod.readEventsCached();
+  const found=await t.mod.findEventForPage({kind:'key',prefix:id(5).slice(0,8)});
+  assert.equal(found.context,undefined);
+  assert.equal(t.calls.page,0);
+ }finally{t.restore();}
+ const m=await setup('event-page-missing',{version:()=>Response.json(BUILT[0]),light:()=>lightAt(BUILT[0],[lightRow(5)]),
+  event:body=>Response.json(body.p_id===id(5)?{id:id(5),title:'T5',date_from:day,status:'published'}:null)});
+ try{
+  const found=await m.mod.findEventForPage({kind:'key',prefix:id(5).slice(0,8)});
+  assert.equal(found.event.title,'T5');
+  assert.equal(m.calls.page,1,'tried once');
+  assert.equal(m.calls.light,1,'then the catalogue, as before');
+ }finally{m.restore();}
+});
+
+test('the site index is read from the production site and kept for five minutes',async()=>{
+ const before=process.env.SITE_INDEX_ORIGIN;
+ process.env.SITE_INDEX_ORIGIN='https://example.test/';
+ const t=await setup('site-index',{version:()=>Response.json(BUILT[0]),index:()=>Response.json({v:1,fetchedAt:BUILT[0],listings:['/pasakumi/k/sports'],competitions:['Līga']})});
+ try{
+  const index=await t.mod.readSiteIndex();
+  assert.ok(index.listings.has('/pasakumi/k/sports'));
+  assert.ok(index.competitions.has('Līga'));
+  await t.mod.readSiteIndex();
+  assert.equal(t.calls.index,1);
+  assert.ok(t.calls.bodies.some(([n])=>n===undefined));
+  t.later(5*60*1000+1);
+  await t.mod.readSiteIndex();
+  assert.equal(t.calls.index,2);
+ }finally{t.restore();if(before===undefined)delete process.env.SITE_INDEX_ORIGIN;else process.env.SITE_INDEX_ORIGIN=before;}
+ delete process.env.SITE_INDEX_ORIGIN;
+ const n=await setup('site-index-none',{version:()=>Response.json(BUILT[0])});
+ try{assert.equal(await n.mod.readSiteIndex(),null);assert.equal(n.calls.index,0);}finally{n.restore();}
+});
+
+test('after about 1.5 MB of single pages a server reads the catalogue instead',async()=>{
+ const big={...pageEvent,description:'x'.repeat(600_000)};
+ const t=await setup('event-page-budget',{version:()=>Response.json(BUILT[0]),light:()=>lightAt(BUILT[0],[lightRow(5)]),
+  page:()=>Response.json({v:1,fetchedAt:BUILT[0],event:big,fields:LIGHT_FIELDS,day:[],teams:[]}),
+  event:body=>Response.json(body.p_id===id(5)?{id:id(5),title:'T5',date_from:day,status:'published'}:null)});
+ try{
+  for(let i=0;i<3;i++)assert.ok((await t.mod.findEventForPage({kind:'key',prefix:id(5).slice(0,8)})).context);
+  assert.equal(t.calls.light,0);
+  const found=await t.mod.findEventForPage({kind:'key',prefix:id(5).slice(0,8)});
+  assert.equal(found.context,undefined);
+  assert.deepEqual([t.calls.page,t.calls.light],[3,1]);
  }finally{t.restore();}
 });
