@@ -1,4 +1,4 @@
-// Manual check of supabase/migrations/20261215120000_public_catalog_light_v2.sql on an
+// Manual check of supabase/migrations/20261215112149_public_catalog_light_v2.sql on an
 // in-memory Postgres (PGlite) with stub catalogue objects. Not part of npm test.
 // Run from the repo root:
 //   npm i --no-save @electric-sql/pglite && node --conditions=react-server database/light-v2-check.mjs .
@@ -61,7 +61,7 @@ const extras=i=>({
 for(let i=1;i<=300;i++)await put(ev(i,extras(i)));
 await q(`insert into public.sports_competitions(competition_key,name) values ('ohl','Optibet hokeja līga')`);
 await ex(`insert into meets_private.public_catalog_snapshot(id,data,built_at) values (1, meets_private.build_public_catalog(), now())`);
-const v2file=repo+'/supabase/migrations/20261215120000_public_catalog_light_v2.sql';
+const v2file=repo+'/supabase/migrations/20261215112149_public_catalog_light_v2.sql';
 for(const f of ['20261205054820_public_catalog_compact.sql','20261214044226_public_catalog_light.sql'])
  await ex(fs.readFileSync(repo+'/supabase/migrations/'+f,'utf8'));
 await ex(`select meets_private.refresh_public_catalog()`);
