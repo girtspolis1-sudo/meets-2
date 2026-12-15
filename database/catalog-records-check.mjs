@@ -1,4 +1,4 @@
-// Manual check of supabase/migrations/20261215140000_public_catalog_records.sql on an
+// Manual check of supabase/migrations/20261215112750_public_catalog_records.sql on an
 // in-memory Postgres (PGlite) with stub catalogue objects. Not part of npm test.
 // Run from the repo root: npm i --no-save @electric-sql/pglite && node database/catalog-records-check.mjs .
 // Applies PR #209 and #211 and the records migration, then checks that
@@ -50,7 +50,7 @@ await ex(`insert into meets_private.public_catalog_snapshot(id,data,built_at) va
 for(const f of ['20261205054820_public_catalog_compact.sql','20261214044226_public_catalog_light.sql'])
  await ex(fs.readFileSync(repo+'/supabase/migrations/'+f,'utf8'));
 await ex(`select meets_private.refresh_public_catalog()`);
-const file=repo+'/supabase/migrations/20261215140000_public_catalog_records.sql';
+const file=repo+'/supabase/migrations/20261215112750_public_catalog_records.sql';
 await ex(fs.readFileSync(file,'utf8'));
 
 // The reference: the stored catalogue unpacked, as the function did before.
