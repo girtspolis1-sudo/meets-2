@@ -6,8 +6,15 @@ import {SPORTS} from '../../lib/tournament.js';
 // On an event's public page: the tournament the organizer linked to it
 // (schedule, results and tables), when it is published.
 export default async function EventTournaments({eventId='',shareToken=''}){
- const list=await eventTournaments({eventId,shareToken});
- if(!list.length)return null;
+ return <EventTournamentList list={await eventTournaments({eventId,shareToken})}/>;
+}
+
+// The list itself, for a page that has read it together with its other data: rendered in
+// the same pass, so a cached page comes out byte for byte the same when nothing changed
+// (an async part of the page that finishes at another moment is written out in another
+// place of the HTML, and Vercel then stores the page again).
+export function EventTournamentList({list}){
+ if(!list?.length)return null;
  return <section className="event-tournaments" aria-labelledby="event-tournaments-title">
   <h2 id="event-tournaments-title">{list.length>1?'Turnīri':'Turnīrs'}</h2>
   <ul>{list.map(t=><li key={t.share_token}>

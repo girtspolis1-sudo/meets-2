@@ -2,7 +2,8 @@ import Link from 'next/link';
 import TrackView from '../../components/track-view.jsx';
 import {notFound,permanentRedirect} from 'next/navigation';
 import {cache} from 'react';
-import {findPublicEvent,readEventsCached} from '../../../lib/events-server.js';
+import {findEventForPage,readEventsCached} from '../../../lib/events-server.js';
+import {eventPageData} from '../../../lib/event-page-data.js';
 import {cardDate,cardDescription,cardImage,cardLocation} from '../../../lib/discovery-card.js';
 import {officialEventUrl} from '../../../lib/event-sharing.js';
 import EventQuickActions from '../../components/event-quick-actions.jsx';
@@ -13,7 +14,8 @@ import EventFacts from '../../components/event-facts.jsx';
 import OnlineJoin from '../../components/online-join.jsx';
 import EventLinkList from '../../components/event-link-list.jsx';
 import {addIsoDays,rigaClockMinutes,rigaTodayIso} from '../../../lib/event-date.js';
-import EventTournaments from '../../components/event-tournaments.jsx';
+import {EventTournamentList} from '../../components/event-tournaments.jsx';
+import {eventTournaments} from '../../../lib/tournament-server.js';
 import Icon from '../../components/line-icon.jsx';
 import {isYouthSport,sportLine} from '../../../lib/sport-line.js';
 import {searchIndexable} from '../../../lib/sport-level.js';
@@ -21,8 +23,7 @@ import {teamKey} from '../../../lib/team-key.js';
 import TeamFollowButton from '../../components/team-follow-button.jsx';
 import {eventDescription,eventJsonLd,eventTitle,fullDateLine,jsonLdScript} from '../../../lib/event-seo.js';
 import {eventPath,municipalityLocative,municipalitySlug,pageRobots,parseEventParam,slugify} from '../../../lib/seo.js';
-import {eventGroup} from '../../../lib/home-category-filters.js';
-import {eventMoreLinks,listingPath,municipalityBySlug,overlaps,teamGames} from '../../../lib/event-listings.js';
+import {listingPath,municipalityBySlug} from '../../../lib/event-listings.js';
 import {breadcrumbJsonLd,eventCrumbs} from '../../../lib/breadcrumbs.js';
 import {pageMeta} from '../../../lib/page-meta.js';
 import ListingPage,{buildListing,listingMetadata} from '../listing-page.jsx';
@@ -42,7 +43,9 @@ const resolve=cache(async param=>{
   const municipality=municipalityBySlug(events,parsed.value);
   return municipality?{kind:'listing',municipality,events}:null;
  }
- const found=await findPublicEvent(parsed);
+ // Without a catalogue copy in this server, the event and the rows its page lists come
+ // in one small read (lib/event-page-data.js), not the whole catalogue.
+ const found=await findEventForPage(parsed);
  if(!found)return null;
  const canonical=eventPath(found.event);
  return {kind:'event',...found,canonical,redirect:'/pasakumi/'+decodeURIComponent(String(param))!==canonical};
@@ -78,20 +81,6 @@ function shareImage(event,image){
  return coverFit(size.width,size.height,FRAMES.og)==='cover'?{url:image,width:size.width,height:size.height}:{url:'/og/'+event.id,width:1200,height:630};
 }
 
-// Same day, same municipality (or the same group when the event has ended): up to six.
-async function relatedEvents(event,ended){
- const {events}=await readEventsCached();
- const others=events.filter(e=>e.id!==event.id&&eventGroup(e)!=='civic');
- const today=rigaTodayIso();
- if(ended){
-  const group=eventGroup(event);
-  return others.filter(e=>e.municipality===event.municipality&&(!group||eventGroup(e)===group)).slice(0,6)
-   .concat(others.filter(e=>e.municipality===event.municipality)).filter((e,i,a)=>a.indexOf(e)===i).slice(0,6);
- }
- const day=event.date_from<today?today:event.date_from;
- return others.filter(e=>e.municipality===event.municipality&&overlaps(e,{from:day,to:day})).slice(0,6);
-}
-
 export default async function EventPage({params}){
  const {id}=await params;
  const found=await resolve(id);
@@ -100,17 +89,19 @@ export default async function EventPage({params}){
  if(found.redirect)permanentRedirect(found.canonical);
  const {event,ended}=found;
  const image=cardImage(event),description=cardDescription(event),official=officialEventUrl(event);
- const related=await relatedEvents(event,ended);
- const {events:all}=await readEventsCached();
  const today=rigaTodayIso();
- const more=eventMoreLinks(event,all,today);
- const games=ended?[]:teamGames(event,all,today);
+ // Same day, same municipality (or the same interest when the event has ended), the teams'
+ // games and the listing pages it belongs to: lib/event-listings.js. The linked tournaments
+ // are read with them, before rendering (EventTournamentList).
+ const [{related,more,games,hasLeague},tournaments]=await Promise.all([
+  eventPageData(found,today),ended?[]:eventTournaments({eventId:event.id})
+ ]);
  const townSlug=municipalitySlug(event.municipality);
  // A match: the teams face to face, the league line and its games page. The league
  // page is linked even when it is too thin to be indexed (it stays noindex then).
  const game=event.event_type==='sports_match'&&event.home_team&&event.away_team;
  const league=sportLine(event);
- const leaguePath=event.competition_name&&all.some(e=>e.competition_name===event.competition_name)?listingPath({league:slugify(event.competition_name,70)}):'';
+ const leaguePath=hasLeague?listingPath({league:slugify(event.competition_name,70)}):'';
  const moreLinks=game&&leaguePath?more.filter(l=>l.path!==leaguePath):more;
  return <article className="meets-event-page">
   <script type="application/ld+json" dangerouslySetInnerHTML={{__html:jsonLdScript(eventJsonLd(event,{image,officialUrl:official}))}}/>
@@ -144,7 +135,7 @@ export default async function EventPage({params}){
    {description&&<section className="meets-detail-description"><h2>Par pasākumu</h2><p>{description}</p></section>}
    {/* A poster or a square: whole here, not cut in the low top strip. */}
    <EventPicture event={event}/>
-   {!ended&&<EventTournaments eventId={event.id}/>}
+   <EventTournamentList list={tournaments}/>
    {event.organizer_name&&event.organization_id&&<p className="meets-detail-organizer">Organizē <Link href={'/organizatori/'+encodeURIComponent(event.organization_id)}>{event.organizer_name}</Link></p>}
    {/* One row of actions: the map and the organizer's page, then calendar, directions
        and sharing. Saving is the heart in the picture band. */}
