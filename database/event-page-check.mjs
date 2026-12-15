@@ -1,4 +1,4 @@
-// Manual check of supabase/migrations/20261215080000_event_page_context.sql on an
+// Manual check of supabase/migrations/20261215111940_event_page_context.sql on an
 // in-memory Postgres (PGlite) with stub catalogue objects. Not part of npm test.
 // Run from the repo root: npm i --no-save @electric-sql/pglite && node database/event-page-check.mjs .
 // Applies the catalogue migrations (PR #209, #211) and the new one, then checks for every
@@ -49,7 +49,7 @@ for(let i=0;i<900;i++){
 for(const e of events)await q(`insert into meets_private.public_catalog_events(id,date_from,end_date,map_visible,event) values ($1,$2,$3,$4,$5)`,
  [e.id,e.date_from,e.date_to||e.date_from,e.map_visible,JSON.stringify(e)]);
 await ex(`insert into meets_private.public_catalog_snapshot(id,data,built_at) values (1, meets_private.build_public_catalog(), now())`);
-for(const f of ['20261205054820_public_catalog_compact.sql','20261214044226_public_catalog_light.sql','20261215080000_event_page_context.sql'])
+for(const f of ['20261205054820_public_catalog_compact.sql','20261214044226_public_catalog_light.sql','20261215111940_event_page_context.sql'])
  await ex(fs.readFileSync(repo+'/supabase/migrations/'+f,'utf8'));
 
 // The catalogue as the site reads it (lib/events-server.js): shown, in the window, in order.
@@ -123,7 +123,7 @@ console.log('answer size for a Rīga game:',size,'chars');
 
 // Applying the migration again changes nothing.
 const before=await page(site[0].id);
-await ex(fs.readFileSync(repo+'/supabase/migrations/20261215080000_event_page_context.sql','utf8'));
+await ex(fs.readFileSync(repo+'/supabase/migrations/20261215111940_event_page_context.sql','utf8'));
 assert.equal(await page(site[0].id),before);
 const grants=(await q(`select p.proname, array_agg(distinct r.rolname order by r.rolname) roles from pg_proc p, aclexplode(p.proacl) a join pg_roles r on r.oid=a.grantee
  where p.proname in ('meets_public_event_page','meets_public_event_neighbours') group by p.proname order by 1`)).rows;
