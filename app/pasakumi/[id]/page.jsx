@@ -14,7 +14,8 @@ import EventFacts from '../../components/event-facts.jsx';
 import OnlineJoin from '../../components/online-join.jsx';
 import EventLinkList from '../../components/event-link-list.jsx';
 import {addIsoDays,rigaClockMinutes,rigaTodayIso} from '../../../lib/event-date.js';
-import EventTournaments from '../../components/event-tournaments.jsx';
+import {EventTournamentList} from '../../components/event-tournaments.jsx';
+import {eventTournaments} from '../../../lib/tournament-server.js';
 import Icon from '../../components/line-icon.jsx';
 import {isYouthSport,sportLine} from '../../../lib/sport-line.js';
 import {searchIndexable} from '../../../lib/sport-level.js';
@@ -90,8 +91,11 @@ export default async function EventPage({params}){
  const image=cardImage(event),description=cardDescription(event),official=officialEventUrl(event);
  const today=rigaTodayIso();
  // Same day, same municipality (or the same interest when the event has ended), the teams'
- // games and the listing pages it belongs to: lib/event-listings.js.
- const {related,more,games,hasLeague}=await eventPageData(found,today);
+ // games and the listing pages it belongs to: lib/event-listings.js. The linked tournaments
+ // are read with them, before rendering (EventTournamentList).
+ const [{related,more,games,hasLeague},tournaments]=await Promise.all([
+  eventPageData(found,today),ended?[]:eventTournaments({eventId:event.id})
+ ]);
  const townSlug=municipalitySlug(event.municipality);
  // A match: the teams face to face, the league line and its games page. The league
  // page is linked even when it is too thin to be indexed (it stays noindex then).
@@ -131,7 +135,7 @@ export default async function EventPage({params}){
    {description&&<section className="meets-detail-description"><h2>Par pasākumu</h2><p>{description}</p></section>}
    {/* A poster or a square: whole here, not cut in the low top strip. */}
    <EventPicture event={event}/>
-   {!ended&&<EventTournaments eventId={event.id}/>}
+   <EventTournamentList list={tournaments}/>
    {event.organizer_name&&event.organization_id&&<p className="meets-detail-organizer">Organizē <Link href={'/organizatori/'+encodeURIComponent(event.organization_id)}>{event.organizer_name}</Link></p>}
    {/* One row of actions: the map and the organizer's page, then calendar, directions
        and sharing. Saving is the heart in the picture band. */}
