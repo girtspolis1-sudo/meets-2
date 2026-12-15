@@ -112,7 +112,7 @@ export default async function EventPage({params}){
   {ended&&<p className="meets-event-ended" role="status"><strong>Pasākums ir beidzies.</strong> Zemāk ir citi pasākumi {townSlug?municipalityLocative(event.municipality):'tuvumā'}.</p>}
   {/* The same picture top as the cards: the event's image or its theme picture,
       with the theme, the heart, the date chip and the title. */}
-  <EventCardMedia event={event} today={today} title={event.title} heading="h1" className="ec-page-media" fullDate={fullDateLine(event,today)} sport={!game} pictureBelow/>
+  <EventCardMedia event={event} title={event.title} heading="h1" className="ec-page-media" fullDate={fullDateLine(event,today)} sport={!game} pictureBelow/>
   <div className="meets-detail-body">
    {/* The same facts as on the map card; the date chip and the full date are in the picture band. */}
    <div className="meets-detail-key-facts event-facts-page">

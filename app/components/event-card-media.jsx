@@ -63,7 +63,7 @@ export function EventCardHead({event,today,title,heading='h3',fullDate='',sport=
  const league=sport?sportLine(event):'';
  return <>
   <div className="ec-chips">
-   <WhenChip event={event} today={today} className="ec-when"/>
+   <WhenChip event={event} className="ec-when"/>
    {paid&&<span className="ec-price" title={price?'Maksas pasākums: '+price:'Maksas pasākums'}>{price||'€'}</span>}
    {event.price_status==='free'&&<span className="ec-price free">Bezmaksas</span>}
   </div>
