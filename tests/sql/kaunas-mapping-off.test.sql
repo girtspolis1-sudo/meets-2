@@ -1,4 +1,4 @@
--- supabase/migrations/20261224091356_kaunas_mapping_off.sql on the stub schema
+-- supabase/migrations/20261224160113_kaunas_mapping_off.sql on the stub schema
 -- (tests/sql/stub-schema.sql) with the mapping table and the saved-mapping trigger as in
 -- production (24.12.): the mapping is switched off, the events that used it get the source
 -- address back and no point, other events are not touched, and the trigger does not put the
@@ -61,7 +61,7 @@ do $$ begin
     'before: both concerts on the mapped point';
 end $$;
 
-\i supabase/migrations/20261224091356_kaunas_mapping_off.sql
+\i supabase/migrations/20261224160113_kaunas_mapping_off.sql
 
 do $$
 declare r record;
@@ -88,7 +88,7 @@ do $$ begin
 end $$;
 
 -- Running it again changes nothing.
-\i supabase/migrations/20261224091356_kaunas_mapping_off.sql
+\i supabase/migrations/20261224160113_kaunas_mapping_off.sql
 do $$ begin
   assert (select count(*) from public.event_locations where map_point is null) = 2, 'idempotent';
 end $$;
