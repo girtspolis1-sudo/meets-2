@@ -1,6 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import {ABROAD,failRun,fetchText,type Family,inBatches,type Match,q,rigaToday,startRun,wantsDry,writeMatches} from "../_shared/sports-import.ts";
-import {CALENDAR,ageGroupOf,competitionKey,isYouthGroup,monthBlockUrl,monthsFrom,parseCalendar,parseVenue,seasonlessGroup,staleGames} from "../_shared/volleyball.js";
+import {CALENDAR,ageGroupOf,competitionKey,isAbroadVenue,isYouthGroup,monthBlockUrl,monthsFrom,parseCalendar,parseVenue,seasonlessGroup,staleGames} from "../_shared/volleyball.js";
 
 // Volleyball matches from the Latvian Volleyball Federation calendar (volejbols.lv):
 // adult leagues and cups, and the youth competitions (U-groups, youth championship,
@@ -11,7 +11,7 @@ import {CALENDAR,ageGroupOf,competitionKey,isYouthGroup,monthBlockUrl,monthsFrom
 // Youth competitions get level='youth': the public map shows them only under
 // "Sacensību līmenis: Jaunieši" (lib/sport-level.js). Beach tournaments are not imported.
 const FAMILY:Family={
- keyPrefix:"volejbols.lv",runPrefix:"volleyball-",commit:"lvf-calendar-v2-months-youth",domain:"volejbols.lv",
+ keyPrefix:"volejbols.lv",runPrefix:"volleyball-",commit:"lvf-calendar-v3-abroad-halls",domain:"volejbols.lv",
  category:"Volejbols",sport_format:"volleyball",governing_body:"LVF",
  locationBasis:"volejbols.lv game page",
  locationNote:"Volejbola spēles vieta nolasīta no volejbols.lv; kartes punkts jāapstiprina adminā."
@@ -57,7 +57,8 @@ Deno.serve(async(req)=>{
    let v=loc?.venue_name?{venue:loc.venue_name,address:loc.address_raw||loc.venue_name,locality:loc.locality_text||null}:null;
    if(!v){try{pages++;v=parseVenue(await fetchText(g.url));}catch{v=null}}
    if(!v){noVenue++;return;}
-   if(ABROAD.test(v.address)){abroad++;return;}
+   // Baltic towns by name; national team halls by their country code "(LUX)".
+   if(ABROAD.test(v.address)||isAbroadVenue(v.address)||isAbroadVenue(v.venue)){abroad++;return;}
    // A few games (friendlies, one-off cups) come without a competition name.
    const group=seasonlessGroup(g.group)||"Volejbola spēle";
    const youth=isYouthGroup(group);

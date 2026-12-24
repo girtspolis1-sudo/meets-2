@@ -139,6 +139,37 @@ jobs:
           psql -v ON_ERROR_STOP=1 -q -f supabase/migrations/20261224081951_venue_schedule.sql
           psql -v ON_ERROR_STOP=1 -q -f tests/sql/venue-schedule.test.sql
 
+  tvp-threshold-sql-tests:
+    name: tvp-threshold-sql-tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: postgres
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Test the weekly TVP read refusal rule
+        run: |
+          psql -v ON_ERROR_STOP=1 -q -f tests/sql/tvp-threshold-stub.sql
+          psql -v ON_ERROR_STOP=1 -q -f supabase/migrations/20261224141702_tvp_threshold_upcoming_events.sql
+          psql -v ON_ERROR_STOP=1 -q -f tests/sql/tvp-threshold.test.sql
+
   mobile-ux-smoke:
     name: mobile-ux-smoke
     if: github.event_name == 'pull_request'

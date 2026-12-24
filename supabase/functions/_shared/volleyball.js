@@ -23,7 +23,7 @@ const attr=(li,name)=>text(li.match(new RegExp('data-'+name+'="([^"]*)"'))?.[1]|
 
 // "RTU/Robežsardze 26/27" → "RTU/Robežsardze": the season suffix is noise in a title.
 export const cleanTeam=s=>String(s||'').replace(/\s+\d{2}\/\d{2}$/,'').trim();
-export const competitionKey=group=>'lvf-'+String(group||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'')
+export const competitionKey=group=>'lvf-'+String(group||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')
  .replace(/\b20\d{2}\/20\d{2}\b/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,60);
 export const seasonlessGroup=group=>String(group||'').replace(/\s+20\d{2}\/20\d{2}\b/,'').trim();
 
@@ -67,6 +67,13 @@ export function parseVenue(html){
  const i=v.lastIndexOf(',');
  return {venue:i>0?v.slice(0,i).trim():v,locality:i>0?v.slice(i+1).trim():null,address:v};
 }
+
+// National team games name the hall with its country code: "Olympic Sport Centre Sport Hall
+// RIGA (LAT)", "d'Coque "Gymnase" LUXEMBOURG (LUX)". A game in another country is not an
+// event in Latvia (the importer leaves it out, like handball games abroad).
+export const venueCountry=s=>String(s||'').match(/\(([A-Z]{3})\)\s*$/)?.[1]||null;
+const HOME_CODES=new Set(['LAT','LVA']);
+export const isAbroadVenue=s=>{const c=venueCountry(s);return Boolean(c)&&!HOME_CODES.has(c);};
 
 // Games the calendar no longer lists (or no longer lists in the read months) are taken
 // off the map; a calendar that suddenly lists far fewer games is not trusted.
