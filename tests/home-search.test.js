@@ -72,7 +72,8 @@ test('"Rādīt" opens the map with the search, the list link the same days; the 
 
 test('the home lists follow the country and the theme',()=>{
  assert.deepEqual(homeSelection(events,today,{choice:choiceForCountry('EE')}).events.map(e=>e.id),['tartu']);
- assert.deepEqual(homeSelection(events,today,{choice:WHOLE_COUNTRY}).events.map(e=>e.id),['riga','later']);
+ // "later" is 18 days ahead: past the 14 days of "Tuvākajās dienās" (HOME_NEAR_DAYS).
+ assert.deepEqual(homeSelection(events,today,{choice:WHOLE_COUNTRY}).events.map(e=>e.id),['riga']);
  assert.deepEqual(homeSelection(events,today,{topic:'culture'}).events.map(e=>e.id),['vilnius']);
  // A town is measured from: the nearest first (with few events around, the rest by distance).
  assert.equal(homeSelection(events,today,{choice:townChoice(tartu)}).events[0].id,'tartu');

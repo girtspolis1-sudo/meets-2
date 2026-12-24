@@ -207,7 +207,8 @@ test('event type labels stay user friendly',()=>{
 });
 
 test('home categories use verified taxonomy, include municipal sport and do not guess family suitability',async()=>{
- const {matchesHomeCategory,homeCategoryKey,sourceType}=await import('../lib/home-category-filters.js');
+ const {homeCategoryKey,sourceType}=await import('../lib/home-category-filters.js');
+ const {matchesHomeCategory}=await import('../lib/event-group.js');
  assert(matchesHomeCategory({event_type:'concert',primary_category:'Koncerts'},'music'));
  assert(!matchesHomeCategory({event_type:'exhibition'},'music'));
  assert(matchesHomeCategory({event_type:'sports',sources:[{source:'marupe.lv'}]},'sport'));
@@ -226,7 +227,8 @@ test('home categories use verified taxonomy, include municipal sport and do not 
 
 
 test('discovery separates event kind, audience and civic content; audience is never guessed from the title',async()=>{
- const {HOME_GROUP_KEYS,eventGroup,matchesAudience,matchesHomeCategory}=await import('../lib/home-category-filters.js');
+ const {HOME_GROUP_KEYS,sourceGroup:eventGroup,matchesAudience}=await import('../lib/home-category-filters.js');
+ const {matchesHomeCategory}=await import('../lib/event-group.js');
  assert.equal(HOME_GROUP_KEYS.length,8);
  assert.equal(eventGroup({event_type:'exhibition',primary_category:'Izklaide'}),'culture');
  assert.equal(eventGroup({event_type:'cinema',primary_category:'Bibliotēka'}),'stage');
@@ -244,7 +246,8 @@ test('discovery separates event kind, audience and civic content; audience is ne
 });
 
 test('council and committee meetings are civic whatever label the municipality gives them',async()=>{
- const {eventGroup,isCouncilMeeting,matchesHomeCategory}=await import('../lib/home-category-filters.js');
+ const {sourceGroup:eventGroup,isCouncilMeeting}=await import('../lib/home-category-filters.js');
+ const {matchesHomeCategory}=await import('../lib/event-group.js');
  for(const title of ['Sociālās un veselības komitejas sēde','Jūrmalas domes sēde','Pāles pagasta iedzīvotāju padomes sēde',
   'Administratīvās komisijas sēde','Talsu novada domes ārkārtas sēdē','Domes deputātu pieņemšana: J. Bērziņš']){
   assert(isCouncilMeeting(title),title);

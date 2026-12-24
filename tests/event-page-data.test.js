@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {fromCatalogue,fromRows} from '../lib/event-page-data.js';
 import {indexableListings} from '../lib/event-listings.js';
-import {eventGroup} from '../lib/home-category-filters.js';
+import {eventGroup} from '../lib/event-group.js';
 
 // A catalogue in catalogue order (start date, then id) with what the event page lists from:
 // municipalities (and none), several days, multi-day events, council sittings, leagues and

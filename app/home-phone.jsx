@@ -6,7 +6,7 @@ import CompactEventRow from './components/compact-event-row.jsx';
 import LocationPicker from './components/location-picker.jsx';
 import {useLocationChoice} from '../lib/location-store.js';
 import {DEFAULT_RADIUS,countLabel} from '../lib/map-nearby.js';
-import {PHONE_PERIODS,homeGames,nearList} from '../lib/home-picks.js';
+import {PHONE_PERIODS,emptyListText,homeGames,nearList} from '../lib/home-picks.js';
 import {ALL_COUNTRIES,COUNTRIES,choiceForMunicipality,eventDistanceKm,isCountryChoice,isNovadsChoice,isPointChoice,isWholeCountry,locativeOf,municipalityAt,nearbyMunicipalities} from '../lib/location-choice.js';
 import {municipalityByName} from '../lib/lv-municipalities.js';
 import {municipalitySlug} from '../lib/seo.js';
@@ -22,7 +22,7 @@ const LIST_COUNT=6,NOVADS_COUNT=3,GAME_COUNT=4;
 // and this week's games not already listed. With no place yet, a card asks for
 // one first. Wider screens keep HomeFeatured's own layout. topic: the theme tile
 // chosen above (HomeFeatured), '' for all.
-export default function HomePhone({events,today,initialPicks=[],initialGames=[],topic=''}){
+export default function HomePhone({events,today,initialPicks=[],initialGames=[],topic='',onTopic=null}){
  const {choice,setChoice}=useLocationChoice();
  // Today's finished events drop off (minutes in Riga, read once the catalogue is here).
  const clock=useMemo(()=>events?rigaClockMinutes():null,[events]);
@@ -97,9 +97,10 @@ export default function HomePhone({events,today,initialPicks=[],initialGames=[],
    <Link href={allHref} className="mhome-all">Skatīt visus <span aria-hidden="true">→</span></Link>
   </header>
   {main.events.length?<div className="cev-list">{main.events.map(e=><CompactEventRow key={e.id} event={e} today={today} distanceKm={eventDistanceKm(e,place)}/>)}</div>
-   :events?<div className="mhome-empty"><strong>{periodLabel?periodLabel+' šeit pasākumu nav.':'Pasākumu šeit nav.'}</strong>
-    <p>Pamēģini citu dienu vai lielāku attālumu.</p>
-    {chosenPeriod!=='7days'&&<button type="button" className="mhome-ask-secondary" onClick={()=>setPeriod('7days')}>Rādīt visu nedēļu</button>}</div>
+   :events?<div className="mhome-empty"><strong>{emptyListText(chosenPeriod||'7days',topic)}</strong>
+    <p>{topic?'Pamēģini citu tēmu, dienu vai vietu.':'Pamēģini citu dienu vai lielāku attālumu.'}</p>
+    {topic&&onTopic&&<button type="button" className="mhome-ask-secondary" onClick={()=>onTopic('')}>Visas tēmas</button>}
+    {chosenPeriod&&chosenPeriod!=='7days'&&<button type="button" className="mhome-ask-secondary" onClick={()=>setPeriod('7days')}>Rādīt nākamās 7 dienas</button>}</div>
    :<div className="mhome-loading" role="status">Ielādējam pasākumus…</div>}
 
   {home&&novads&&novads.total>0&&<section className="mhome-section" aria-labelledby="mhome-novads-title">
