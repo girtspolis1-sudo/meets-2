@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {tournamentEvent,tournamentHours} from '../lib/tournament-event.js';
+import {eventFormFromTournament,tournamentEvent,tournamentHours} from '../lib/tournament-event.js';
+import {quickEventIssue,QUICK_EVENT_EMPTY} from '../lib/event-entry.js';
+import {matchesLevel} from '../lib/sport-level.js';
+import {eventMapIcon} from '../lib/event-map-icons.js';
 import {topicArt} from '../lib/topic-art.js';
 import {icsContent,navigationLinks} from '../lib/meets-personal.js';
 
@@ -36,4 +39,28 @@ test('directions search for the venue',()=>{
  assert.match(links.google,/query=Valmieras%20Olimpiskais%20centrs/);
  assert.equal(links.waze,null);
  assert.equal(navigationLinks(tournamentEvent({...tournament,venue:''},'abc')).google,null);
+});
+
+test('an event for the map starts with what the tournament knows',()=>{
+ const form=eventFormFromTournament(tournament,{today:'2026-12-01',link:'https://meets.lv/turniri/abc'});
+ assert.deepEqual(form,{title:'Rudens kauss',category:'Sports',date_from:'2026-12-05',time_from:'10:00',time_to:'12:00',
+  venue_name:'Valmieras Olimpiskais centrs',description:'Spēļu grafiks un rezultāti: https://meets.lv/turniri/abc',visibility:'public'});
+ assert.equal(quickEventIssue({...QUICK_EVENT_EMPTY,...form},{requireVenue:false}),null);
+ // Only the address is missing: the organizer confirms it.
+ assert.equal(quickEventIssue({...QUICK_EVENT_EMPTY,...form},{requireVenue:true})?.field,'venue');
+ // A day already past and a draft's link are left out.
+ assert.equal(eventFormFromTournament(tournament,{today:'2026-12-24'}).date_from,'');
+ assert.equal(eventFormFromTournament(tournament,{today:'2026-12-01'}).description,'');
+ assert.deepEqual([eventFormFromTournament({title:'Kauss'}).time_from,eventFormFromTournament({title:'Kauss'}).time_to],['','']);
+});
+
+// What meets_private.sync_tournament_sports writes for a linked tournament.
+test('the event of a youth tournament is not shown by default',()=>{
+ const event={title:'Mārupes ziemas kauss',primary_category:'Sports',event_type:'Pasākums',sport_format:'football'};
+ assert.equal(eventMapIcon(event).label,'Futbols');
+ assert.equal(eventMapIcon({...event,sport_format:null}).label==='Futbols',false);
+ assert.equal(matchesLevel({...event}),true);
+ assert.equal(matchesLevel({...event,age_group:'Jaunieši'}),false);
+ assert.equal(matchesLevel({...event,age_group:'Jaunieši'},'youth'),true);
+ assert.equal(matchesLevel({...event,age_group:'Jaunieši'},'all'),true);
 });

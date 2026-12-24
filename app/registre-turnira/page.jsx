@@ -5,7 +5,8 @@ import {Suspense,useEffect,useMemo,useRef,useState} from 'react';
 import {useSearchParams} from 'next/navigation';
 import ProfileShell from '../components/profile-shell.jsx';
 import {accountRequest,useAccountSession} from '../../lib/account-store.js';
-import {canWriteOrganization,submissionDateLabel} from '../../lib/organizer-workspace.js';
+import {rigaDate} from '../../lib/meets-personal.js';
+import {canWriteOrganization,eventReach,eventStatusMark,submissionDateLabel} from '../../lib/organizer-workspace.js';
 import {DEFAULT_STAGES,FORMATS,GROUP_KEYS,SPORTS,STAGE_TYPES,advanceOf,breakStarts,buildGames,dayPlan,placeGame,shiftGame,toTime,cleanStages,planStages,cleanTournament,estimateEnd,formatProblem,groupsOf,hasScore,newTeamKey,parseTeamLines,schedule,scheduleProblems,snakeGroups,sportOf,toMin,usesGroups} from '../../lib/tournament.js';
 import FormatDiagram from '../turniri/format-diagrams.jsx';
 import DayPlan,{sideText} from './day-plan.jsx';
@@ -59,6 +60,7 @@ function Wizard(){
  const [loaded,setLoaded]=useState(false);
  const [orgs,setOrgs]=useState([]);
  const [events,setEvents]=useState([]);
+ const today=rigaDate();
  const [t,setT]=useState(EMPTY);
  const [teams,setTeams]=useState([]);
  const [games,setGames]=useState([]);
@@ -544,11 +546,27 @@ function Wizard(){
        <div className="org-row-actions"><a className="button compact" href={'/turniri/'+t.share_token} target="_blank" rel="noopener noreferrer">Atvērt ↗</a><a className="button compact" href={'/turniri/'+t.share_token+'/druka'} target="_blank" rel="noopener noreferrer">Lapas drukai ↗</a></div></div></div>
      {canSave&&<button type="button" className="text-button" disabled={busy||dirty} onClick={()=>save('draft')}>Noņemt no publiskās piekļuves</button>}
     </>:<>
-     <p>Kamēr turnīrs ir melnraksts, to redz tikai rīkotāja komanda. Publicējot rodas saite un QR kods; turnīrs meets.lv kartē neparādās.</p>
+     <p>Kamēr turnīrs ir melnraksts, to redz tikai rīkotāja komanda. Publicējot rodas saite un QR kods.</p>
      {canSave&&<button type="button" className="button primary" disabled={busy||!games.length} onClick={()=>save('published')}>{dirty?'Saglabāt un publicēt':'Publicēt rezultātu lapu'}</button>}
      {!games.length&&<small className="tn-hint">Vispirms sastādi grafiku.</small>}
     </>}
     <p className="tn-hint"><a href={'/registre-turnira/druka?id='+t.id} target="_blank" rel="noopener noreferrer">Drukāt grafiku un laukumu lapas</a> — arī melnrakstam, ar treneru vārdiem.</p>
+   </section>
+
+   <section className="org-panel">
+    <h2>Rādīt kartē un pasākumu sarakstā</h2>
+    {t.submission_id?<LinkedEvent item={events.find(e=>e.id===t.submission_id)} org={orgs.find(o=>o.id===t.organization_id)} published={t.status==='published'} today={today}/>
+     :t.play_date&&t.play_date<today?<p>Turnīra diena jau ir pagājusi, tāpēc kartē to vairs nevar parādīt.</p>
+     :<>
+      <p>Kartē turnīrs redzams kā pasākums. Nosaukums, datums un laiks jau būs aizpildīti, tev atliek izvēlēties norises vietu. {orgs.find(o=>o.id===t.organization_id)?.trusted?'Pasākums kartē parādīsies uzreiz.':'Pasākumu parasti pārbaudām 1–2 darba dienu laikā.'}</p>
+      {rights.create?<>
+       {dirty||!t.id?<button type="button" className="button primary" disabled>Izveidot pasākumu kartei</button>
+        :<Link className="button primary" href={'/registre-pasakumu/vienkarsi?org='+t.organization_id+'&tournament='+t.id}>Izveidot pasākumu kartei</Link>}
+       {(dirty||!t.id)&&<small className="tn-hint">Vispirms saglabā turnīru.</small>}
+       <p className="tn-hint">Pasākums jau ir izveidots? Izvēlies to solī «Pamati», laukā «Saistītais pasākums».</p>
+      </>:<p className="tn-hint">Pasākumu var izveidot rīkotāja komanda ar rediģēšanas tiesībām.</p>}
+     </>}
+    {t.youth&&<p className="tn-hint">Jauniešu sacensības kartē redz tie, kas filtrā «Sacensību līmenis» izvēlas «Jaunieši» vai «Visi».</p>}
    </section>
 
    <section className="org-panel">
@@ -581,6 +599,21 @@ function Wizard(){
    {stepIndex<STEPS.length-1&&<button type="button" className="button" disabled={needsSaved(STEPS[stepIndex+1][0])} title={needsSaved(STEPS[stepIndex+1][0])?'Vispirms saglabā':undefined} onClick={()=>{setStep(STEPS[stepIndex+1][0]);window.scrollTo({top:0});}}><span className="tn-wide">{STEPS[stepIndex+1][1]}</span><span className="tn-narrow">Tālāk</span> →</button>}
   </div>
  </section></ProfileShell>;
+}
+
+// The event that shows the tournament on the map: where it is now and what is still missing.
+function LinkedEvent({item,org,published,today}){
+ if(!item)return <p>Turnīrs ir piesaistīts pasākumam, bet tev nav tam piekļuves.</p>;
+ const mark=eventStatusMark(item),map=eventReach(item,org,today).places[0];
+ const edit='/registre-pasakumu/vienkarsi?org='+item.organization_id+'&edit='+item.id;
+ return <>
+  <p><strong>{item.title}</strong><br/>{submissionDateLabel(item)} · {mark.label}. {map.hint}.</p>
+  <div className="org-row-actions">
+   {item.event_id&&map.state==='on'&&<a className="button compact" href={'/pasakumi/'+item.event_id} target="_blank" rel="noopener noreferrer">Atvērt pasākumu ↗</a>}
+   <Link className="button compact" href={edit}>{item.status==='draft'?'Pabeigt un iesniegt':'Labot pasākumu'}</Link>
+  </div>
+  {!published&&<p className="tn-hint">Lai pasākuma lapā būtu saite uz grafiku un rezultātiem, publicē arī rezultātu lapu.</p>}
+ </>;
 }
 
 export default function TournamentWizardPage(){
