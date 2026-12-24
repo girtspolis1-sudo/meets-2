@@ -65,7 +65,7 @@
 .ec-when.term-lastdays{background:var(--dzintars-soft);color:var(--rit-text)}
 .ec-price{padding:3px 9px;border-radius:999px;font-size:12px;line-height:16px;font-weight:800;border:1px solid var(--migla);color:var(--tinte)}
 .ec-price.free{border-color:var(--priede-soft);background:var(--priede-soft);color:var(--priede)}
-.ec-band .ec-price{border-color:rgba(255,255,255,.35);color:white}
+.ec-band .ec-price:not(.free){border-color:rgba(255,255,255,.35);color:white}
 .ec-title{margin:0;font-size:16px;line-height:21px;font-weight:800;color:var(--tinte);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .ec-card .ec-title{min-height:42px}
 .ec-band .ec-title{color:white}
@@ -177,6 +177,15 @@
 .ec-media.ec-page-media .ec-band{padding:14px 20px 18px;gap:8px}
 .ec-media.ec-page-media h1.ec-title{margin:0;font-family:var(--font-display,Unbounded,system-ui,sans-serif);font-size:clamp(22px,3.4vw,36px);line-height:1.15;letter-spacing:-.03em;color:white;-webkit-line-clamp:4}
 @media(max-width:760px){.ec-media.ec-page-media{min-height:210px;border-radius:20px}}
+/* The category chip and the heart sit on top (.ec-top): the band starts below them, and a long
+   title is shown whole, so the chips under it are never covered (UX audit 24.12.: 40 of 117
+   pages overlapped, 10 titles cut on a phone). */
+.ec-media.ec-page-media{padding-top:56px}
+.ec-media.ec-page-media .ec-band{padding-top:6px}
+.ec-media.ec-page-media h1.ec-title{display:block;-webkit-line-clamp:unset;overflow:visible}
+/* A poster shown whole in the page top (/ielugums, /turniri) keeps a visible height under a long title. */
+.ec-media.ec-page-media:not(.ec-media-below)>img[data-fit-page-wide=contain]{min-height:140px}
+@media(max-width:760px){.ec-media.ec-page-media:not(.ec-media-below)>img[data-fit-page-narrow=contain]{min-height:120px}}
 /* A place with several events: only the chosen card keeps the 16:9 picture, the
    others a low strip, so more of them fit in the panel and the sheet. The place's
    «Sekot» is in the panel head, so a map card has four actions. */
