@@ -112,7 +112,7 @@ test('phone list: inside the chosen radius or local government, by day then dist
  assert.deepEqual(nearList(events,today,{choice:ogre,exclude:new Set(['near1'])}).events.map(e=>e.id),['near2','tomorrow']);
 });
 
-test('a game listed higher is not repeated in "Spēles šonedēļ"',async()=>{
+test('a game listed higher is not repeated in "Tuvākās spēles"',async()=>{
  const {homeGames}=await import('../lib/home-picks.js');
  const game=id=>ev(id,{event_type:'sports_match',primary_category:'Sports',sport_level:'senior'});
  assert.deepEqual(homeGames([game('a'),game('b')],today,{exclude:new Set(['a'])}).map(e=>e.id),['b']);

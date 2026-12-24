@@ -52,7 +52,6 @@ export default function MansMeetsLayout({children}){
    {signIn('Sekošana tiek glabāta kontā, lai tā būtu visās ierīcēs.','Pieslēgties','h2')}
   </div>;
   if(pathname==='/profils')return <div className="meets-guest-page">
-   <p className="eyebrow">MANS PROFILS</p>
    <h1 className="meets-guest-title">Mans profils</h1>
    <GuestSaved title="Saglabātie" heading="h2" withCount/>
    {signIn('Pieslēdzies, lai saglabātie pasākumi, sekošana un konta iestatījumi būtu visās ierīcēs.','Pieslēgties','h2')}

@@ -78,7 +78,7 @@ export default function HomePhone({events,today,initialPicks=[],initialGames=[],
   {choice===null&&<div className="mhome-ask">
    <h2>Rādīt pasākumus tev tuvumā?</h2>
    <p>Atrašanās vieta paliek tavā telefonā. Vari izvēlēties arī novadu, pilsētu vai valsti.</p>
-   <button type="button" className="mhome-ask-primary" onClick={locate} disabled={locating}><Icon name="locate" size={18}/>{locating?'Nosaka…':'Izmantot manu atrašanās vietu'}</button>
+   <button type="button" className="mhome-ask-primary" onClick={locate} disabled={locating}><Icon name="locate" size={18}/>{locating?'Nosaka…':'Mana atrašanās vieta'}</button>
    {picker({trigger:open=><button type="button" className="mhome-ask-secondary" onClick={open}><Icon name="pin" size={18}/>Izvēlēties novadu, pilsētu vai valsti</button>})}
    {note&&<p className="mhome-note" role="status">{note}</p>}
   </div>}
@@ -104,7 +104,7 @@ export default function HomePhone({events,today,initialPicks=[],initialGames=[],
    :<div className="mhome-loading" role="status">Ielādējam pasākumus…</div>}
 
   {home&&novads&&novads.total>0&&<section className="mhome-section" aria-labelledby="mhome-novads-title">
-   <header className="mhome-head"><div><h2 id="mhome-novads-title">{home.kind==='city'?locativeOf(home.name):'Tavā novadā'} šonedēļ<span className="mhome-count"> · {novads.all}</span></h2><p>{home.name}</p></div>
+   <header className="mhome-head"><div><h2 id="mhome-novads-title">{home.kind==='city'?locativeOf(home.name):'Tavā novadā'} 7 dienās<span className="mhome-count"> · {novads.all}</span></h2><p>{home.name}</p></div>
     <Link href={listingPath({municipalitySlug:municipalitySlug(home.name)})} className="mhome-all">Visi <span aria-hidden="true">→</span></Link></header>
    <div className="cev-list">{novads.events.map(e=><CompactEventRow key={e.id} event={e} today={today} distanceKm={eventDistanceKm(e,place)}/>)}</div>
   </section>}
@@ -116,7 +116,7 @@ export default function HomePhone({events,today,initialPicks=[],initialGames=[],
   </section>}
 
   {games.length>0&&<section className="mhome-section" aria-labelledby="mhome-games-title">
-   <header className="mhome-head"><div><h2 id="mhome-games-title">Spēles šonedēļ</h2>{place&&!isCountryChoice(place)&&<p>Tuvākās vispirms</p>}</div>
+   <header className="mhome-head"><div><h2 id="mhome-games-title">Tuvākās spēles</h2>{place&&!isCountryChoice(place)&&<p>Tuvākās vispirms</p>}</div>
     <Link href={SPORTS_PATH} className="mhome-all">Visas spēles <span aria-hidden="true">→</span></Link></header>
    <div className="cev-list">{games.map(e=><CompactEventRow key={e.id} event={e} today={today} distanceKm={eventDistanceKm(e,place)}/>)}</div>
   </section>}

@@ -323,6 +323,9 @@
 .mhist-range{display:flex;flex-direction:column;align-items:flex-end;font-size:13px;color:var(--teksts-2);text-align:right}
 .mhist-range b{font-size:15px;color:var(--tinte,var(--tinte))}
 .mhist-quick{display:flex;gap:4px}
+/* "7 dienas" in full; the short form only on phones. */
+.mhist-short{display:none}
+@media(max-width:760px){.mhist-long{display:none}.mhist-short{display:inline}}
 .mhist-quick button{min-height:36px;padding:0 11px;border:1px solid var(--migla,var(--migla));border-radius:999px;background:white;color:var(--tinte,var(--tinte));font:700 12.5px var(--font-body,Manrope,sans-serif);cursor:pointer;white-space:nowrap}
 .mhist-quick button.on{background:var(--tinte,var(--tinte));border-color:var(--tinte,var(--tinte));color:white}
 @media(max-width:760px){

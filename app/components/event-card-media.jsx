@@ -7,7 +7,7 @@ import {cardCategoryInfo} from '../../lib/card-standard.js';
 import {coverSize,fitAttributes,pageWhole} from '../../lib/cover-fit.js';
 import {topicArt} from '../../lib/topic-art.js';
 import WhenChip from './when-chip.jsx';
-import {priceLabel} from '../../lib/map-nearby.js';
+import {priceLabel} from '../../lib/event-price.js';
 import {isYouthSport,sportLine} from '../../lib/sport-line.js';
 import {sportIcon} from '../../lib/event-map-icons.js';
 import Icon from './line-icon.jsx';
@@ -59,13 +59,14 @@ export default function EventCardMedia({event,today,title,saved,onSave,className
 // under the picture in the grid and map cards.
 export function EventCardHead({event,today,title,heading='h3',fullDate='',sport=true}){
  const Heading=heading;
- const paid=isPaidEvent(event),price=priceLabel(event);
+ // One price label (lib/event-price.js): "Bezmaksas" also for a source that says 0,00 €.
+ const price=priceLabel(event),free=price==='Bezmaksas',paid=!free&&Boolean(price||isPaidEvent(event));
  const league=sport?sportLine(event):'';
  return <>
   <div className="ec-chips">
    <WhenChip event={event} className="ec-when"/>
    {paid&&<span className="ec-price" title={price?'Maksas pasākums: '+price:'Maksas pasākums'}>{price||'€'}</span>}
-   {event.price_status==='free'&&<span className="ec-price free">Bezmaksas</span>}
+   {free&&<span className="ec-price free">Bezmaksas</span>}
   </div>
   <Heading className="ec-title">{title}</Heading>
   {league&&<p className="ec-sportline"><Icon name={sportIcon(event)?.icon||'sport'} size={14}/><span>{league}</span>{isYouthSport(event)&&<span className="sport-youth">Jaunieši</span>}</p>}

@@ -26,7 +26,7 @@ function readFavorites(){const ids=readJson(FAVORITES,[]);return Array.isArray(i
 
 // The top of the home page (design B, 2026-12-02): the hero with one search bar
 // (Kur · Kad · Ko), the theme tiles, then on wider screens "Ko piedzīvot" with the
-// saved and followed cards beside it and "Spēles šonedēļ"; phones get HomePhone
+// saved and followed cards beside it and "Tuvākās spēles"; phones get HomePhone
 // under the tiles. Kur is the place for the whole site (lib/location-store.js):
 // nothing chosen = every country. initial* are the same lists rendered on the
 // server (no place, no period), shown until the catalogue loads here, so the page
@@ -117,7 +117,7 @@ export default function HomeFeatured({initialPicks=[],initialGames=[],initialSpo
   </section>
 
   {(games.length>0||sport)&&<section className="meets-home-games" aria-labelledby="home-games-title">
-   <header className="meets-home-section-header"><div><p className="eyebrow">Sports</p><h2 id="home-games-title">Spēles šonedēļ</h2></div>
+   <header className="meets-home-section-header"><div><p className="eyebrow">Sports</p><h2 id="home-games-title">Tuvākās spēles</h2></div>
     <Link href={SPORTS_PATH}>Visas spēles <span aria-hidden="true">→</span></Link></header>
    {sports.length>1&&<div className="meets-home-chip-row" role="group" aria-label="Sporta veids">
     {chip(!sport,'Visi',()=>setSport(''))}

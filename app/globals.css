@@ -1515,6 +1515,8 @@ body.admin-environment .admin-page>.eyebrow{margin:0}
 .event-facts-when{font-size:12px;font-weight:800;color:var(--karmins-dark,#7a2029)}
 .event-facts-place{font-size:13px;color:#5b6475}
 .event-facts-address{font-size:12px;color:#667085}
+.event-facts-price-note{font-size:13px;line-height:1.45;color:var(--teksts-2)}
+.not-found-links{justify-content:center;margin-top:16px}.not-found-links .button{margin-top:0}
 .nearby-handle{display:none}
 .nearby-place{display:grid;gap:10px;padding:10px 2px}
 .nearby-place-head{display:grid;gap:4px;padding:0 4px}
@@ -1544,7 +1546,8 @@ body.admin-environment .admin-page>.eyebrow{margin:0}
  .map-list-jump{display:none}
  .map-search-area{bottom:110px}
  .map-layout .leaflet-bottom{bottom:100px}
- .map-location-prompt{bottom:104px}
+ /* The place question ends above the map's attribution line (bottom 100 px + its ~34 px). */
+ .map-location-prompt{top:auto;bottom:144px;transform:translateX(-50%);max-height:calc(100% - 232px);overflow:auto}
  .map-layout .map-legend-overlay{bottom:104px}
 }
 .nearby-place-title h3{color:var(--tinte,#1b2140)}
