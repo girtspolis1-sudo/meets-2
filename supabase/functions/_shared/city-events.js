@@ -21,6 +21,7 @@ const oneLine=v=>text(v).replace(/\s+/g,' ').trim();
 const plain=v=>String(v||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 const pad=n=>String(n).padStart(2,'0');
 const DAY_MS=86400000;
+const nextDay=(iso,n=1)=>new Date(Date.parse(iso+'T12:00:00Z')+n*DAY_MS).toISOString().slice(0,10);
 const DMY=/(\d{1,2})\.(\d{1,2})\.(\d{4})/;
 function dmy(value){const m=String(value||'').match(DMY);return m?m[3]+'-'+pad(m[2])+'-'+pad(m[1]):null;}
 function hm(value){const m=String(value||'').match(/\b(\d{1,2})[:.](\d{2})\b/);return m&&Number(m[1])<24?pad(m[1])+':'+m[2]:null;}
@@ -161,6 +162,24 @@ export function parseLiepaja(html){
    venue:place||null,address:place||null,description:'',category:null,...priceOf(part.match(/<div class="event-fee">([\s\S]*?)<\/div>/)?.[1])});
  }
  return items;
+}
+
+// An evening that ends after midnight is in Liepāja's list twice: 31.12. 22.00 and, with the same
+// event id and hour, 01.01. 22.00. The rows give no end, so a row looks like such a second day when
+// the same event is listed the day before at the same evening hour and not the day after (of three
+// days in a row only the last can be one). Its event page then tells (endsAfterMidnight).
+export function nightTails(items){
+ const at=i=>i.key+'|'+i.dateFrom+'|'+i.timeFrom;
+ const listed=new Set(items.map(at));
+ return items.filter(i=>i.timeFrom>='16:00'&&listed.has(at({...i,dateFrom:nextDay(i.dateFrom,-1)}))&&!listed.has(at({...i,dateFrom:nextDay(i.dateFrom)})));
+}
+// The event page of kalendars.liepaja.lv: "01.01.2027. 22.00–03.00" ends after midnight, a single
+// hour or "18.00–20.00" does not; null when the page does not show that date with an hour.
+export function endsAfterMidnight(html,date){
+ const [y,m,d]=date.split('-').map(Number);
+ const when=oneLine(html).match(new RegExp('(?<!\\d)0?'+d+'\\.\\s?0?'+m+'\\.\\s?'+y+'\\.?,?\\s*(\\d{1,2})[.:](\\d{2})(?:\\s*[–—-]\\s*(\\d{1,2})[.:](\\d{2})(?!\\d))?'));
+ if(!when)return null;
+ return Boolean(when[3])&&Number(when[3])*60+Number(when[4])<Number(when[1])*60+Number(when[2]);
 }
 
 // kalendars.kuldigasnovads.lv (WordPress "Ova Events"): cards of layout 1, either the HTML
@@ -380,8 +399,7 @@ function dayHourRange(value,today){
 // A party that ends after midnight is one evening with its starting hour, not a two-day event:
 // 25.12. 21:00 - 26.12. 03:00 (an end before the start would be wrong on one date).
 function overnight(r){
- const next=new Date(Date.parse(r.dateFrom+'T12:00:00Z')+DAY_MS).toISOString().slice(0,10);
- return r.dateTo===next&&r.timeFrom>='18:00'&&r.timeTo&&r.timeTo<='09:00'?{...r,dateTo:r.dateFrom,timeTo:null}:r;
+ return r.dateTo===nextDay(r.dateFrom)&&r.timeFrom>='18:00'&&r.timeTo&&r.timeTo<='09:00'?{...r,dateTo:r.dateFrom,timeTo:null}:r;
 }
 export function parseMadona(html,today){
  const items=[];
@@ -708,7 +726,9 @@ export const SITES={
   pages:n=>n===1?'https://pasakumi.cesis.lv/':null,parse:parseCesis,maxPages:1},
  // ~14 rows a page, ~30 pages for three months.
  liepaja:{domain:'kalendars.liepaja.lv',municipality:'Liepājas valstspilsēta',calendar:'https://kalendars.liepaja.lv/',
-  pages:(n,today,windowTo)=>'https://kalendars.liepaja.lv/lv/page:'+n+',date_from:'+today+',date_until:'+windowTo+',a:f',
+  // From the day before: only next to last night's row can today's row be seen as its second day.
+  pages:(n,today,windowTo)=>'https://kalendars.liepaja.lv/lv/page:'+n+',date_from:'+nextDay(today,-1)+',date_until:'+windowTo+',a:f',
+  nightTails,endsAfterMidnight,
   // The list also has the league games of Liepāja teams, which the sports imports bring.
   parse:parseLiepaja,group:groupRunning,sportsTwins:true,homeWords:['liepaja','liepajas'],maxPages:80},
  // ~190 upcoming cards, 50 a page; the exhibitions page lists the running ones with their dates.

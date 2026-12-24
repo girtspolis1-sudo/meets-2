@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {dayMonth,splitPlace,parseDaugavpils,parseJelgava,parseValmiera,parseCesis,parseLiepaja,groupRunning,sameGame,parseKuldiga,kuldigaRequest,shortText,parseJelgavaDescription,uniqueItems,parseRezekne,parseRezekneEvent,priceOf,parseOlaineMonth,olaineMonthPage,parseOlaineEvent,mergeDetail,parseVentspils,parseVentspilsEvent,nearTime,parseMadona,madonaMonthPage,parseMadonaEvent,
- parseAluksne,aluksneIndex,mergeOpenRuns,readWhen,placeName,titleFrom,sentences,withoutContacts,parseKoncertzale,parseKoncertzaleDescription,sameTitle,SITES} from '../supabase/functions/_shared/city-events.js';
+ parseAluksne,aluksneIndex,mergeOpenRuns,readWhen,placeName,titleFrom,sentences,withoutContacts,parseKoncertzale,parseKoncertzaleDescription,sameTitle,nightTails,endsAfterMidnight,SITES} from '../supabase/functions/_shared/city-events.js';
 
 test('dayMonth picks the year nearest after today',()=>{
  assert.equal(dayMonth('12','Nov','2026-11-12'),'2026-11-12');
@@ -97,8 +97,35 @@ test('Liepāja rows: date from the address, time, place and price',()=>{
  assert.equal(b.price_status,'free');
 });
 
-test('Liepāja pages ask for the import window',()=>{
- assert.equal(SITES.liepaja.pages(3,'2026-12-07','2027-03-07'),'https://kalendars.liepaja.lv/lv/page:3,date_from:2026-12-07,date_until:2027-03-07,a:f');
+test('Liepāja pages ask for the import window from the day before',()=>{
+ assert.equal(SITES.liepaja.pages(3,'2026-12-07','2027-03-07'),'https://kalendars.liepaja.lv/lv/page:3,date_from:2026-12-06,date_until:2027-03-07,a:f');
+ assert.match(SITES.liepaja.pages(1,'2027-01-01','2027-04-01'),/date_from:2026-12-31,/);
+});
+
+test('Liepāja: which rows may be the second day of a night out',()=>{
+ const row=(key,date,time='22:00')=>({key,dateFrom:date,dateTo:date,timeFrom:time});
+ const tails=nightTails([
+  row('/e/1','2026-12-31'),row('/e/1','2027-01-01'),
+  // Two nights in a row and the morning after: only the last row can be a second day.
+  row('/e/2','2027-01-08'),row('/e/2','2027-01-09'),row('/e/2','2027-01-10'),
+  // Every Friday, two days each time.
+  row('/e/3','2027-01-15'),row('/e/3','2027-01-16'),row('/e/3','2027-01-22'),row('/e/3','2027-01-23'),
+  // Not in the evening, another hour, no hour, another event, a single day.
+  row('/e/4','2027-02-27','09:00'),row('/e/4','2027-02-28','09:00'),
+  row('/e/5','2027-02-01','18:00'),row('/e/5','2027-02-02','19:00'),
+  row('/e/6','2027-02-01',null),row('/e/6','2027-02-02',null),
+  row('/e/7','2027-01-02'),row('/e/8','2027-01-03')]);
+ assert.deepEqual(tails.map(t=>[t.key,t.dateFrom]),[['/e/1','2027-01-01'],['/e/2','2027-01-10'],['/e/3','2027-01-16'],['/e/3','2027-01-23']]);
+});
+
+test('Liepāja event page: does the evening end after midnight',()=>{
+ const page=when=>'<h1>Svinam</h1><ul><li class="date"><strong>'+when+'</strong></li></ul><h2>Jums varētu interesēt</h2><p>01.01.2027. 23.00–05.00 Cits klubs</p>';
+ assert.equal(endsAfterMidnight(page('01.01.2027. 22.00–03.00'),'2027-01-01'),true);
+ assert.equal(endsAfterMidnight(page('01.01.2027.</strong> <span>22.00 &ndash; 3.00</span><strong>'),'2027-01-01'),true);
+ assert.equal(endsAfterMidnight(page('01.01.2027. 18.00–20.00'),'2027-01-01'),false,'a second performance');
+ assert.equal(endsAfterMidnight(page('01.01.2027. 19.00'),'2027-01-01'),false,'no end; the listing under the event does not count');
+ assert.equal(endsAfterMidnight(page('31.12.2026. 22.00–03.00'),'2027-01-02'),null,'the day is not on the page');
+ assert.equal(endsAfterMidnight('<p>11.01.2027. 22.00–03.00</p>','2027-01-01'),null,'11.01. is not 1.01.');
 });
 
 test('groupRunning joins an exhibition listed every day and keeps performances apart',()=>{
