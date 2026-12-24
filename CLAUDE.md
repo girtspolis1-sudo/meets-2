@@ -25,6 +25,12 @@ Next.js 16 App Router + React 19 (plain JavaScript), Supabase (project `MEETS 2`
 - Vercel stores a rebuilt page again (an ISR write, counted in 8 KB units of compressed output, 200 000 per 30 days on Hobby) only when its HTML or RSC differs. Keep the server output the same from day to day: text that depends on today ("Šodien", "Rīt", "Pēc 3 dienām") is rendered in the browser (`WhenChip`, `ListingDayTitle`, `useRigaToday`), and server pages do not pass `today` to client components. Pass a client component only the fields it reads (`whenEvent`).
 - `scripts/perf/isr.sh` shows which pages change on the same data an hour or a day later.
 
+## English pages (/en)
+
+- `/en`, `/en/weekend`, `/en/<town>` (11 towns, `EN_PLACES` in `lib/en/paths.js`; next.config.mjs rewrites only these to `app/en/places/[place]`) are rebuilt every 6 hours; `/en/events/<slug-id>` is made on request, `noindex` and closed in robots.txt. The map, accounts and organizer tools are in Latvian only.
+- Every English word is in `lib/en/texts.js`, dates and prices in `lib/en/format.js`, the choice of events in `lib/en/events.js` (Latvia, no council meetings, of sport only national teams and finals). Event names and descriptions are not translated; text with Latvian letters is marked `lang="lv"`.
+- `<html lang>` is `lv` in the layout; the header, footer, phone menu and cookie question choose their language from the address (`isEnPath`). A page with a pair gets hreflang from `pageMeta` (`languageAlternates`).
+
 ## Tournaments and team roles
 
 - Sports tournaments: tables `meets_tournaments`, `meets_tournament_teams`, `meets_tournament_games`, `meets_tournament_scorers`. The rules (formats, schedule, tables, places, checks) are pure functions in `lib/tournament.js`, shared by `/api/tournaments`, the wizard `/registre-turnira`, the public page and the print sheets. Save a whole tournament only through `meets_tournament_save` (it keeps results of unchanged games). Formats: `round_robin` (Grupu turnīrs), `groups_places`, `groups_final` (final group, stage `final`, places `Z1…` in `settings.places`), `groups_knockout`, `knockout`, `custom` (own stages after the groups in `settings.stages`: final group, knockout or games for places, each taking a run of group places); every group format is built from `planStages()`. The wizard starts with the format.

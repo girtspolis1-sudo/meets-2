@@ -24,7 +24,7 @@ test('robots.txt blocks everything without the switch and points to the sitemap 
   process.env.NEXT_PUBLIC_ALLOW_INDEXING='true';
   const on=robots();
   assert.equal(on.rules[0].allow,'/');
-  assert.deepEqual(on.rules[0].disallow,['/api/','/admin','/pasakumi/novads/']);
+  assert.deepEqual(on.rules[0].disallow,['/api/','/admin','/pasakumi/novads/','/en/events/','/en/places/']);
   assert.match(on.sitemap,/\/sitemap\.xml$/);
  }finally{
   if(before===undefined)delete process.env.NEXT_PUBLIC_ALLOW_INDEXING;else process.env.NEXT_PUBLIC_ALLOW_INDEXING=before;

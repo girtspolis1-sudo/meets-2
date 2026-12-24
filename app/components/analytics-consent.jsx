@@ -3,6 +3,8 @@ import Link from 'next/link';
 import {Suspense,useEffect,useState} from 'react';
 import {usePathname,useSearchParams} from 'next/navigation';
 import {isEmbedPath} from '../../lib/nav-sections.js';
+import {isEnPath} from '../../lib/en/paths.js';
+import {EN} from '../../lib/en/texts.js';
 import {CONSENT_EVENT,GA_ID,analyticsHost,pageLocation,pageTitle,readConsent,saveConsent,trackedPath} from '../../lib/analytics.js';
 
 // Loads Google Analytics only after "Pieņemt". Google signals and ad
@@ -45,6 +47,7 @@ function PageViews({active}){
 }
 
 export default function AnalyticsConsent(){
+ const en=isEnPath(usePathname());
  const [allowed,setAllowed]=useState(false);
  const [open,setOpen]=useState(false);
  const [active,setActive]=useState(false);
@@ -63,7 +66,17 @@ export default function AnalyticsConsent(){
  function decline(){saveConsent('denied');forgetAnalytics();setActive(false);setOpen(false);}
  return <>
   <Suspense fallback={null}><PageViews active={active}/></Suspense>
-  {allowed&&open&&<section className="meets-consent" role="dialog" aria-modal="false" aria-labelledby="meets-consent-title">
+  {allowed&&open&&en&&<section className="meets-consent" role="dialog" aria-modal="false" aria-labelledby="meets-consent-title" lang="en">
+   <div>
+    <h2 id="meets-consent-title">{EN.consentTitle}</h2>
+    <p>{EN.consentText} <a href="/privatums#p3" hrefLang="lv">{EN.consentPolicy}</a></p>
+   </div>
+   <div className="meets-consent-actions">
+    <button type="button" className="button" onClick={decline}>{EN.decline}</button>
+    <button type="button" className="button primary" onClick={accept}>{EN.accept}</button>
+   </div>
+  </section>}
+  {allowed&&open&&!en&&<section className="meets-consent" role="dialog" aria-modal="false" aria-labelledby="meets-consent-title">
    <div>
     <h2 id="meets-consent-title">Vai drīkstam skaitīt apmeklējumus?</h2>
     <p className="desktop-only">Ar Google Analytics uzzinām, kuras lapas un pasākumi noder. Analītikas sīkdatnes izmantojam tikai tad, ja piekrīti; reklāmām tās netiek lietotas. <Link href="/privatums#p3">Privātuma politika</Link></p>
@@ -82,6 +95,7 @@ export default function AnalyticsConsent(){
 export function ConsentSettingsLink(){
  const [allowed,setAllowed]=useState(false);
  useEffect(()=>{setAllowed(analyticsHost(window.location.hostname));},[]);
+ const en=isEnPath(usePathname());
  if(!allowed)return null;
- return <button type="button" className="footer-consent-link" onClick={()=>window.dispatchEvent(new Event(CONSENT_EVENT))}>Sīkdatņu iestatījumi</button>;
+ return <button type="button" className="footer-consent-link" onClick={()=>window.dispatchEvent(new Event(CONSENT_EVENT))}>{en?EN.cookies:'Sīkdatņu iestatījumi'}</button>;
 }

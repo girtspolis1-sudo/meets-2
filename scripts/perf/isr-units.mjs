@@ -24,6 +24,7 @@ function kindOf(path){
  if(path==='/pasakumi')return 'pasakumi';
  if(path==='/sitemap.xml')return 'sitemap';
  const p=path.split('/').filter(Boolean).map(decodeURIComponent);
+ if(p[0]==='en')return p.length===2&&p[1]!=='weekend'?'en town':'en';
  if(p[0]!=='pasakumi')return 'other';
  if(p[1]==='k')return p.length===3?'category':'category×town';
  if(p[1]==='sports'&&p.length===3)return 'league';
@@ -59,13 +60,16 @@ for(const [kind,list] of Object.entries(reachable)){
 await fetch(APP+'/');await fetch(APP+'/pasakumi');
 await new Promise(r=>setTimeout(r,1500));   // the server writes the cache entry after responding
 
-// What the server stored since `started`.
+// Town pages are stored under the address next.config.mjs rewrites them to.
+const storedAs=path=>path.replace(/^\/en\/(?!weekend$)/,'/en/places/').replace(/^\/pasakumi\/([a-z0-9-]+-novads|[a-z0-9-]+-valstspilseta|[a-z]+)$/,'/pasakumi/novads/$1');
+
+// What the server stored since `started` (/en and /en/weekend are made by the build).
 const root=join(REPO,'.next/server/app');
 async function walk(dir,out=[]){
  for(const e of await readdir(dir,{withFileTypes:true})){
   const full=join(dir,e.name);
   if(e.isDirectory())await walk(full,out);
-  else if((await stat(full)).mtimeMs>=started)out.push(full);
+  else if((await stat(full)).mtimeMs>=started||/\/app\/en(\.|\/)/.test(full))out.push(full);
  }
  return out;
 }
@@ -85,7 +89,7 @@ const sum=(a,f)=>a.reduce((s,x)=>s+f(x),0);
 const median=a=>{const s=[...a].sort((x,y)=>x-y);return s.length?s[Math.floor(s.length/2)]:0;};
 const rows=[];
 for(const [kind,list] of Object.entries(asked)){
- const stored=list.map(x=>({...x,parts:pages[decodeURIComponent(x.path)]||pages[x.path]})).filter(x=>x.parts);
+ const stored=list.map(x=>({...x,parts:pages[decodeURIComponent(x.path)]||pages[x.path]||pages[storedAs(x.path)]})).filter(x=>x.parts);
  if(!stored.length){rows.push({kind,reachable:reachable[kind].length,asked:list.length,stored:0,statuses:[...new Set(list.map(x=>x.status))].join(',')});continue;}
  const per=stored.map(({parts})=>{
   const html=parts.filter(p=>p.file==='.html'),rsc=parts.filter(p=>p.file==='.rsc'),seg=parts.filter(p=>p.file==='.segments');

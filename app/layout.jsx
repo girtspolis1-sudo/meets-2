@@ -1,14 +1,10 @@
-import Link from 'next/link';
 import localFont from 'next/font/local';
 import SiteNav from './site-nav.jsx';
 import MobileBottomNav from './mobile-bottom-nav.jsx';
-import AnalyticsConsent,{ConsentSettingsLink} from './components/analytics-consent.jsx';
+import AnalyticsConsent from './components/analytics-consent.jsx';
 import AuthReturn from './components/auth-return.jsx';
-import {CONTROLLER} from '../lib/legal.js';
-import AdminFooterControl from './admin-footer-control.jsx';
-import SiteSocialLinks from './components/site-social-links.jsx';
+import SiteFooter,{Brand,SkipLink} from './site-footer.jsx';
 import {SITE_URL,siteRobots} from '../lib/seo.js';
-import {SPORTS_PATH} from '../lib/nav-sections.js';
 import 'leaflet/dist/leaflet.css';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import './globals.css';
@@ -36,10 +32,6 @@ import './inner-glass.css';
 // and to the weights the site uses.
 const manrope=localFont({src:'./fonts/Manrope-latin.woff2',weight:'400 800',variable:'--font-manrope',display:'swap'});
 const unbounded=localFont({src:'./fonts/Unbounded-latin.woff2',weight:'500 700',variable:'--font-unbounded',display:'swap'});
-
-function Wordmark(){
-  return <span className="meets-wordmark">meets<span>.</span>lv</span>;
-}
 
 export const metadata = {
   metadataBase: new URL(SITE_URL),
@@ -69,36 +61,14 @@ export const metadata = {
 
 export default function RootLayout({ children }) {
   return <html lang="lv" className={manrope.variable+' '+unbounded.variable}><body><AuthReturn/>
-    <a className="skip" href="#saturs">Pāriet uz saturu</a>
+    <SkipLink/>
     <header className="header">
-      <Link className="brand" href="/" aria-label="meets.lv sākumlapa">
-        <Wordmark/>
-      </Link>
+      <Brand/>
       <SiteNav/>
     </header>
     <main id="saturs">{children}</main>
     <MobileBottomNav/>
     <AnalyticsConsent/>
-    <footer>
-      <Wordmark/>
-      <p>Pasākumi tev blakus: Latvijā, Igaunijā un Lietuvā.</p>
-      <nav className="footer-links" aria-label="Kājenes saites">
-        <Link href="/karte">Karte</Link>
-        <Link href="/pasakumi">Pasākumi</Link>
-        <Link href={SPORTS_PATH}>Sports</Link>
-        <Link href="/pasakumi?period=weekend">Brīvdienās</Link>
-        <Link href="/registre-pasakumu">Pievienot pasākumu</Link>
-        <Link href="/organizators">Rīkotājiem</Link>
-        <Link href="/privatums">Privātums</Link>
-        <ConsentSettingsLink/>
-      </nav>
-      <div className="footer-side">
-        <SiteSocialLinks/>
-        <span>Latvija</span>
-        <AdminFooterControl/>
-      </div>
-      {/* The last line of every page. */}
-      <p className="footer-contact-row"><a className="footer-contact" href={'mailto:'+CONTROLLER.email}>Kontakti: <strong>{CONTROLLER.email}</strong></a></p>
-    </footer>
+    <SiteFooter/>
   </body></html>;
 }
