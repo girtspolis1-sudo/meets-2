@@ -9,6 +9,7 @@ import {officialEventUrl} from '../../../lib/event-sharing.js';
 import EventQuickActions from '../../components/event-quick-actions.jsx';
 import EventVenueFavorite from '../../components/event-venue-favorite.jsx';
 import EventCardMedia from '../../components/event-card-media.jsx';
+import {nationalGame,sportTitle} from '../../../lib/sport-highlight.js';
 import EventPicture from '../../components/event-picture.jsx';
 import EventFacts from '../../components/event-facts.jsx';
 import OnlineJoin from '../../components/online-join.jsx';
@@ -104,6 +105,9 @@ export default async function EventPage({params}){
  // A match: the teams face to face, the league line and its games page. The league
  // page is linked even when it is too thin to be indexed (it stays noindex then).
  const game=event.event_type==='sports_match'&&event.home_team&&event.away_team;
+ // National teams by their Latvian names ("LATVIA" → "Latvija"); following keeps the source's name.
+ const national=nationalGame(event);
+ const teamName=(raw,side)=>national?(national[side].name+(national[side].extra?' '+national[side].extra:'')):raw;
  const league=sportLine(event);
  const leaguePath=hasLeague?listingPath({league:slugify(event.competition_name,70)}):'';
  const moreLinks=game&&leaguePath?more.filter(l=>l.path!==leaguePath):more;
@@ -116,7 +120,7 @@ export default async function EventPage({params}){
   {ended&&<p className="meets-event-ended" role="status"><strong>Pasākums ir beidzies.</strong> Zemāk ir citi pasākumi {townSlug?municipalityLocative(event.municipality):'tuvumā'}.</p>}
   {/* The same picture top as the cards: the event's image or its theme picture,
       with the theme, the heart, the date chip and the title. */}
-  <EventCardMedia event={shown} title={event.title} heading="h1" className="ec-page-media" fullDate={fullDateLine(event,today)} sport={!game} pictureBelow/>
+  <EventCardMedia event={shown} title={sportTitle(event)} heading="h1" className="ec-page-media" fullDate={fullDateLine(event,today)} sport={!game} pictureBelow/>
   <div className="meets-detail-body">
    {/* The same facts as on the map card; the date chip and the full date are in the picture band. */}
    <div className="meets-detail-key-facts event-facts-page">
@@ -126,10 +130,10 @@ export default async function EventPage({params}){
    {game&&<section className="meets-detail-game" aria-labelledby="game-title">
     <h2 id="game-title">Spēle</h2>
     <div className="game-teams">
-     <div className="game-team"><small>Mājinieki</small><strong>{event.home_team}</strong>
+     <div className="game-team"><small>Mājinieki</small><strong>{teamName(event.home_team,'home')}</strong>
       {teamKey(event.home_team,event.sport_format)&&<TeamFollowButton name={event.home_team} sport={event.sport_format} className="game-follow" label="Sekot" followingLabel="Seko"/>}</div>
      <span className="game-vs" aria-hidden="true">pret</span>
-     <div className="game-team away"><small>Viesi</small><strong>{event.away_team}</strong>
+     <div className="game-team away"><small>Viesi</small><strong>{teamName(event.away_team,'away')}</strong>
       {teamKey(event.away_team,event.sport_format)&&<TeamFollowButton name={event.away_team} sport={event.sport_format} className="game-follow" label="Sekot" followingLabel="Seko"/>}</div>
     </div>
     {league&&<p className="game-league"><Icon name="trophy" size={16}/><span>{league}</span>{isYouthSport(event)&&<span className="sport-youth">Jaunieši</span>}</p>}
@@ -150,7 +154,7 @@ export default async function EventPage({params}){
    {!ended&&<div className="meets-detail-quick"><EventQuickActions event={shown} noFavorite noOfficial/></div>}
    {/* A match: the teams' other games come before the rest of the day. */}
    {games.length>0&&<section className="meets-detail-related" aria-labelledby="team-games-title">
-    <h2 id="team-games-title">Citas {[event.home_team,event.away_team].filter(Boolean).join(' un ')} spēles</h2>
+    <h2 id="team-games-title">Citas {[teamName(event.home_team,'home'),teamName(event.away_team,'away')].filter(Boolean).join(' un ')} spēles</h2>
     <EventLinkList events={games}/>
    </section>}
    {related.length>0&&<section className="meets-detail-related" aria-labelledby="related-title">

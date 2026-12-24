@@ -8,7 +8,8 @@ import EventRow from '../../components/event-row.jsx';
 import EventQuickActions from '../../components/event-quick-actions.jsx';
 import {PlanIcon,HeartIcon,CheckIcon,CalendarIcon,RouteIcon,ExternalIcon,BellIcon} from './event-icons.jsx';
 import {eventsAtPlace} from '../../../lib/location-follow.js';
-import {HOME_CATEGORY_FILTERS,HOME_GROUP_KEYS,eventGroup} from '../../../lib/home-category-filters.js';
+import {HOME_CATEGORY_FILTERS,HOME_GROUP_KEYS} from '../../../lib/home-category-filters.js';
+import {eventGroup} from '../../../lib/event-group.js';
 import {coordinates,rigaDate,eventOverlapsDate,recommendEvents,icsContent} from '../../../lib/meets-personal.js';
 import {accountRequest,setAccountData,useAccountData} from '../../../lib/account-store.js';
 

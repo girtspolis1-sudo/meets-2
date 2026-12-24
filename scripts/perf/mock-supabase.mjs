@@ -92,9 +92,11 @@ await db.query(`insert into meets_private.public_catalog_events(id,date_from,end
 for(const l of leagues)await db.query(`insert into public.sports_competitions(competition_key,name,governing_body,sport_format) values ($1,$2,$3,$4)`,[l[1],l[0],l[2],l[3]]);
 await db.exec(`insert into meets_private.public_catalog_snapshot(id,data,built_at) values (1, meets_private.build_public_catalog(), now())`);
 
-// The repo's catalogue migrations from the compact form (#209) on, in order.
+// The repo's catalogue migrations from the compact form (#209) on, in order. Those that only
+// pause or resume the publishing job (cron.alter_job) have nothing here to change.
 const dir=path.join(REPO,'supabase/migrations');
-const applied=fs.readdirSync(dir).filter(f=>f>='20261205054820'&&/public_catalog|event_context|event_page/.test(f)).sort();
+const applied=fs.readdirSync(dir).filter(f=>f>='20261205054820'&&/public_catalog|event_context|event_page/.test(f)
+ &&!/\bcron\./.test(fs.readFileSync(path.join(dir,f),'utf8'))).sort();
 for(const f of applied)await db.exec(fs.readFileSync(path.join(dir,f),'utf8'));
 
 // Every public function by name, with its argument names and types, called like PostgREST does.

@@ -5,13 +5,15 @@ import {CALENDAR_ROWS,calendarCounts,calendarRow,dayRange,distanceKm,eventDaysWi
 const concert={id:'a',event_type:'concert',primary_category:'Koncerts',date_from:'2026-11-14',sources:[{source:'tukums.lv'}]};
 const festival={id:'b',event_type:'market',primary_category:'Tirgus',date_from:'2026-11-13',date_to:'2026-11-15',sources:[{source:'tukums.lv'}]};
 const exhibition={id:'c',event_type:'exhibition',primary_category:'Izstāde',date_from:'2026-10-01',date_to:'2026-12-30',sources:[{source:'jurmala.lv'}]};
-const unclear={id:'d',primary_category:'Lāčplēša diena',date_from:'2026-11-11',sources:[{source:'tukums.lv'}]};
+const unclear={id:'d',primary_category:'Dažādi',date_from:'2026-11-11',sources:[{source:'tukums.lv'}]};
 
 test('rows: the eight topic groups in a fixed order, then Citi',()=>{
  assert.equal(CALENDAR_ROWS.length,9);
  assert.equal(CALENDAR_ROWS.at(-1).key,'other');
  assert.equal(calendarRow(concert),'music');
  assert.equal(calendarRow(unclear),'other');
+ // A holiday the card shows under "Tirdziņi un svētki" is in that row too.
+ assert.equal(calendarRow({id:'h',primary_category:'Lāčplēša diena',date_from:'2026-11-11',sources:[{source:'tukums.lv'}]}),'markets');
 });
 
 test('an event counts on each day it runs; exhibitions are not counted by day',()=>{

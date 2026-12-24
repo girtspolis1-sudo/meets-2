@@ -2,11 +2,13 @@
 import {useMemo,useState} from 'react';
 import Link from 'next/link';
 import EventRow from '../../components/event-row.jsx';
+import {priceLabel} from '../../../lib/event-price.js';
 const names=['Janvāris','Februāris','Marts','Aprīlis','Maijs','Jūnijs','Jūlijs','Augusts','Septembris','Oktobris','Novembris','Decembris'];
 const days=['P','O','T','C','P','S','Sv'];
 const format=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
 function nice(d){return d.slice(8,10)+'.'+d.slice(5,7)+'.'+d.slice(0,4);}
-function label(e){if(e.price_status==='free')return 'Bezmaksas';if(e.price_min!=null&&e.price_max!=null)return e.price_min===e.price_max?e.price_min+' €':e.price_min+'–'+e.price_max+' €';return e.price_status==='paid'?'Maksas':'Cena nav norādīta';}
+// The same price words as the event card (lib/event-price.js).
+function label(e){return priceLabel(e)||(e.price_status==='paid'||e.price_status==='mixed'?'Maksas':'Cena nav norādīta');}
 const todayIso=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
 // Two views: the coming events as a list (first, it is what a visitor wants on a
 // phone) and the month grid.

@@ -57,6 +57,9 @@
  background:white;border:1px solid var(--migla);border-radius:14px;color:var(--tinte)}
 .cev-row:focus-within{border-color:var(--tinte)}
 .cev-icon{display:grid;place-items:center;width:46px;height:46px;border-radius:11px;color:white;background:var(--navy-gradient)}
+/* Latvia's national team: a small flag on the corner of the icon (sport-highlight.js). */
+.cev-icon.is-latvia{position:relative}
+.cev-icon.is-latvia::after{content:"";position:absolute;right:-4px;bottom:-4px;width:20px;height:13px;border-radius:2px;border:2px solid white;background:linear-gradient(180deg,var(--karmins) 0 40%,white 40% 60%,var(--karmins) 60% 100%)}
 .cev-main{min-width:0;display:flex;flex-direction:column;gap:1px}
 .cev-when{display:flex;align-items:center;gap:6px;margin:0;line-height:1.2;font-size:12px}
 .cev-when .when-chip{padding:0;border:0;background:none;font-size:12px;font-weight:800;min-height:0}
@@ -81,6 +84,11 @@
 .phone-collapse-toggle{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:48px;padding:0 14px;border:1px solid var(--migla);
  border-radius:14px;background:white;color:var(--tinte);font:inherit;font-size:15px;font-weight:750;cursor:pointer}
 .phone-collapse.is-open .phone-collapse-toggle svg{transform:rotate(180deg)}
+/* The folded rest of a long event list (phone-more.jsx): one button under the shown rows. */
+.phone-more-toggle{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;margin-top:12px;padding:0 14px;border:1px solid var(--migla);
+ border-radius:14px;background:white;color:var(--tinte);font:inherit;font-size:15px;font-weight:750;cursor:pointer}
+.phone-more-toggle:focus-visible{outline:3px solid var(--karmins);outline-offset:2px}
+@media(max-width:760px){.phone-more:not(.is-open)>.phone-more-body{display:none}}
 @media(max-width:760px){
  .phone-collapse:not(.is-open) .phone-collapse-body{display:none}
  .phone-collapse-body{display:grid;gap:12px;padding-top:12px}
@@ -129,10 +137,13 @@
 .msearch-where-first .loc-pill{width:100%;justify-content:flex-start}
 .msearch-where-first .loc-pill .loc-pill-text{flex:1;text-align:left}
 @media(max-width:760px){
- .catalog>.eyebrow,.catalog>.lead{display:none}
+ .catalog>.eyebrow,.catalog:not(.listing-page)>.lead{display:none}
  .catalog.section{padding-top:4px}
- /* The bar names what the list shows; the page title stays for screen readers. */
- .catalog>h1{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+ /* The catalogue's bar names what the list shows; its title stays for screen readers.
+    Listing, league and sports pages keep their visible H1 and lead (UX audit 24.12.). */
+ .catalog:not(.listing-page)>h1{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+ .catalog.listing-page>h1{font-size:26px;line-height:1.15;letter-spacing:-.5px;margin:10px 0 6px}
+ .catalog.listing-page>.lead{font-size:15px;line-height:1.5;margin:0 0 10px}
  .catalog .catalog-long-running.is-closed{display:none}
  .catalog>.catalog-card-grid{margin-top:4px}
  /* 44px to tap; the pill inside is smaller. */

@@ -65,7 +65,7 @@
 .ec-when.term-lastdays{background:var(--dzintars-soft);color:var(--rit-text)}
 .ec-price{padding:3px 9px;border-radius:999px;font-size:12px;line-height:16px;font-weight:800;border:1px solid var(--migla);color:var(--tinte)}
 .ec-price.free{border-color:var(--priede-soft);background:var(--priede-soft);color:var(--priede)}
-.ec-band .ec-price{border-color:rgba(255,255,255,.35);color:white}
+.ec-band .ec-price:not(.free){border-color:rgba(255,255,255,.35);color:white}
 .ec-title{margin:0;font-size:16px;line-height:21px;font-weight:800;color:var(--tinte);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .ec-card .ec-title{min-height:42px}
 .ec-band .ec-title{color:white}
@@ -177,6 +177,15 @@
 .ec-media.ec-page-media .ec-band{padding:14px 20px 18px;gap:8px}
 .ec-media.ec-page-media h1.ec-title{margin:0;font-family:var(--font-display,Unbounded,system-ui,sans-serif);font-size:clamp(22px,3.4vw,36px);line-height:1.15;letter-spacing:-.03em;color:white;-webkit-line-clamp:4}
 @media(max-width:760px){.ec-media.ec-page-media{min-height:210px;border-radius:20px}}
+/* The category chip and the heart sit on top (.ec-top): the band starts below them, and a long
+   title is shown whole, so the chips under it are never covered (UX audit 24.12.: 40 of 117
+   pages overlapped, 10 titles cut on a phone). */
+.ec-media.ec-page-media{padding-top:56px}
+.ec-media.ec-page-media .ec-band{padding-top:6px}
+.ec-media.ec-page-media h1.ec-title{display:block;-webkit-line-clamp:unset;overflow:visible}
+/* A poster shown whole in the page top (/ielugums, /turniri) keeps a visible height under a long title. */
+.ec-media.ec-page-media:not(.ec-media-below)>img[data-fit-page-wide=contain]{min-height:140px}
+@media(max-width:760px){.ec-media.ec-page-media:not(.ec-media-below)>img[data-fit-page-narrow=contain]{min-height:120px}}
 /* A place with several events: only the chosen card keeps the 16:9 picture, the
    others a low strip, so more of them fit in the panel and the sheet. The place's
    «Sekot» is in the panel head, so a map card has four actions. */
@@ -185,3 +194,13 @@
 .ec-card.ec-detail.event-detail-card.is-small-media .ec-ring{width:52px;border-width:2px}
 .ec-card.ec-detail.event-detail-card.is-small-media .ec-mark{font-size:84px;bottom:-30%}
 .ec-card.ec-detail.event-detail-card .ec-actions .meets-quiet-actions .meets-event-action-grid.meets-circle-actions{grid-template-columns:repeat(4,minmax(0,1fr))}
+
+/* National teams and finals (lib/sport-highlight.js, design 24.12.2026).
+   Latvia's national team: the picture in the flag's colours (karmīns 2 : white 1 : karmīns 2),
+   the chip "Latvijas izlase" with a small flag; with the event's own photo, a flag stripe on top. */
+.ec-media .ec-category.ec-national{color:var(--karmins-dark)}
+.ec-media.is-latvia.ec-art{background:linear-gradient(180deg,var(--karmins) 0 40%,white 40% 60%,var(--karmins) 60% 100%)}
+.ec-media.is-latvia.ec-art::before{-webkit-mask-image:none;mask-image:none;opacity:.35}
+.ec-media.is-latvia .ec-ring{border-color:white;background:var(--karmins);color:white;box-shadow:0 0 0 6px rgba(255,255,255,.35)}
+.ec-media.is-latvia .ec-mark{color:rgba(255,255,255,.08)}
+.ec-media.is-latvia.has-photo::after{content:"";position:absolute;left:0;right:0;top:0;height:10px;z-index:1;background:linear-gradient(180deg,var(--karmins) 0 40%,white 40% 60%,var(--karmins) 60% 100%)}
