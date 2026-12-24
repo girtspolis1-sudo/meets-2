@@ -17,11 +17,20 @@ const ROW=Object.fromEntries(CALENDAR_ROWS.map(row=>[row.key,row]));
 // A week on a phone, two weeks on a middle screen. A wide screen (variant C,
 // 30.11.2026) shows a week on the left and the chosen day's events beside it,
 // so choosing a day shows its events without scrolling. Phones list short rows.
+// The calendar is drawn only in the browser (after the catalogue loads), so its first
+// layout is read at once from the screen width: drawing a default first and switching
+// afterwards moved the whole page (CLS 0,56 on a computer).
+const QUERIES={mid:'(min-width: 900px)',wide:'(min-width: 1180px)',phone:'(max-width: 760px)'};
+function readLayout(){
+ if(typeof window==='undefined'||!window.matchMedia)return {span:7,split:false,rows:false};
+ const q=key=>window.matchMedia(QUERIES[key]).matches;
+ return q('wide')?{span:7,split:true,rows:true}:{span:q('mid')?14:7,split:false,rows:q('phone')};
+}
 function useLayout(){
- const [layout,setLayout]=useState({span:7,split:false,rows:false});
+ const [layout,setLayout]=useState(readLayout);
  useEffect(()=>{
-  const mid=window.matchMedia('(min-width: 900px)'),wide=window.matchMedia('(min-width: 1180px)'),phone=window.matchMedia('(max-width: 760px)');
-  const update=()=>setLayout(wide.matches?{span:7,split:true,rows:true}:{span:mid.matches?14:7,split:false,rows:phone.matches});
+  const mid=window.matchMedia(QUERIES.mid),wide=window.matchMedia(QUERIES.wide),phone=window.matchMedia(QUERIES.phone);
+  const update=()=>setLayout(readLayout());
   const all=[mid,wide,phone];
   update();all.forEach(q=>q.addEventListener('change',update));
   return()=>all.forEach(q=>q.removeEventListener('change',update));

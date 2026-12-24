@@ -7,7 +7,7 @@ import {useLocationChoice} from '../lib/location-store.js';
 import {eventPath} from '../lib/seo.js';
 import {cardDate,cardImage,cardLocation} from '../lib/discovery-card.js';
 import {rigaTodayIso} from '../lib/event-date.js';
-import {HOME_PERIODS,emptyListText,gameSports,homeGames,homeSelection} from '../lib/home-picks.js';
+import {HOME_PERIODS,emptyListText,gameSports,homeGames,homeSelection,lastDaysList} from '../lib/home-picks.js';
 import {HOME_CATEGORY_FILTERS,HOME_GROUP_KEYS} from '../lib/home-category-filters.js';
 import {catalogueHref,whereLabel} from '../lib/home-search.js';
 import {isPointChoice} from '../lib/location-choice.js';
@@ -30,8 +30,9 @@ function readFavorites(){const ids=readJson(FAVORITES,[]);return Array.isArray(i
 // under the tiles. Kur is the place for the whole site (lib/location-store.js):
 // nothing chosen = every country. initial* are the same lists rendered on the
 // server (no place, no period), shown until the catalogue loads here, so the page
-// does not jump and works without JavaScript.
-export default function HomeFeatured({initialPicks=[],initialGames=[],initialSports=[]}){
+// does not jump and works without JavaScript. initialLastDays: "Pēdējās dienas
+// apskatīt" (long events in their last week, kept out of the six cards).
+export default function HomeFeatured({initialPicks=[],initialLastDays=[],initialGames=[],initialSports=[]}){
  const {data,loading,error,refresh}=useEvents();
  const {choice:stored,setChoice}=useLocationChoice();
  const choice=stored??null;
@@ -53,6 +54,7 @@ export default function HomeFeatured({initialPicks=[],initialGames=[],initialSpo
 
  const all=data?.events,today=rigaTodayIso();
  const selection=useMemo(()=>all?homeSelection(all,today,{choice,period,topic}):{events:initialPicks,radius:0},[all,today,choice,period,topic,initialPicks]);
+ const lastDays=useMemo(()=>all?lastDaysList(all,today,{choice,period,topic}):initialLastDays,[all,today,choice,period,topic,initialLastDays]);
  // A game already in "Tuvākajās dienās" is not repeated below.
  const listed=useMemo(()=>new Set(selection.events.map(e=>String(e.id))),[selection]);
  const games=useMemo(()=>all?homeGames(all,today,{choice,sport,exclude:listed})
@@ -83,7 +85,7 @@ export default function HomeFeatured({initialPicks=[],initialGames=[],initialSpo
     onClick={()=>setTopic(topic===k?'':k)}><CategoryIcon name={k}/><span>{HOME_CATEGORY_FILTERS[k].title}</span></button>)}</div>
   </section>
   {/* Phones get their own list (home-phone.jsx) with the place sheet; the rest is drawn for wider screens. */}
-  <HomePhone events={all} today={today} initialPicks={initialPicks} initialGames={initialGames} topic={topic} onTopic={setTopic}/>
+  <HomePhone events={all} today={today} initialPicks={initialPicks} initialLastDays={initialLastDays} initialGames={initialGames} topic={topic} onTopic={setTopic}/>
   <div className="desktop-only meets-home-desktop">
   <section className="meets-home-discovery" aria-labelledby="featured-events-title">
    <div className={'meets-home-featured-layout'+(side?'':' no-side')}>
@@ -99,6 +101,10 @@ export default function HomeFeatured({initialPicks=[],initialGames=[],initialSpo
        {topic&&<button type="button" className="button" onClick={()=>setTopic('')}>Visas tēmas</button>}
        {period&&<button type="button" className="button" onClick={()=>setPeriod('')}>Rādīt tuvākās dienas</button>}
        {!periodLabel&&!topicLabel&&<Link className="button primary" href="/karte">Atvērt karti →</Link>}</div>}
+     {lastDays.length>0&&<section className="meets-home-lastdays" aria-labelledby="home-lastdays-title">
+      <h3 id="home-lastdays-title">Pēdējās dienas apskatīt</h3>
+      <div className="meets-discovery-grid">{lastDays.map(event=><DiscoveryEventCard key={event.id} event={event} actions/>)}</div>
+     </section>}
     </div>
     {side&&<aside className="meets-home-side" aria-label="Tavi pasākumi">
      {saved.length>0&&<div className="meets-home-side-card">

@@ -6,7 +6,7 @@ import CompactEventRow from './components/compact-event-row.jsx';
 import LocationPicker from './components/location-picker.jsx';
 import {useLocationChoice} from '../lib/location-store.js';
 import {DEFAULT_RADIUS,countLabel} from '../lib/map-nearby.js';
-import {PHONE_PERIODS,emptyListText,homeGames,nearList} from '../lib/home-picks.js';
+import {HOME_LAST_DAYS_COUNT,PHONE_PERIODS,emptyListText,homeGames,lastDaysList,nearList} from '../lib/home-picks.js';
 import {ALL_COUNTRIES,COUNTRIES,choiceForMunicipality,eventDistanceKm,isCountryChoice,isNovadsChoice,isPointChoice,isWholeCountry,locativeOf,municipalityAt,nearbyMunicipalities} from '../lib/location-choice.js';
 import {municipalityByName} from '../lib/lv-municipalities.js';
 import {municipalitySlug} from '../lib/seo.js';
@@ -21,8 +21,9 @@ const LIST_COUNT=6,NOVADS_COUNT=3,GAME_COUNT=4;
 // rows with the distance, their local government this week and its neighbours,
 // and this week's games not already listed. With no place yet, a card asks for
 // one first. Wider screens keep HomeFeatured's own layout. topic: the theme tile
-// chosen above (HomeFeatured), '' for all.
-export default function HomePhone({events,today,initialPicks=[],initialGames=[],topic='',onTopic=null}){
+// chosen above (HomeFeatured), '' for all. Long events in their last week are in
+// their own short list under the first one ("Pēdējās dienas apskatīt").
+export default function HomePhone({events,today,initialPicks=[],initialLastDays=[],initialGames=[],topic='',onTopic=null}){
  const {choice,setChoice}=useLocationChoice();
  // Today's finished events drop off (minutes in Riga, read once the catalogue is here).
  const clock=useMemo(()=>events?rigaClockMinutes():null,[events]);
@@ -35,6 +36,8 @@ export default function HomePhone({events,today,initialPicks=[],initialGames=[],
  const chosenPeriod=period||(place&&todayCount>0?'today':'7days');
  const main=useMemo(()=>events?nearList(events,today,{choice:place,period:chosenPeriod,topic,limit:LIST_COUNT,clock}):{events:initialPicks.slice(0,LIST_COUNT),total:0},
   [events,today,place,chosenPeriod,topic,initialPicks,clock]);
+ const lastDays=useMemo(()=>events?lastDaysList(events,today,{choice:place,period:chosenPeriod,topic,latviaOnly:true}):initialLastDays.slice(0,HOME_LAST_DAYS_COUNT),
+  [events,today,place,chosenPeriod,topic,initialLastDays]);
  const shown=useMemo(()=>new Set(main.events.map(e=>String(e.id))),[main]);
 
  // Block F: the visitor's local government this week, then its neighbours (not for a whole country).
@@ -102,6 +105,11 @@ export default function HomePhone({events,today,initialPicks=[],initialGames=[],
     {topic&&onTopic&&<button type="button" className="mhome-ask-secondary" onClick={()=>onTopic('')}>Visas tēmas</button>}
     {chosenPeriod&&chosenPeriod!=='7days'&&<button type="button" className="mhome-ask-secondary" onClick={()=>setPeriod('7days')}>Rādīt nākamās 7 dienas</button>}</div>
    :<div className="mhome-loading" role="status">Ielādējam pasākumus…</div>}
+
+  {lastDays.length>0&&<section className="mhome-section" aria-labelledby="mhome-lastdays-title">
+   <header className="mhome-head"><div><h2 id="mhome-lastdays-title">Pēdējās dienas apskatīt</h2></div></header>
+   <div className="cev-list">{lastDays.map(e=><CompactEventRow key={e.id} event={e} today={today} distanceKm={eventDistanceKm(e,place)}/>)}</div>
+  </section>}
 
   {home&&novads&&novads.total>0&&<section className="mhome-section" aria-labelledby="mhome-novads-title">
    <header className="mhome-head"><div><h2 id="mhome-novads-title">{home.kind==='city'?locativeOf(home.name):'Tavā novadā'} šonedēļ<span className="mhome-count"> · {novads.all}</span></h2><p>{home.name}</p></div>

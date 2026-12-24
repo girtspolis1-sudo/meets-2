@@ -37,10 +37,10 @@ const GROUPS=HOME_GROUP_KEYS.map(key=>({key,...HOME_CATEGORY_FILTERS[key]}));
 // with saved and followed beside them, this week's games (HomeFeatured, client),
 // the weekend towns, and the server-rendered links for search engines.
 export default async function Home(){
- const {picks,games,sports,weekend,towns,leagues}=await nearestEvents(12);
+ const {picks,lastDays,games,sports,weekend,towns,leagues}=await nearestEvents(12);
  return <div className="meets-discovery-home">
   <script type="application/ld+json" dangerouslySetInnerHTML={{__html:jsonLdScript(siteJsonLd())}}/>
-  <HomeFeatured initialPicks={picks} initialGames={games} initialSports={sports}/>
+  <HomeFeatured initialPicks={picks} initialLastDays={lastDays} initialGames={games} initialSports={sports}/>
   {weekend.length>0&&<section className="meets-home-weekend" aria-labelledby="home-weekend-title">
    <header className="meets-home-section-header"><div><p className="eyebrow">Ceļojumam</p><h2 id="home-weekend-title">Brīvdienās Latvijā</h2></div>
     <Link href="/pasakumi?period=weekend">Visi brīvdienās <span aria-hidden="true">→</span></Link></header>
