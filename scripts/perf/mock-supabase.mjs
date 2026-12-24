@@ -9,7 +9,8 @@
 // N (current events, default 4350), ENDED (ended events, default 300), SEED.
 // Control endpoints: /__stats, /__reset, /__catalog (ids and fields for scenarios, not
 // counted), /__mutate?n=5&drop=1 (a real change), /__touch (a change row, same content),
-// /__site-index?from=<app> and GET /api/site-index (the CDN copy of the site index).
+// /__site-index?from=<app> and GET /api/site-index (the CDN copy of the site index),
+// GET /api/catalogue-light (the CDN copy of the light catalogue) and /__cdn-reset.
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -105,7 +106,7 @@ async function functions(){
 }
 let FN=await functions();
 let stats={};
-let siteIndex=null;
+let siteIndex=null,cdnCatalogue=null;
 const note=(name,bytes)=>{const s=stats[name]??={calls:0,bytes:0};s.calls++;s.bytes+=bytes;};
 const send=(res,status,body)=>{res.writeHead(status,{'Content-Type':'application/json'});res.end(body);};
 const current=async()=>(await db.query(`select built_at::text b from meets_private.public_catalog_snapshot`)).rows[0].b;
@@ -142,6 +143,20 @@ http.createServer((req,res)=>{
     note('cdn:site-index',siteIndex?Buffer.byteLength(siteIndex):0);
     return siteIndex?send(res,200,siteIndex):send(res,404,'{}');
    }
+   // A stand-in for the CDN in front of the site's /api/catalogue-light (six hours in
+   // production): the first request fills it with the light catalogue of that moment,
+   // counted as a Supabase read; the next ones are served from the copy ("cdn:") until
+   // /__cdn-reset (the copy expired).
+   if(url.pathname==='/api/catalogue-light'){
+    if(url.search){note('cdn:catalogue-light (query, 404)',0);return send(res,404,'{}');}
+    if(!cdnCatalogue){
+     cdnCatalogue=(await db.query(`select to_json(public.meets_public_catalog_light_v2())::text r`)).rows[0].r;
+     note('meets_public_catalog_light_v2 (cdn fill)',Buffer.byteLength(cdnCatalogue));
+    }
+    note('cdn:catalogue-light',Buffer.byteLength(cdnCatalogue));
+    return send(res,200,cdnCatalogue);
+   }
+   if(url.pathname==='/__cdn-reset'){cdnCatalogue=null;return send(res,200,'{}');}
    if(url.pathname==='/__touch'){
     await db.exec(`insert into meets_private.public_catalog_changes default values; select meets_private.refresh_public_catalog();`);
     return send(res,200,JSON.stringify({version:await current()}));

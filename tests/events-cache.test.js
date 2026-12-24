@@ -9,10 +9,11 @@ const BUILT=['2026-11-27T10:00:00.123456+00:00','2026-11-27T10:05:00.654321+00:0
 // `version()` answers meets_public_catalog_version, `catalog(n)` the n-th full read.
 // `compact(n)` answers meets_public_catalog_compact, `light(n)` meets_public_catalog_light,
 // `since(body)` meets_public_catalog_light_since and `event(body)` meets_public_catalog_event,
-// `light2(n)` and `since2(body)` the v2 forms (by default: not there, 404).
-async function setup(name,{version,catalog=n=>({fetchedAt:BUILT[0],events:[{id:'e'+n,title:'T',date_from:day,status:'published'}]}),compact=null,light=null,since=null,event=null,page=null,neighbours=null,index=null,ended=null,light2=null,since2=null}){
+// `light2(n)` and `since2(body)` the v2 forms (by default: not there, 404), `cdn(n)` the
+// site's /api/catalogue-light (read only when SITE_INDEX_ORIGIN is set; by default 503).
+async function setup(name,{version,catalog=n=>({fetchedAt:BUILT[0],events:[{id:'e'+n,title:'T',date_from:day,status:'published'}]}),compact=null,light=null,since=null,event=null,page=null,neighbours=null,index=null,ended=null,light2=null,since2=null,cdn=null}){
  const original=globalThis.fetch,realNow=Date.now;
- const calls={full:0,version:0,compact:0,light:0,since:0,event:0,page:0,neighbours:0,index:0,light2:0,since2:0,bodies:[]};
+ const calls={full:0,version:0,compact:0,light:0,since:0,event:0,page:0,neighbours:0,index:0,light2:0,since2:0,cdn:0,bodies:[]};
  let now=realNow();
  const missing=()=>new Response('{"code":"PGRST202"}',{status:404});
  globalThis.fetch=async(url,init)=>{
@@ -28,6 +29,7 @@ async function setup(name,{version,catalog=n=>({fetchedAt:BUILT[0],events:[{id:'
   if(u.endsWith('/rpc/meets_public_event_page')){calls.page++;return page?page(body):missing();}
   if(u.endsWith('/rpc/meets_public_event_neighbours')){calls.neighbours++;return neighbours?neighbours(body):missing();}
   if(u.endsWith('/api/site-index')){calls.index++;return index?index():new Response('{}',{status:503});}
+  if(u.endsWith('/api/catalogue-light')){calls.cdn++;return cdn?cdn(calls.cdn,init):new Response('{}',{status:503});}
   if(u.endsWith('/rpc/meets_public_ended_event'))return Response.json(ended?ended(body):null);
   calls.full++;
   return Response.json(catalog(calls.full));
@@ -477,4 +479,74 @@ test('the server reads form v2 first, its changes in v2, and form v1 while the d
   // A copy read in form v1 asks for its changes in v1.
   assert.deepEqual([old.calls.since2,old.calls.since],[0,1]);
  }finally{old.restore();}
+});
+
+// New instances read the light catalogue through the CDN (/api/catalogue-light) and catch up
+// with the changes since; Supabase sends the version and the changes only.
+async function withCdn(name,options,check){
+ const before=process.env.SITE_INDEX_ORIGIN;
+ process.env.SITE_INDEX_ORIGIN='https://example.test';
+ const t=await setup(name,options);
+ try{await check(t);}
+ finally{t.restore();if(before===undefined)delete process.env.SITE_INDEX_ORIGIN;else process.env.SITE_INDEX_ORIGIN=before;}
+}
+const cdnCopy=(at,rows)=>()=>Response.json(toV2(lightAt(at,rows)));
+
+test('a new instance reads the light catalogue through the CDN when it is current',async()=>{
+ await withCdn('cdn-same',{version:()=>Response.json(BUILT[0]),cdn:cdnCopy(BUILT[0],[lightRow(1),lightRow(2)])},async t=>{
+  const data=await t.mod.readEventsCached();
+  assert.deepEqual(data.events.map(e=>e.title),['T1','T2']);
+  assert.equal(data.fullRecords,false);
+  assert.deepEqual([t.calls.cdn,t.calls.version,t.calls.light2,t.calls.since2,t.calls.full],[1,1,0,0,0]);
+  // Later refreshes work on the copy as before: changes only.
+  t.later(61_000);await t.mod.readEventsCached();await settle();await settle();
+  assert.deepEqual([t.calls.cdn,t.calls.version,t.calls.light2],[1,2,0]);
+ });
+});
+
+test('an older CDN copy is brought up to date with the changes since its build time',async()=>{
+ await withCdn('cdn-delta',{version:()=>Response.json(BUILT[1]),cdn:cdnCopy(BUILT[0],[lightRow(1),lightRow(2),lightRow(3)]),
+  since2:body=>Response.json(toV2({v:1,since:body.p_since,fetchedAt:BUILT[1],competitions:null,fields:LIGHT_FIELDS,rows:[lightRow(2,{title:'Jauns'})],removed:[id(3)]}))},async t=>{
+  const data=await t.mod.readEventsCached();
+  assert.deepEqual(data.events.map(e=>e.title),['T1','Jauns']);
+  assert.equal(data.fetchedAt,BUILT[1]);
+  assert.deepEqual([t.calls.cdn,t.calls.since2,t.calls.light2],[1,1,0]);
+  const [,body]=t.calls.bodies.find(([n])=>n==='meets_public_catalog_light_since_v2');
+  assert.equal(body.p_since,BUILT[0]);
+ });
+});
+
+test('the catalogue is read from Supabase when the CDN copy cannot be had or caught up',async()=>{
+ const supabase=()=>toV2(lightAt(BUILT[1],[lightRow(9)]));
+ // The changes since the copy are no longer kept (the database answers null).
+ await withCdn('cdn-no-delta',{version:()=>Response.json(BUILT[1]),cdn:cdnCopy(BUILT[0],[lightRow(1)]),since2:()=>Response.json(null),light2:supabase},async t=>{
+  assert.deepEqual((await t.mod.readEventsCached()).events.map(e=>e.title),['T9']);
+  assert.deepEqual([t.calls.cdn,t.calls.since2,t.calls.light2],[1,1,1]);
+ });
+ // The CDN or the site does not answer.
+ await withCdn('cdn-down',{version:()=>Response.json(BUILT[1]),light2:supabase},async t=>{
+  assert.deepEqual((await t.mod.readEventsCached()).events.map(e=>e.title),['T9']);
+  assert.deepEqual([t.calls.cdn,t.calls.light2],[1,1]);
+ });
+ // A copy newer than the version the database gives is not trusted.
+ await withCdn('cdn-newer',{version:()=>Response.json(BUILT[0]),cdn:cdnCopy(BUILT[1],[lightRow(1)]),light2:()=>toV2(lightAt(BUILT[0],[lightRow(9)]))},async t=>{
+  assert.deepEqual((await t.mod.readEventsCached()).events.map(e=>e.title),['T9']);
+  assert.deepEqual([t.calls.since2,t.calls.light2],[0,1]);
+ });
+ // The version cannot be read: the CDN read is let go and Supabase is read as before.
+ let signal=null;
+ await withCdn('cdn-no-version',{version:()=>new Response('{}',{status:500}),cdn:(n,init)=>{signal=init.signal;return Response.json(toV2(lightAt(BUILT[0],[lightRow(1)])));},light2:supabase},async t=>{
+  assert.deepEqual((await t.mod.readEventsCached()).events.map(e=>e.title),['T9']);
+  assert.equal(t.calls.light2,1);
+  assert.equal(signal?.aborted,true);
+ });
+});
+
+test('without the site address (previews, local builds) the CDN is not read',async()=>{
+ delete process.env.SITE_INDEX_ORIGIN;
+ const t=await setup('cdn-none',{version:()=>Response.json(BUILT[0]),cdn:cdnCopy(BUILT[0],[lightRow(1)]),light2:()=>toV2(lightAt(BUILT[0],[lightRow(9)]))});
+ try{
+  assert.deepEqual((await t.mod.readEventsCached()).events.map(e=>e.title),['T9']);
+  assert.deepEqual([t.calls.cdn,t.calls.version],[0,0]);
+ }finally{t.restore();}
 });
