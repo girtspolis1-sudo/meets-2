@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {DOCK_ITEMS,HEADER_ITEMS,SPORTS_PATH,navSection} from '../lib/nav-sections.js';
+import {DOCK_ITEMS,HEADER_ITEMS,SPORTS_PATH,isEmbedPath,navSection} from '../lib/nav-sections.js';
 
 test('the dock has Sākums, Karte, Pasākumi, Sports and Profils; saved events are in the profile',()=>{
  assert.deepEqual(DOCK_ITEMS.map(i=>i.label),['Sākums','Karte','Pasākumi','Sports','Profils']);
@@ -42,4 +42,11 @@ test('every dock item shows its name, and the name is the link\'s name',()=>{
  assert.match(css,/\.meets-dock-label\{[^}]*font-size:12px/);
  // No width (narrow phones included) hides or shrinks a name.
  assert.doesNotMatch(css,/meets-dock-label[^{]*\{[^}]*(max-width:0|opacity:0|font-size:(?!12px)\d+px)/);
+});
+
+test('pages shown in an iframe on other websites have no menu',()=>{
+ for(const path of ['/iegult/11111111-2222-3333-4444-555555555555','/iegult-vietu/11111111-2222-3333-4444-555555555555'])assert.equal(isEmbedPath(path),true,path);
+ for(const path of ['/','/iegult','/iegult-vietu','/vietas/x','/pasakumi/iegult','',null])assert.equal(isEmbedPath(path),false,String(path));
+ const dock=fs.readFileSync(new URL('../app/mobile-bottom-nav.jsx',import.meta.url),'utf8');
+ assert.match(dock,/isEmbedPath\(pathname\)/);
 });

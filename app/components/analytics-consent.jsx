@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import {Suspense,useEffect,useState} from 'react';
 import {usePathname,useSearchParams} from 'next/navigation';
+import {isEmbedPath} from '../../lib/nav-sections.js';
 import {CONSENT_EVENT,GA_ID,analyticsHost,pageLocation,pageTitle,readConsent,saveConsent,trackedPath} from '../../lib/analytics.js';
 
 // Loads Google Analytics only after "Pieņemt". Google signals and ad
@@ -48,7 +49,8 @@ export default function AnalyticsConsent(){
  const [open,setOpen]=useState(false);
  const [active,setActive]=useState(false);
  useEffect(()=>{
-  if(!analyticsHost(window.location.hostname))return;
+  // In an iframe on another website nothing is measured, so nothing is asked.
+  if(!analyticsHost(window.location.hostname)||isEmbedPath(window.location.pathname))return;
   setAllowed(true);
   const choice=readConsent();
   if(choice==='granted'&&trackedPath(window.location.pathname)){loadAnalytics();setActive(true);}
