@@ -31,6 +31,11 @@ Next.js 16 App Router + React 19 (plain JavaScript), Supabase (project `MEETS 2`
 - Public by link only: `/turniri/[token]` (published; `meets_shared_tournament`, youth tournaments hide results, coaches never shown), `/turniri/[token]/druka` (A4 sheets), court secretary `/rezultati/[token]` (`meets_scorer_tournament`, `meets_scorer_set_score`, limited to its court). Tournaments are not in the catalogue or on the map. A tournament can be linked to an event (`submission_id`, wizard `?event=<submission id>`); the event pages `/pasakumi/[id]` and `/ielugums/[token]` show its published tournaments through `meets_event_tournaments`.
 - Organizer roles: owner and admin manage the team; editor ("Rīkotājs") creates and manages; contributor ("Labotājs") edits existing events and tournaments but creates nothing; viewer reads. One event or tournament can be given to a person through an item invitation (`meets_item_access`). Check edit rights on one item with `meets_can_edit_item(kind, id, org)`, creating with `meets_org_can_edit`.
 
+## Venue class schedule
+
+- "Nodarbību grafiks" of a venue (`/vietas/[id]`, first tab when published) is one document per venue in `meets_venue_schedules`: `draft` (the organizer's team) and `published` (visitors). Its shape and all rules are pure functions in `lib/venue-schedule.js`, shared by the editor `/registre-vietu/grafiks?venue=<id>`, `/api/venue-schedule` and the page. Classes are not events: never in the catalogue, on the map or in the sitemap.
+- Write only through `meets_venue_schedule_save` (with the loaded `revision`; a newer one answers 409) and `meets_venue_schedule_publish`. The public copy is built in the database by `meets_private.venue_schedule_public`, which leaves out contacts without "Rādīt lapā" and what a reserved time is for; `publicSchedule()` is the same for the preview. A new field stays private until it is added to both.
+
 ## Sessions and admin
 
 - Read the signed-in session only through `lib/account-store.js` (`useAccountSession`, `freshSession`).
