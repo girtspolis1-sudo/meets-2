@@ -129,10 +129,13 @@
 .msearch-where-first .loc-pill{width:100%;justify-content:flex-start}
 .msearch-where-first .loc-pill .loc-pill-text{flex:1;text-align:left}
 @media(max-width:760px){
- .catalog>.eyebrow,.catalog>.lead{display:none}
+ .catalog>.eyebrow,.catalog:not(.listing-page)>.lead{display:none}
  .catalog.section{padding-top:4px}
- /* The bar names what the list shows; the page title stays for screen readers. */
- .catalog>h1{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+ /* The catalogue's bar names what the list shows; its title stays for screen readers.
+    Listing, league and sports pages keep their visible H1 and lead (UX audit 24.12.). */
+ .catalog:not(.listing-page)>h1{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+ .catalog.listing-page>h1{font-size:26px;line-height:1.15;letter-spacing:-.5px;margin:10px 0 6px}
+ .catalog.listing-page>.lead{font-size:15px;line-height:1.5;margin:0 0 10px}
  .catalog .catalog-long-running.is-closed{display:none}
  .catalog>.catalog-card-grid{margin-top:4px}
  /* 44px to tap; the pill inside is smaller. */

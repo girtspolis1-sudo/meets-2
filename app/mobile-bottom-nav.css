@@ -11,6 +11,7 @@
  --dock-glass:rgba(250,251,252,.4);
  --dock-ease:cubic-bezier(.2,.8,.2,1);
  position:fixed;z-index:1000;
+ transition:transform .2s var(--dock-ease);
  left:max(14px,env(safe-area-inset-left));right:max(14px,env(safe-area-inset-right));
  bottom:max(14px,env(safe-area-inset-bottom));
  max-width:440px;margin:0 auto;
@@ -83,7 +84,12 @@ body:has(.meets-mobile-bottom-nav) footer{padding-bottom:calc(var(--meets-dock-h
  .meets-dock-link:not(.active):hover{background:rgba(27,36,48,.08)}
  .meets-dock-map:hover{background-color:var(--karmins-dark)}
 }
+/* While the keyboard focus is in the page or the footer, the dock steps aside so it never
+   covers the focused element (scroll-padding alone does not help); it comes back as soon as
+   the focus reaches it. */
+body:has(main :focus-visible,footer :focus-visible) .meets-mobile-bottom-nav{transform:translateY(calc(100% + 24px))}
 @media(prefers-reduced-motion:reduce){
+ .meets-mobile-bottom-nav{transition:none}
  .meets-dock-link,.meets-dock-label,.meets-dock-map{transition:none}
 }
 /* Without see-through glass the capsule turns nearly opaque, so icons stay legible. */
