@@ -7,7 +7,7 @@ import {useLocationChoice} from '../lib/location-store.js';
 import {eventPath} from '../lib/seo.js';
 import {cardDate,cardImage,cardLocation} from '../lib/discovery-card.js';
 import {rigaTodayIso} from '../lib/event-date.js';
-import {HOME_PERIODS,gameSports,homeGames,homeSelection} from '../lib/home-picks.js';
+import {HOME_PERIODS,emptyListText,gameSports,homeGames,homeSelection} from '../lib/home-picks.js';
 import {HOME_CATEGORY_FILTERS,HOME_GROUP_KEYS} from '../lib/home-category-filters.js';
 import {catalogueHref,whereLabel} from '../lib/home-search.js';
 import {isPointChoice} from '../lib/location-choice.js';
@@ -83,7 +83,7 @@ export default function HomeFeatured({initialPicks=[],initialGames=[],initialSpo
     onClick={()=>setTopic(topic===k?'':k)}><CategoryIcon name={k}/><span>{HOME_CATEGORY_FILTERS[k].title}</span></button>)}</div>
   </section>
   {/* Phones get their own list (home-phone.jsx) with the place sheet; the rest is drawn for wider screens. */}
-  <HomePhone events={all} today={today} initialPicks={initialPicks} initialGames={initialGames} topic={topic}/>
+  <HomePhone events={all} today={today} initialPicks={initialPicks} initialGames={initialGames} topic={topic} onTopic={setTopic}/>
   <div className="desktop-only meets-home-desktop">
   <section className="meets-home-discovery" aria-labelledby="featured-events-title">
    <div className={'meets-home-featured-layout'+(side?'':' no-side')}>
@@ -94,9 +94,11 @@ export default function HomeFeatured({initialPicks=[],initialGames=[],initialSpo
      {error&&<p className="meets-discovery-error" role="alert">{error} <button type="button" onClick={refresh}>Mēģināt vēlreiz</button></p>}
      {loading&&!data&&!initialPicks.length?<div className="meets-home-loading" role="status">Ielādējam aktuālos pasākumus…</div>:
       selection.events.length?<div className="meets-discovery-grid">{selection.events.map(event=><DiscoveryEventCard key={event.id} event={event} actions/>)}</div>:
-      <div className="meets-home-empty"><strong>{periodLabel||topicLabel?'Šeit pagaidām nekā nav: '+[periodLabel,topicLabel].filter(Boolean).join(', ')+'.':'Tuvākajām dienām pasākumu pagaidām nav.'}</strong>
+      <div className="meets-home-empty"><strong>{emptyListText(period,topic)}</strong>
        <p>{periodLabel||topicLabel?'Pamēģini citu laiku, tēmu vai vietu.':'Apskati kartē, kas notiek tev tuvumā.'}</p>
-       {periodLabel||topicLabel?<button type="button" className="button" onClick={()=>{setPeriod('');setTopic('');}}>Rādīt visu tuvākajās dienās</button>:<Link className="button primary" href="/karte">Atvērt karti →</Link>}</div>}
+       {topic&&<button type="button" className="button" onClick={()=>setTopic('')}>Visas tēmas</button>}
+       {period&&<button type="button" className="button" onClick={()=>setPeriod('')}>Rādīt tuvākās dienas</button>}
+       {!periodLabel&&!topicLabel&&<Link className="button primary" href="/karte">Atvērt karti →</Link>}</div>}
     </div>
     {side&&<aside className="meets-home-side" aria-label="Tavi pasākumi">
      {saved.length>0&&<div className="meets-home-side-card">

@@ -124,3 +124,19 @@ test('phone list: today\'s finished events drop off once the clock is known',asy
  assert.deepEqual(nearList(events,today,{period:'today',clock:11*60}).events.map(e=>e.id),['later']);
  assert.deepEqual(nearList(events,today,{period:'today'}).events.map(e=>e.id),['done','later']);
 });
+
+test('"Tuvākajās dienās" reaches 14 days ahead; an empty list says when, in one sentence',async()=>{
+ const {HOME_NEAR_DAYS,emptyListText,homeSelection}=await import('../lib/home-picks.js');
+ const today='2026-12-24';
+ const ev=(id,date_from)=>({id,title:id,date_from,date_to:date_from,primary_category:'Koncerts',latitude:56.95,longitude:24.1});
+ const events=[ev('soon','2026-12-26'),ev('edge','2027-01-06'),ev('far','2027-03-21')];
+ assert.equal(HOME_NEAR_DAYS,14);
+ assert.deepEqual(homeSelection(events,today).events.map(e=>e.id),['soon','edge'],'a concert in 87 days is not "near"');
+ assert.deepEqual(homeSelection(events,today,{period:'today'}).events,[]);
+ assert.equal(emptyListText('7days','music'),'Nākamajās 7 dienās šādu pasākumu nav.');
+ assert.equal(emptyListText('7days'),'Nākamajās 7 dienās pasākumu nav.');
+ assert.equal(emptyListText('today','markets'),'Šodien šādu pasākumu nav.');
+ assert.equal(emptyListText('tomorrow'),'Rīt pasākumu nav.');
+ assert.equal(emptyListText('weekend','stage'),'Brīvdienās šādu pasākumu nav.');
+ assert.equal(emptyListText('','culture'),'Tuvākajās dienās šādu pasākumu nav.');
+});
