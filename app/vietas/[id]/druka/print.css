@@ -15,10 +15,10 @@
 .vsp-days time,.vsp-days strong{font-size:12pt;line-height:5.4mm}
 .vsp-days time{font-variant-numeric:tabular-nums;font-weight:500}
 .vsp-days .is-reserved strong{font-weight:500}
-.vsp-sheet footer{display:flex;align-items:center;gap:5mm;padding-top:3mm;border-top:.25mm solid var(--beidzies)}
-.vsp-sheet footer svg{flex:none;width:18mm;height:18mm;fill:var(--tinte)}
-.vsp-sheet footer div{flex:1;min-width:0;display:grid;gap:1mm;overflow-wrap:anywhere}
-.vsp-sheet footer>span{flex:none}
+.vsp-foot{display:flex;align-items:center;gap:5mm;padding-top:3mm;border-top:.25mm solid var(--beidzies)}
+.vsp-foot svg{flex:none;width:18mm;height:18mm;fill:var(--tinte)}
+.vsp-foot div{flex:1;min-width:0;display:grid;gap:1mm;overflow-wrap:anywhere}
+.vsp-foot>span{flex:none}
 @media print{
  /* A named page: the site's other print sheets set a global portrait @page. */
  @page grafiks{size:A4 landscape;margin:10mm}

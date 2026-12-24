@@ -46,12 +46,12 @@ export default async function VenueSchedulePrint({params,searchParams}){
     <ul>{entries.map(item=>{const person=item.reserved?null:personOf(schedule,item);return <li key={item.key} className={item.reserved?'is-reserved':undefined}>
      <time>{item.from}–{item.to}</time><strong>{itemTitle(item)}</strong>{person&&<span>{person.name}</span>}</li>;})}</ul>
    </section>)}</div>
-   <footer>
+   <div className="vsp-foot">
     <svg viewBox={`-2 -2 ${qr.size+4} ${qr.size+4}`} role="img" aria-label="QR kods uz vietas lapu" shapeRendering="crispEdges"><rect x="-2" y="-2" width={qr.size+4} height={qr.size+4} fill="#fff"/><path d={qr.d}/></svg>
     <div><strong>Aktuālais grafiks un kontakti: {link.replace(/^https?:\/\/(www\.)?/,'')}</strong>
      <span>{[venue.address,notes].filter(Boolean).join(' · ')}</span></div>
     <span>Drukāts {dateLabel(today)} · meets.lv</span>
-   </footer>
+   </div>
   </article>)}
  </div>;
 }

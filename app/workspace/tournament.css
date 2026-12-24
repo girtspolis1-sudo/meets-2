@@ -457,7 +457,8 @@
  body:has(.tn-sheet) main#saturs{margin:0!important;padding:0!important;max-width:none!important}
 }
 @media print{
- .tn-print-screen{display:block;padding:0;background:#fff}
+ /* Without justify-items:normal new Chrome centres the sheets and makes them as narrow as their text. */
+ .tn-print-screen{display:block;justify-items:normal;padding:0;background:#fff}
 }
 @media print{
  .tn-print-toolbar,.tn-print-note,.tn-print-hint{display:none!important}

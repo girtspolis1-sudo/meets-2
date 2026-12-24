@@ -8,7 +8,7 @@ export default function PrintFit({width=794}){
  useEffect(()=>{
   const box=ref.current?.parentElement;
   if(!box)return;
-  const fit=()=>box.style.setProperty('--tn-zoom',String(Math.max(.3,Math.min(1,(box.clientWidth-16)/width))));
+  const fit=()=>box.style.setProperty('--tn-zoom',String(Math.max(.2,Math.min(1,(box.clientWidth-16)/width))));
   fit();
   window.addEventListener('resize',fit);
   return()=>window.removeEventListener('resize',fit);
