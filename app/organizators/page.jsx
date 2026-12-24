@@ -18,6 +18,7 @@ import {SOCIAL_NETWORKS,cleanSocialLinks,socialLabel} from '../../lib/social-lin
 import {organizerPath} from '../../lib/organizer-path.js';
 import {flyerPath,sharePath} from '../../lib/shared-event.js';
 import CreateChoice from './quick-event.jsx';
+import EventClaims from './event-claims.jsx';
 
 const SESSION='meets_user_session_v1';
 const PANELS=new Set(['overview','events','tournaments','venues','team','profile']);
@@ -687,6 +688,7 @@ function OrganizerPageInner(){
     <p><strong>Publisks</strong> pasākums pēc meets.lv pārbaudes ir kartē un sarakstā{activeOrg?.is_public?' un rīkotāja profilā':''}. <strong>Privāts</strong> ir pieejams tikai ar saiti. <strong>Melnrakstu</strong> redz tikai rīkotāja komanda.</p>
     {!activeOrg?.is_public&&<p className="org-reach-warn">Rīkotāja profils nav publisks, tāpēc pasākumi rīkotāja lapā nav redzami.{canEdit&&<> <button type="button" className="text-button" onClick={()=>choosePanel('profile')}>Publiskot profilu</button></>}</p>}
    </div>
+   <EventClaims organizationId={orgId}/>
    <div className="org-status-tabs" role="group" aria-label="Statuss">
     {STATUS_TABS.filter(([key])=>key==='all'||statusCounts[key]||filters.status===key).map(([key,label])=><button key={key} type="button" aria-pressed={filters.status===key} className={filters.status===key?'active':''} onClick={()=>changeFilter('status',key)}>{label}<span>{statusCounts[key]||0}</span></button>)}
    </div>
