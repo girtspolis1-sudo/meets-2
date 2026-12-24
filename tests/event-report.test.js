@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {REPORT_KINDS,addReported,cleanReport,openReports,reportKindLabel,reportedKinds} from '../lib/event-report.js';
 
 const ID='9847198C-66d5-4bd1-8f2e-3b2f3a86bb51',id=ID.toLowerCase();
-const sql=readFileSync(new URL('../supabase/migrations/20261225091000_event_reports.sql',import.meta.url),'utf8');
+const sql=readFileSync(new URL('../supabase/migrations/20261224192109_event_reports.sql',import.meta.url),'utf8');
 
 test('a report is checked and its text made one line',()=>{
  assert.deepEqual(cleanReport({event_id:ID,kind:'time',message:'  Sākas\n plkst. 19  '}),{event:id,kind:'time',message:'Sākas plkst. 19'});

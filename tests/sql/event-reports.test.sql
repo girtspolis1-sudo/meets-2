@@ -1,4 +1,4 @@
--- Rules of supabase/migrations/20261225091000_event_reports.sql. Every check raises on failure.
+-- Rules of supabase/migrations/20261224192109_event_reports.sql. Every check raises on failure.
 \set ON_ERROR_STOP on
 begin;
 insert into public.admin_users values('00000000-0000-0000-0000-0000000000aa');

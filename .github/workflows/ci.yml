@@ -221,7 +221,7 @@ jobs:
       - name: Test reports about mistakes in events
         run: |
           psql -v ON_ERROR_STOP=1 -q -f tests/sql/event-reports-stub.sql
-          psql -v ON_ERROR_STOP=1 -q -f supabase/migrations/20261225091000_event_reports.sql
+          psql -v ON_ERROR_STOP=1 -q -f supabase/migrations/20261224192109_event_reports.sql
           psql -v ON_ERROR_STOP=1 -q -f tests/sql/event-reports.test.sql
 
   mobile-ux-smoke:

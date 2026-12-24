@@ -6,7 +6,7 @@
 -- none. Within 500 m of the stored border (Valka/Valga) a Latvian event stays Latvian:
 -- FK Valka's games are Latvian games (decided 24.12.2026), though the geocoder ends their
 -- address with «Valga … Igaunija» (meets_private.point_matches_country,
--- 20261225092000_point_country_guard.sql).
+-- 20261224192155_point_country_guard.sql).
 -- The same rule runs on every later write (trigger a_country_from_address_before_write, the
 -- first BEFORE trigger), so the next import does not file them under LV again.
 -- No event is deleted; only country_code changes.

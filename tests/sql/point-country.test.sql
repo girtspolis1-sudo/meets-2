@@ -2,7 +2,7 @@
 -- Runs after tests/sql/stub-schema.sql and the location migrations of 11.11. (the real
 -- Latvian border in meets_private.country_borders), as in CI location-sql-tests.
 -- Prepares what the stub lacks, applies
---   supabase/migrations/20261225092000_point_country_guard.sql
+--   supabase/migrations/20261224192155_point_country_guard.sql
 --   supabase/migrations/20261225092100_country_from_address.sql
 -- and checks the guard in its three places, the country from the address and the data fix.
 
@@ -49,7 +49,7 @@ insert into public.event_locations(event_id,venue_name,address_raw,country_code,
   ('00000000-0000-0000-0000-0000000000a4','Valga','Valga city, Valga vald, Valga County, Igaunija','LV',st_setsrid(st_makepoint(26.031563,57.777034),4326)::geography,'venue',now()),
   ('06540b6e-705e-4e4c-8c4d-aa91d6b0534c','Rīdzene','97C, Krišjāņa Barona iela, Rīga, LV-1012, Latvija','EE',st_setsrid(st_makepoint(24.14083,56.96238),4326)::geography,'venue',now());
 
-\i supabase/migrations/20261225092000_point_country_guard.sql
+\i supabase/migrations/20261224192155_point_country_guard.sql
 do $$ begin
   if not exists (select 1 from pg_trigger where tgname='zz_apply_saved_location_mapping_before_write') then
     create trigger zz_apply_saved_location_mapping_before_write before insert or update on public.event_locations
