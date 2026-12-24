@@ -43,6 +43,8 @@ html:has(.hb-hero),body:has(.hb-hero){overflow-x:clip}
 .hb-go:focus-visible{outline:3px solid white;outline-offset:2px}
 .hb-under{margin:16px 0 0;text-align:center;font-size:14px;color:var(--migla)}
 .hb-under a{color:white;font-weight:800;text-decoration:underline;text-underline-offset:3px}
+/* On the photo a karmīns ring is 2,5 : 1; white is visible on every part of it. */
+.hb-under a:focus-visible{outline:2px solid white;outline-offset:3px}
 
 /* Panels: Kur under the whole bar, Kad and Ko under their own field */
 .hb-panel{position:absolute;left:0;right:0;top:86px;z-index:40;padding:22px 24px 24px;border-radius:22px;background:white;color:var(--tinte);text-align:left;box-shadow:0 24px 60px rgba(0,0,0,.28)}

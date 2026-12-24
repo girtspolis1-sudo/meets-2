@@ -1,5 +1,6 @@
 import {readCatalogDetails,readEventsCached} from '../../../lib/events-server.js';
-import {encodeCatalog,catalogEtag,sameEtag} from '../../../lib/catalog-wire.js';
+import {HOME_WINDOW_DAYS,catalogWindow,encodeCatalog,catalogEtag,sameEtag} from '../../../lib/catalog-wire.js';
+import {rigaTodayIso} from '../../../lib/event-date.js';
 
 export const dynamic='force-dynamic';
 
@@ -10,13 +11,29 @@ function payloadText(catalog,full){
  if(!encoded.has(catalog))encoded.set(catalog,JSON.stringify(full?catalog:encodeCatalog(catalog)));
  return encoded.get(catalog);
 }
+// The home page's part (?window=8, lib/catalog-wire.js): once per catalogue copy and day.
+const parts=new WeakMap();
+function partOf(catalog,today){
+ const kept=parts.get(catalog);
+ if(kept?.today===today)return kept.part;
+ const part=catalogWindow(catalog,today,HOME_WINDOW_DAYS);
+ parts.set(catalog,{today,part});
+ return part;
+}
 
 export async function GET(request){
  try{
   // ?full=1 returns, by event id, every public field the list leaves out (Excel export:
   // the browser merges it into the rows it shows); the default is the light list.
-  const full=new URL(request.url).searchParams.get('full')==='1';
-  const catalog=full?await readCatalogDetails():await readEventsCached();
+  const params=new URL(request.url).searchParams;
+  const full=params.get('full')==='1';
+  // ?window=8: only the coming 8 days, for the home page (about a fifth of the list).
+  // Any other value is refused, so the CDN keeps one copy of it.
+  const days=params.get('window');
+  if(days!==null&&(days!==String(HOME_WINDOW_DAYS)||full))
+   return Response.json({error:'window var būt tikai '+HOME_WINDOW_DAYS+'.'},{status:400,headers:{'Cache-Control':'public, max-age=3600'}});
+  const whole=full?await readCatalogDetails():await readEventsCached();
+  const catalog=days?partOf(whole,rigaTodayIso()):whole;
   // Public data: the CDN may answer for a minute, and for up to an hour after that it
   // answers at once from its last copy while it fetches a fresh one in the background.
   // So a visitor does not wait for a server instance that has to read the whole

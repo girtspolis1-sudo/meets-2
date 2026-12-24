@@ -66,7 +66,7 @@ export default function DayHistogram({bars,from,to,count,onRange,quick,period,on
    <div className="mhist-side">
     <span className="mhist-range">{rangeLabel(bars[chosen.a].date,bars[chosen.b].date)}<b>{count}</b></span>
     <div className="mhist-quick" role="group" aria-label="Ātrā izvēle">
-     {quick.map(q=><button key={q.key} type="button" aria-pressed={period===q.key} className={period===q.key?'on':''} onClick={()=>onQuick(q.key)}>{q.label}</button>)}
+     {quick.map(q=><button key={q.key} type="button" aria-pressed={period===q.key} className={period===q.key?'on':''} onClick={()=>onQuick(q.key)}>{q.short?<><span className="mhist-long">{q.label}</span><span className="mhist-short">{q.short}</span></>:q.label}</button>)}
     </div>
    </div>
   </div>

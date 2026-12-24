@@ -136,3 +136,16 @@ test('eventMoreLinks gives the same links from the indexable paths as from the e
  for(const event of events)
   assert.deepEqual(eventMoreLinks(event,null,'2026-12-15',{indexable:(_p,path)=>paths.has(path)}),eventMoreLinks(event,events,'2026-12-15'));
 });
+
+test('topic, town and time pages say "Latvijā" and list Latvia only; league pages keep games abroad',()=>{
+ const list=[
+  ev('lv1','2026-12-26',{event_type:'performance',primary_category:'Teātris'}),
+  ev('ee1','2026-12-26',{event_type:'performance',primary_category:'Teātris',country_code:'EE',municipality:null}),
+  ev('lt1','2026-12-27',{event_type:'performance',primary_category:'Teātris',country_code:'LT',municipality:null}),
+  ev('g1','2026-12-27',{event_type:'sports_match',competition_name:'Baltijas līga',country_code:'EE',municipality:null}),
+  ev('g2','2026-12-28',{event_type:'sports_match',competition_name:'Baltijas līga'})
+ ];
+ assert.deepEqual(listing(list,{category:'stage'},'2026-12-24').events.map(e=>e.id),['lv1']);
+ assert.ok(listing(list,{time:'sonedel',municipality:'Rīgas valstspilsēta'},'2026-12-24').events.every(e=>!e.country_code||e.country_code==='LV'));
+ assert.deepEqual(listing(list,{league:'baltijas-liga'},'2026-12-24').events.map(e=>e.id),['g1','g2']);
+});

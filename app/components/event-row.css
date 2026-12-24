@@ -85,6 +85,16 @@
  .erow-footer{grid-column:1/-1}
  .erow-map .erow-info{grid-column:2}
  .erow-map .erow-actions{grid-column:3;grid-row:1}
+ /* Event lists (event-link-list): a short row as CompactEventRow, about 90px, with the
+    heart only (44 × 44). The map, calendar and share are on the event's page. */
+ .event-link-list li.erow{row-gap:0;padding:10px 12px}
+ .event-link-list .erow .erow-info{grid-column:2}
+ .event-link-list .erow .erow-title{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+ .event-link-list .erow .erow-facts{flex-wrap:nowrap}
+ .event-link-list .erow .erow-place{white-space:nowrap}
+ .event-link-list .erow :is(.erow-theme,.elist-map,.elist-icon){display:none}
+ .event-link-list .erow .elist-buttons{grid-column:3;grid-row:1}
+ .event-link-list .erow .elist-buttons .meets-card-favorite-button{width:44px;height:44px;border-radius:12px}
 }
 
 /* Admin (prompt_vienoti_pasakumi.md, step 5): the same tile, smaller, in the

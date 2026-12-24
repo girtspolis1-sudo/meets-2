@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import {DOCK_ITEMS,HEADER_ITEMS,SPORTS_PATH,navSection} from '../lib/nav-sections.js';
 
 test('the dock has Sākums, Karte, Pasākumi, Sports and Profils; saved events are in the profile',()=>{
@@ -28,4 +29,17 @@ test('one section is marked for each page',()=>{
  assert.equal(navSection('/organizators/pieteikt'),'profile');
  assert.equal(navSection('/privatums'),null);
  assert.equal(navSection('/pasakumiX'),null);
+});
+
+// UX audit 24.12.2026 (round 7, variant A): every dock item shows its name, 12 px, under
+// the icon, at every width; the visible name names the link, so no aria-label repeats it.
+test('every dock item shows its name, and the name is the link\'s name',()=>{
+ const jsx=fs.readFileSync(new URL('../app/mobile-bottom-nav.jsx',import.meta.url),'utf8');
+ const css=fs.readFileSync(new URL('../app/mobile-bottom-nav.css',import.meta.url),'utf8');
+ assert.doesNotMatch(jsx,/aria-label=\{item\.label\}/);
+ assert.match(jsx,/<span className="meets-dock-label">\{item\.label\}<\/span>/);
+ assert.match(jsx,/<span className="meets-dock-map-label">\{MAP\.label\}<\/span>/);
+ assert.match(css,/\.meets-dock-label\{[^}]*font-size:12px/);
+ // No width (narrow phones included) hides or shrinks a name.
+ assert.doesNotMatch(css,/meets-dock-label[^{]*\{[^}]*(max-width:0|opacity:0|font-size:(?!12px)\d+px)/);
 });

@@ -1,6 +1,7 @@
 import test from 'node:test';
+import {priceLabel} from '../lib/event-price.js';
 import assert from 'node:assert/strict';
-import {periodKey,periodRange,weekendRange,dayGroup,whenLabel,nearbyGroups,distanceLabel,countLabel,priceLabel,widerOptions,periodPhrase} from '../lib/map-nearby.js';
+import {periodKey,periodRange,weekendRange,dayGroup,whenLabel,nearbyGroups,distanceLabel,countLabel,widerOptions,periodPhrase} from '../lib/map-nearby.js';
 
 // 2026-10-28 is a Wednesday, 2026-10-30 a Friday, 2026-11-01 a Sunday.
 test('periods are rolling windows; old link names still work',()=>{

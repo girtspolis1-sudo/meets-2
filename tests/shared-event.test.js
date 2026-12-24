@@ -61,7 +61,7 @@ test('place lines for in-person, online and hybrid events',()=>{
 
 test('price line and excerpt',()=>{
  assert.equal(priceLine({price_status:'free'}),'Bezmaksas');
- assert.equal(priceLine({price_status:'paid',price_min:5,price_max:10}),'5–10 €');
+ assert.equal(priceLine({price_status:'paid',price_min:5,price_max:10}),'no 5 €');
  assert.equal(priceLine({price_status:'paid'}),'Maksas');
  assert.equal(priceLine({price_status:'unknown'}),'');
  const long='vārds '.repeat(200);

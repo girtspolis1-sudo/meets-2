@@ -1,5 +1,7 @@
 import Link from 'next/link';
 import EventLinkList from '../../../components/event-link-list.jsx';
+import PhoneMore from '../../../components/phone-more.jsx';
+import {dayGroups,phoneSplit} from '../../../../lib/phone-more.js';
 import SportLevelLinks from '../level-links.jsx';
 import LeagueList from '../league-list.jsx';
 import YouthFilter from './youth-filter.jsx';
@@ -58,7 +60,13 @@ export default async function YouthSportsPage(){
   {shown.length>0&&<section className="sport-section" aria-labelledby="youth-games-title">
    <h2 id="youth-games-title">Tuvākās spēles</h2>
    <YouthFilter sports={sports} ages={ages} total={total}/>
-   <EventLinkList events={shown} className="youth-games" rowProps={e=>({'data-sport':sportIcon(e)?.label||'','data-age':gameAge(e)})}/>
+   {/* Phones: the first days (about 30 rows), the rest under "Rādīt vēl N"; a chosen
+       sport or age opens it all (youth-filter.jsx). */}
+   {(()=>{const days=phoneSplit(dayGroups(shown,today));const rows=e=>({'data-sport':sportIcon(e)?.label||'','data-age':gameAge(e)});
+    return <>
+     <EventLinkList events={days.shown.flatMap(g=>g.events)} className="youth-games" rowProps={rows}/>
+     {days.hidden>0&&<PhoneMore count={days.hidden}><EventLinkList events={days.rest.flatMap(g=>g.events)} className="youth-games" rowProps={rows}/></PhoneMore>}
+    </>;})()}
    {total>SHOWN&&<p className="listing-more">Rādītas tuvākās {SHOWN}. Pārējās atradīsi līgu lapās augstāk.</p>}
   </section>}
  </section>;

@@ -20,7 +20,9 @@ import {CLUSTER_MAX_ZOOM,radiusForView} from '../../lib/map-cluster.js';
 import {useAdminSession} from '../use-admin-session.js';
 import {placeFromEvent} from '../../lib/location-follow.js';
 import {useSearchParams,useRouter,usePathname} from 'next/navigation';
-import {eventGroup,HOME_CATEGORY_FILTERS,HOME_GROUP_KEYS,AUDIENCE_FILTERS,audienceKey,matchesAudience,homeCategoryKey,matchesHomeCategory,sourceType,SOURCE_TYPES,SOURCE_TYPE_BODY,SOURCE_TYPE_LABELS,SPORT_TYPES} from '../../lib/home-category-filters.js';
+import {matchesPriceChoice,priceKind} from '../../lib/event-price.js';
+import {HOME_CATEGORY_FILTERS,HOME_GROUP_KEYS,AUDIENCE_FILTERS,audienceKey,matchesAudience,homeCategoryKey,sourceType,SOURCE_TYPES,SOURCE_TYPE_BODY,SOURCE_TYPE_LABELS,SPORT_TYPES} from '../../lib/home-category-filters.js';
+import {eventGroup,matchesHomeCategory} from '../../lib/event-group.js';
 import {useEvents} from '../../lib/use-events.js';
 import {eventDateState,hasEventEnded,rigaClockMinutes,rigaTodayIso} from '../../lib/event-date.js';
 import {addRasterLayer,enableMapLibre,hasWebGL,loadLeaflet,removeLayerSafe,requestedMapMode} from '../../lib/leaflet-runtime.js';
@@ -184,7 +186,8 @@ export default function OsmEventMap(){
  useEffect(()=>{if(placeList.length!==1)setAreaFilter('');},[municipality]);
  const [mapZoom,setMapZoom]=useState(0);
  const hidePinsRef=useRef(false),areaLayerRef=useRef(null);
- const [country,setCountry]=useState(searchParams.get('country')||'');
+ // ?country=ALL ("Visas valstis" on the home page): every country, as without a filter.
+ const [country,setCountry]=useState(()=>{const c=String(searchParams.get('country')||'').toUpperCase();return c==='ALL'?'':c;});
  const [from,setFrom]=useState(searchParams.get('from')||'');
  const [to,setTo]=useState(searchParams.get('to')||'');
  // null until we know whether a place was chosen: then 30 km around it, otherwise all of Latvia.
@@ -252,6 +255,8 @@ export default function OsmEventMap(){
     known=true;wholeCountry=saved.source==='fallback';savedRadius=saved.radiusKm;
     setUserLocation(saved);setLocationQuery(wholeCountry?'':saved.label);
    }
+   // A country in the address (the home page's "Rādīt kartē"): the place is said, no question.
+   if(searchParams.has('country')){known=true;wholeCountry=true;savedRadius=0;}
    setRadiusKm(current=>current??(known&&!wholeCountry?savedRadius:0));
    // First visit: offer a place. If the browser already allows location, use it without asking.
    if(searchParams.has('org'))setRadiusKm(0);
@@ -415,7 +420,7 @@ export default function OsmEventMap(){
   if(category&&e.primary_category!==category)return false;
   if(eventSearch&&!matchesText(e,eventSearch))return false;
   // The quick "Maksas" choice also covers partly paid events.
-  if(!anyPrice&&price&&e.price_status!==price&&!(price==='paid'&&e.price_status==='mixed'))return false;
+  if(!anyPrice&&price&&!matchesPriceChoice(e,price,{paidIncludesMixed:true}))return false;
   if(!anyPlace&&placeSet.size&&!placeSet.has(e.municipality))return false;
   if(!anyPlace&&!anyArea&&areaFilter&&(areaOf(e)||'Citur')!==areaFilter)return false;
   if(country&&e.country_code!==country)return false;
@@ -433,7 +438,7 @@ export default function OsmEventMap(){
  const priceCounts=useMemo(()=>{
   const counts={'':0,free:0,paid:0};
   for(const e of events){if(!matchesWith(e,{anyPrice:true}))continue;counts['']++;
-   if(e.price_status==='free')counts.free++;else if(e.price_status==='paid'||e.price_status==='mixed')counts.paid++;}
+   const kind=priceKind(e);if(kind==='free')counts.free++;else if(kind==='paid')counts.paid++;}
   return counts;
  },[events,matchesWith]);
  const onlineCount=useMemo(()=>events.filter(e=>['online','hybrid'].includes(e.attendance_mode)&&matchesWith(e,{anyOnline:true})).length,[events,matchesWith]);
@@ -1005,7 +1010,7 @@ export default function OsmEventMap(){
  function chooseDays(start,end){setPeriodMode('manual');setFrom(start);setTo(end);}
  const dayChart=stacked=><DayHistogram stacked={stacked} bars={dayBars} from={from} to={to}
   count={countLabel(placeScopeEvents.length)} onRange={chooseDays} period={periodMode} onQuick={changePeriod}
-  quick={[{key:'today',label:'Šodien'},{key:'weekend',label:'Brīvdienās'},{key:'7days',label:'7 d.'},{key:'30days',label:'30 d.'}]}/>;
+  quick={[{key:'today',label:'Šodien'},{key:'weekend',label:'Brīvdienās'},{key:'7days',label:'7 dienas',short:'7 d.'},{key:'30days',label:'30 dienas',short:'30 d.'}]}/>;
  // The local government the pointer is on in the desktop Kur panel; its card sits in the left column.
  const [heatFocus,setHeatFocus]=useState('');
  useEffect(()=>{if(panel==='where')setHeatFocus(placeList[0]||'');},[panel]);
