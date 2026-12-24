@@ -1,4 +1,5 @@
 'use client';
+import MunicipalityFollowButton from '../components/municipality-follow-button.jsx';
 import Icon from '../components/line-icon.jsx';
 import {useState} from 'react';
 import {MUNICIPALITIES,TILE_COLUMNS,TILE_ROWS,heatLevels} from '../../lib/lv-municipalities.js';
@@ -100,6 +101,7 @@ function LatviaMap({counts,levels,selected,focus,onTap,current,topics,onOpen,onT
   </div></div>
   {current?<div className="mlv-card">
    <span><strong>{current.name}</strong><small>{countLabel(counts.get(current.name)||0)}{topics.get(current.name)?.length?' · '+topics.get(current.name).join(', '):''}</small></span>
+   <MunicipalityFollowButton name={current.name} className="mlv-add" iconOnly/>
    <button type="button" className="mlv-add" onClick={()=>onToggle(current.name)} aria-pressed={isSelected(current.name)} aria-label={(isSelected(current.name)?'Noņemt ':'Pievienot ')+current.name}>{isSelected(current.name)?'✓':'+'}</button>
    <button type="button" className="mlv-open" onClick={()=>onOpen(current.name)} disabled={!counts.get(current.name)}>Atvērt</button>
   </div>:<p className="mheat-hint">Pieskaries aplim. Jo lielāks un tumšāks aplis, jo vairāk pasākumu.</p>}
@@ -117,6 +119,7 @@ export function MunicipalityCard({name,counts,topics,selected,onOpen,onToggle}){
   <div className="mheat-card-actions">
    <button type="button" className="mheat-open" onClick={()=>onOpen(m.name)} disabled={!n}>Atvērt novadu</button>
    <button type="button" className="mheat-add" onClick={()=>onToggle(m.name)} aria-pressed={on} aria-label={(on?'Noņemt ':'Pievienot ')+m.name}>{on?<Icon name="check" size={15}/>:<Icon name="plus" size={15}/>}</button>
+   <MunicipalityFollowButton name={m.name} className="mheat-add" iconOnly/>
   </div>
  </div>;
 }

@@ -105,4 +105,6 @@ test('analytics never sends share tokens, private titles or e-mails',async()=>{
  assert.equal(analyticsHost('meets.lv'),true);
  assert.equal(analyticsHost('meets-2-git-branch.vercel.app'),false);
  assert.equal(trackedPath('/admin/pasakumi'),false);
+ assert.equal(trackedPath('/iegult-vietu/11111111-2222-3333-4444-555555555555'),false);
+ assert.equal(trackedPath('/iegult/11111111-2222-3333-4444-555555555555'),false);
 });

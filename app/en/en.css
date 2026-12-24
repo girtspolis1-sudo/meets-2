@@ -1,0 +1,51 @@
+/* The English pages (/en). Lists use the site's rows (components/event-row.css) and the
+   listing page's headings (meets-theme.css); here are only the parts they do not have. */
+.en-note{max-width:70ch;margin:8px 0 0;font-size:14px;line-height:1.5;color:var(--teksts-2)}
+.en-chips{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 0}
+.en-chips+.en-chips{margin-top:10px}
+.en-chips button{min-height:44px;padding:0 14px;border:1px solid var(--migla);border-radius:999px;background:white;color:var(--tinte);font-size:14px;font-weight:600}
+.en-chips button[aria-pressed="true"]{background:var(--karmins);border-color:var(--karmins);color:white}
+.en-empty{margin:26px 0;font-size:16px}
+.en-more{margin:8px 0 0}
+.en-more a{display:inline-flex;align-items:center;min-height:44px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.en-row{grid-template-columns:56px minmax(0,1fr)}
+.en-towns{margin:22px 0 0}
+.en-towns h2{margin:0 0 8px;font-size:18px}
+.en-towns ul{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none}
+.en-towns li a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid var(--migla);border-radius:999px;background:white;font-size:14px;font-weight:600}
+.en-towns p{margin:6px 0 0}
+.en-towns p a{display:inline-flex;align-items:center;min-height:44px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+
+.en-event{max-width:820px;margin:0 auto;padding:18px 0 40px}
+.en-event h1{margin:14px 0 8px;font-family:var(--font-display);font-size:clamp(26px,4vw,40px);line-height:1.12;letter-spacing:-.02em;overflow-wrap:anywhere}
+.en-event h2{margin:28px 0 8px;font-size:20px}
+.en-event-tags{display:flex;flex-wrap:wrap;gap:6px 12px;margin:0;font-size:13px;font-weight:800;color:var(--karmins-dark)}
+.en-event-image{display:block;width:100%;height:auto;max-height:460px;margin:16px 0 0;object-fit:contain;border-radius:18px;background:var(--sniegs)}
+.en-facts{display:grid;gap:12px;margin:20px 0 0}
+.en-facts>div{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px}
+.en-facts dt{font-size:14px;color:var(--teksts-2)}
+.en-facts dd{margin:0;font-weight:700;overflow-wrap:anywhere}
+.en-facts dd small{display:block;font-size:14px;font-weight:500;color:var(--teksts-2)}
+.en-actions{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 0}
+.en-actions .button{min-height:44px}
+.en-status{flex-basis:100%;margin:0;font-size:14px}
+.en-description{margin:0;white-space:pre-line;line-height:1.6;overflow-wrap:anywhere}
+.en-report{margin:26px 0 0;font-size:15px}
+.en-report summary{display:inline-flex;align-items:center;gap:6px;min-height:44px;cursor:pointer}
+.en-report summary span{font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.en-report form{display:grid;gap:14px;max-width:520px;padding:6px 0 0}
+.en-report fieldset{margin:0;padding:0;border:0}
+.en-report legend{margin:0 0 4px;padding:0;font-weight:700}
+.en-report fieldset label{display:flex;align-items:center;gap:10px;min-height:44px}
+.en-report-text{display:grid;gap:6px;font-weight:700}
+.en-report-text textarea{width:100%;padding:10px 12px;border:1px solid var(--migla);border-radius:12px;font:inherit;font-weight:500}
+.en-report-text small{font-size:13px;font-weight:500;color:var(--teksts-2)}
+.en-report-trap{position:absolute;left:-9999px}
+
+/* Phones: each set of choices is one line that scrolls, so the events start on the first screen. */
+@media(max-width:640px){
+ .en-chips,.en-towns ul{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-11px;padding-inline:11px;scroll-padding-inline:11px}
+ .en-chips>*,.en-towns li{flex:none}
+ .en-chips{margin-top:12px}
+ .en-towns{margin-top:16px}
+}

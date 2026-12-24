@@ -80,16 +80,38 @@ async function addDetails(site:any,items:any[]){
  return items.map((i:any)=>mergeDetail(i,pages.get(i.url)));
 }
 
-// The list of a site; a grouping site (Liepāja) first learns which of its events are
-// already stored as one running item (import key without a date).
+// Evenings that end after midnight are listed on two days (Liepāja): the second day is left out when
+// its event page confirms the end. A page that could not be read leaves its row out of this run too
+// (the next run asks again), so a second day is never added unchecked.
+async function dropNightTails(site:any,items:any[]){
+ const dropped=new Map<any,string>();
+ await inBatches(site.nightTails(items),4,async(item:any)=>{
+  let ends:boolean|null=null;
+  try{
+   const r=await fetch(item.url,{headers:UA,signal:AbortSignal.timeout(15000)});
+   if(r.ok)ends=site.endsAfterMidnight(await r.text(),item.dateFrom);
+  }catch(e){console.error("city_event_page_failed",item.url,String(e));}
+  if(ends===null)console.error("city_night_hours_unknown",item.url);
+  if(ends!==false)dropped.set(item,ends?"after_midnight":"hours_unknown");
+ });
+ return {kept:items.filter((i:any)=>!dropped.has(i)),tails:[...dropped].map(([i,why]:any)=>[i.dateFrom,i.timeFrom,i.title,i.venue,why])};
+}
+
+// The list of a site and the second days left out of it; a grouping site (Liepāja) first learns
+// which of its events are already stored as one running item (import key without a date).
 async function listSite(site:any,today:string,windowTo:string){
- let listed=await readSite(site,today,windowTo);
+ let listed=await readSite(site,today,windowTo),tails:any[]=[];
+ if(site.nightTails){
+  const r=await dropNightTails(site,listed);
+  tails=r.tails.filter((t:any)=>t[0]>=today);
+  listed=r.kept.filter((e:any)=>e.dateTo>=today);
+ }
  if(site.detail)listed=await addDetails(site,listed.filter((e:any)=>e.dateTo>=today&&e.dateFrom<=windowTo));
- if(!site.group)return listed;
+ if(!site.group)return {listed,tails};
  const prefix=site.domain+":";
  const stored=await q("events?import_key=like."+encodeURIComponent(prefix+"*")+"&date_to=gte."+today+"&select=import_key");
  const running=new Set<string>(stored.map((e:any)=>e.import_key.slice(prefix.length)).filter((k:string)=>!/:\d{4}-\d{2}-\d{2}$/.test(k)));
- return site.group(listed,running);
+ return {listed:site.group(listed,running),tails};
 }
 
 // A city list that also shows league games (Liepāja, Ventspils): a game the sports imports already
@@ -127,7 +149,7 @@ async function rawFirstPage(site:any,today:string,windowTo:string){
 async function previewSite(name:string,today:string,windowTo:string,raw=false){
  const site=(SITES as any)[name];
  if(raw)return {site:name,ok:true,dryRun:true,raw:await rawFirstPage(site,today,windowTo)};
- const listed=await listSite(site,today,windowTo);
+ const {listed,tails}=await listSite(site,today,windowTo);
  const events=listed.filter((e:any)=>e.dateTo>=today&&e.dateFrom<=windowTo);
  const twins:any[]=[];
  if(site.sportsTwins||site.titleTwins){
@@ -135,7 +157,7 @@ async function previewSite(name:string,today:string,windowTo:string,raw=false){
   await inBatches(events,4,async(item:any)=>{const t=await anyTwin(site,item,municipality);if(t)twins.push([item.dateFrom,item.timeFrom,item.title,t.title]);});
  }
  return {site:name,ok:true,dryRun:true,listed:listed.length,imported:events.length-twins.length,running:events.filter((e:any)=>e.running).length,
-  sportsTwins:twins,first:events.slice(0,5),list:events.slice(0,150).map((e:any)=>[e.dateFrom+(e.dateTo!==e.dateFrom?"/"+e.dateTo:""),e.timeFrom,e.title,e.address,e.price_status]),runningItems:events.filter((e:any)=>e.running).slice(0,20).map((e:any)=>[e.title,e.dateFrom,e.dateTo,e.timeFrom])};
+  sportsTwins:twins,nightTails:tails,first:events.slice(0,5),list:events.slice(0,150).map((e:any)=>[e.dateFrom+(e.dateTo!==e.dateFrom?"/"+e.dateTo:""),e.timeFrom,e.title,e.address,e.price_status]),runningItems:events.filter((e:any)=>e.running).slice(0,20).map((e:any)=>[e.title,e.dateFrom,e.dateTo,e.timeFrom])};
 }
 
 async function syncSite(name:string,today:string,windowTo:string){
@@ -145,7 +167,7 @@ async function syncSite(name:string,today:string,windowTo:string){
   snapshot_date:today,status:"loading",expected_count:0,imported_count:0})});
  const rid=run[0].id;
  try{
-  const listed=await listSite(site,today,windowTo);
+  const {listed,tails}=await listSite(site,today,windowTo);
   const events=listed.filter((e:any)=>e.dateTo>=today&&e.dateFrom<=windowTo);
   await q("import_runs?id=eq."+rid,{method:"PATCH",body:JSON.stringify({expected_count:events.length})});
   const municipality=await municipalityId(site);
@@ -205,7 +227,7 @@ async function syncSite(name:string,today:string,windowTo:string){
   });
   await q("import_runs?id=eq."+rid,{method:"PATCH",body:JSON.stringify({status:"complete",imported_count:events.length,added_count:created,
    updated_count:updated,skipped_count:listed.length-events.length+twins,completed_at:new Date().toISOString(),error_text:null})});
-  return {site:name,ok:true,listed:listed.length,imported:events.length-twins,created,updated,sportsTwins:twins,pagesRead};
+  return {site:name,ok:true,listed:listed.length,imported:events.length-twins,created,updated,sportsTwins:twins,nightTails:tails.length,pagesRead};
  }catch(e){
   try{await q("import_runs?id=eq."+rid,{method:"PATCH",body:JSON.stringify({status:"failed",completed_at:new Date().toISOString(),error_text:String(e).slice(0,500)})});}catch{}
   console.error("sync_city_events_failed",name,e);

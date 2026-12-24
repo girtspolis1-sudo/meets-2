@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {activities,cleanSchedule,closedOn,easterSunday,emptySchedule,entriesOn,firstEntry,freeGaps,hasEntries,hoursOf,lanes,nextHolidays,otherTimes,overlap,
+import {PRINT,entryHeight,printSheets,closedAhead,activities,cleanSchedule,closedOn,easterSunday,emptySchedule,entriesOn,firstEntry,freeGaps,hasEntries,hoursOf,lanes,nextHolidays,otherTimes,overlap,
  personWork,publicHolidays,publicSchedule,readSchedule,removeEntry,removeHall,saveEntry,timeAxis,weekLabel,weekStart,weekday} from '../lib/venue-schedule.js';
 
 const item=(key,hall,days,from,to,title,person='',more={})=>({key,hall,days,from,to,title,description:'',person,reserved:false,...more});
@@ -171,4 +171,34 @@ test('removing a hall removes its entries; the last hall stays',()=>{
  const s=removeHall(club(),'h2');
  assert.deepEqual(s.items.map(i=>i.key),['i1','i2']);
  assert.equal(removeHall(s,'h1').halls.length,1);
+});
+
+test('a hall prints as one sheet with the days it is used on',()=>{
+ const s=club();
+ const [sheet,...rest]=printSheets(s,'h2');
+ assert.equal(rest.length,0);
+ assert.deepEqual([sheet.part,sheet.parts],[1,1]);
+ assert.deepEqual(sheet.days.map(d=>[d.day,d.entries.map(i=>i.key)]),[[2,['i3']],[4,['i3','i4']]]);
+ assert.deepEqual(printSheets({...s,items:s.items.filter(i=>i.hall==='h1')},'h2'),[]);
+ assert.equal(printSheets({...s,items:[item('a','h1',[3],'10:00','11:00','Joga')]},'h1')[0].days.length,1);
+});
+
+test('a day that does not fit goes on in the same column of the next sheet',()=>{
+ const items=Array.from({length:60},(_,i)=>{const day=i%7+1,n=Math.floor(i/7),from=String(8+n).padStart(2,'0');
+  return item('n'+i,'h1',[day],from+':00',from+':45','Vingrošana pieaugušajiem '+i,'p1');});
+ const s={...club(),days:[1,2,3,4,5,6,7],items};
+ const sheets=printSheets(s,'h1');
+ assert(sheets.length>1);
+ assert(sheets.every((p,i)=>p.part===i+1&&p.parts===sheets.length&&p.days.length===7));
+ // Every entry is printed once, in order, and no column is over the sheet.
+ for(const day of s.days){
+  const printed=sheets.flatMap(p=>p.days.find(d=>d.day===day).entries.map(i=>i.key));
+  assert.deepEqual(printed,entriesOn(s,day,'h1').map(i=>i.key));
+ }
+ for(const p of sheets)for(const d of p.days)assert(d.entries.reduce((sum,i)=>sum+entryHeight(s,i,7),0)<=PRINT.body);
+});
+
+test('the foot of the sheet names only closed dates that are ahead',()=>{
+ const s={...club(),closed:['2026-12-20','2026-12-31','2027-01-02']};
+ assert.deepEqual(closedAhead(s,'2026-12-24'),['2026-12-31','2027-01-02']);
 });

@@ -1,7 +1,8 @@
 'use client';
 
 // Which sheets to print; the browser's print dialog also saves a PDF.
-export default function PrintToolbar({backHref,choices,choice,onChoose}){
+const COURTS_HINT='A4 · katrs laukums uz savas lapas; garš grafiks turpinās nākamajā lapā ar virsrakstu.';
+export default function PrintToolbar({backHref,choices,choice,onChoose,hint=COURTS_HINT}){
  function choose(value){
   if(onChoose)return onChoose(value);
   const url=new URL(window.location.href);
@@ -14,6 +15,6 @@ export default function PrintToolbar({backHref,choices,choice,onChoose}){
    <label><span>Lapas</span><select value={choice} onChange={e=>choose(e.target.value)}>{choices.map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
    <button type="button" className="button primary" onClick={()=>window.print()}>Drukāt</button>
   </div>
-  <p className="tn-print-hint">A4 · katrs laukums uz savas lapas; garš grafiks turpinās nākamajā lapā ar virsrakstu. PDF: drukāšanas logā izvēlies “Saglabāt kā PDF”.</p>
+  <p className="tn-print-hint">{hint} PDF: drukāšanas logā izvēlies “Saglabāt kā PDF”.</p>
  </>;
 }

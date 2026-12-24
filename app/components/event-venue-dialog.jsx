@@ -3,7 +3,7 @@ import {useEffect,useRef,useState} from 'react';
 import VenueLocationPicker from '../organizators/venue-location-picker.jsx';
 import {QUICK_VENUE_EMPTY,validateQuickVenue,isCoordinatePair} from '../../lib/event-entry.js';
 
-export default function EventVenueDialog({open,onClose,onSave,busy=false,existingVenues=[],publicVenues=[]}){
+export default function EventVenueDialog({open,onClose,onSave,busy=false,initialName='',existingVenues=[],publicVenues=[]}){
  const ref=useRef(null),firstInput=useRef(null);
  const [draft,setDraft]=useState({...QUICK_VENUE_EMPTY});
  const [chosenId,setChosenId]=useState('');
@@ -12,7 +12,7 @@ export default function EventVenueDialog({open,onClose,onSave,busy=false,existin
   const dialog=ref.current;
   if(!dialog)return;
   if(open){
-   setDraft({...QUICK_VENUE_EMPTY});setChosenId('');setError('');
+   setDraft({...QUICK_VENUE_EMPTY,name:initialName});setChosenId('');setError('');
    if(!dialog.open)dialog.showModal();
    firstInput.current?.focus();
   }else if(dialog.open)dialog.close();

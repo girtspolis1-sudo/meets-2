@@ -460,6 +460,8 @@ body:not(.admin-environment) .meets-home-side-icon{color:var(--karmins)}
 .listing-crumbs{font-size:13px;color:var(--teksts-2)}
 .listing-crumbs a{text-decoration:underline;text-underline-offset:3px}
 .listing-chips{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 8px}
+.listing-follow{margin:0 0 4px}
+.listing-follow .button{min-height:44px}
 .listing-chips a{padding:7px 12px;border:1px solid var(--migla);border-radius:999px;font-size:13px;font-weight:600;background:#fff}
 .listing-chips a[aria-current="page"]{background:var(--karmins);border-color:var(--karmins);color:#fff}
 .listing-day{margin-top:26px}
@@ -506,3 +508,11 @@ body:not(.admin-environment) .meets-home-side-icon{color:var(--karmins)}
 .meets-discovery-hero .meets-hero-message>p.meets-hero-facts{margin:0 0 4px;font-size:15px;font-weight:700;color:rgba(255,255,255,.8)}
 .meets-hero-facts strong{font-family:var(--font-display);font-weight:700;color:#fff}
 @media(max-width:760px){.meets-discovery-hero .meets-hero-message>p.meets-hero-facts{display:none}}
+/* "EN" / "LV" in the header (site-nav.jsx). */
+.header nav a.meets-lang{min-width:44px;min-height:44px;justify-content:center;padding:0 8px;font-size:14px;font-weight:800}
+body:has(.hb-hero) .header nav a.meets-lang{color:white}
+body:has(.hb-hero) .header nav a.meets-lang:hover{background:rgba(255,255,255,.16)}
+/* The narrowest phones: room for the language beside "Ieiet". */
+@media(max-width:350px){.header nav a.meets-mobile-signin svg{display:none}.header nav:has(.meets-lang){gap:4px}}
+.not-found-en{margin:26px 0 0}
+.not-found-en a{display:inline-flex;align-items:center;min-height:44px;text-decoration:underline;text-underline-offset:3px}

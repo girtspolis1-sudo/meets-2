@@ -1,4 +1,5 @@
 import {NextResponse} from 'next/server';
+import {followableMunicipality} from '../../../lib/municipality-follow.js';
 import {placeFromEvent} from '../../../lib/location-follow.js';
 import {TEAM_FOLLOW_LIMIT,teamKey,validTeamFollow} from '../../../lib/team-key.js';
 export const dynamic='force-dynamic';
@@ -121,7 +122,7 @@ export async function POST(request){
    if(!res.ok)return NextResponse.json({error:'Paroli neizdevās nomainīt. Pārbaudi paroles prasības.'},{status:400});
    return NextResponse.json({ok:true});
   }
-  if(!['list','add','remove','plan','unplan','visit','unvisit','dashboard','interest','reminder','follow','followLocation','locationFollows','followTeam','share','unshare','readNotice'].includes(action)||typeof token!=='string')return NextResponse.json({error:'Nederīgs pieprasījums.'},{status:400});
+  if(!['list','add','remove','plan','unplan','visit','unvisit','dashboard','interest','reminder','follow','followLocation','locationFollows','followTeam','followMunicipality','share','unshare','readNotice'].includes(action)||typeof token!=='string')return NextResponse.json({error:'Nederīgs pieprasījums.'},{status:400});
   const me=await fetch(authUrl+'user',{headers:{...head,Authorization:'Bearer '+token},cache:'no-store'});
   if(!me.ok)return NextResponse.json({error:'Jāpiesakās atkārtoti.'},{status:401});
   const user=await me.json();if(!user.id)return NextResponse.json({error:'Nav lietotāja.'},{status:401});
@@ -156,14 +157,17 @@ export async function POST(request){
     ]);
     // Followed teams (meets_user_team_follows): optional, so the rest still loads where
     // the follow_team migration has not been applied yet.
-    const [teamFollows,teamGames]=await Promise.all([
+    const [teamFollows,teamGames,municipalityFollows]=await Promise.all([
      rest('meets_user_team_follows','GET',own+'&select=team_key,team_name,sport,created_at&order=created_at.desc').catch(()=>[]),
-     rest('rpc/meets_team_follow_games','POST','',{}).catch(()=>[])
+     rest('rpc/meets_team_follow_games','POST','',{}).catch(()=>[]),
+     // Followed municipalities (migration follow_municipality), optional in the same way.
+     rest('meets_user_municipality_follows','GET',own+'&select=municipality,created_at&order=created_at.desc').catch(()=>[])
     ]);
     return NextResponse.json({interests:interests||[],reminders:reminders||[],notices:notices||[],
      follows:follows||[],shared:shared?.[0]||null,directory:directory||{organizations:[],venues:[]},
      followedEvents:Array.isArray(followedEvents)?followedEvents:[],savedDetails:Array.isArray(savedDetails)?savedDetails:[],locationFollows:locationFollows||[],
-     teamFollows:Array.isArray(teamFollows)?teamFollows:[],teamGames:Array.isArray(teamGames)?teamGames:[]});
+     teamFollows:Array.isArray(teamFollows)?teamFollows:[],teamGames:Array.isArray(teamGames)?teamGames:[],
+     municipalityFollows:Array.isArray(municipalityFollows)?municipalityFollows:[]});
    }catch{return NextResponse.json({error:'Personīgos iestatījumus neizdevās ielādēt.'},{status:502});}
   }
   if(action==='locationFollows'){
@@ -198,6 +202,16 @@ export async function POST(request){
     }else await rest('meets_user_team_follows','DELETE',own+'&team_key=eq.'+encodeURIComponent(key));
     return NextResponse.json({ok:true,team_key:key});
    }catch{return NextResponse.json({error:'Sekošanu komandai neizdevās saglabāt.'},{status:400});}
+  }
+  // A whole municipality or state city; the database checks that it is one of Latvia's.
+  // Nothing is sent: no notifications, no e-mails.
+  if(action==='followMunicipality'){
+   if(typeof enabled!=='boolean'||!followableMunicipality(municipality))return NextResponse.json({error:'Nederīgs novads.'},{status:400});
+   try{
+    if(enabled)await rest('meets_user_municipality_follows','POST','',{user_id:user.id,municipality});
+    else await rest('meets_user_municipality_follows','DELETE',own+'&municipality=eq.'+encodeURIComponent(municipality));
+    return NextResponse.json({ok:true});
+   }catch{return NextResponse.json({error:'Sekošanu novadam neizdevās saglabāt.'},{status:400});}
   }
   if(action==='interest'){
    const kinds=['music','stage','culture','sport','active','markets','learning','community'];

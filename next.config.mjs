@@ -1,4 +1,5 @@
 import {MUNICIPALITY_PATH_PATTERN,PRIVATE_PATHS} from './lib/seo.js';
+import {EN_PLACE_PATTERN} from './lib/en/paths.js';
 
 // Accounts, admin, forms and private-token links are never indexed, also when
 // the page itself is a client component without metadata.
@@ -16,7 +17,9 @@ const nextConfig = {
   // not every hour (app/pasakumi/novads/[novads]/page.jsx). The address does not change.
   async rewrites() {
     return { beforeFiles: [
-      { source: '/pasakumi/:novads(' + MUNICIPALITY_PATH_PATTERN + ')', destination: '/pasakumi/novads/:novads' }
+      { source: '/pasakumi/:novads(' + MUNICIPALITY_PATH_PATTERN + ')', destination: '/pasakumi/novads/:novads' },
+      // The English town pages: only the known towns, so an unknown /en/… address stores nothing.
+      { source: '/en/:place(' + EN_PLACE_PATTERN + ')', destination: '/en/places/:place' }
     ] };
   },
   async headers() {

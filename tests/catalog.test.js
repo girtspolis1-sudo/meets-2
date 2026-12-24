@@ -238,7 +238,23 @@ test('discovery separates event kind, audience and civic content; audience is ne
  assert.equal(eventGroup({primary_category:'Balle'}),'music');
  assert.equal(eventGroup({primary_category:'Erudīcijas spēle'}),'learning');
  assert(matchesAudience({primary_category:'Senioriem'},'seniors'));
+ assert(matchesAudience({primary_category:'Senioru pasākums'},'seniors'));
  assert(!matchesAudience({title:'Visai ģimenei',event_type:'concert'},'family'));
+ // The family audience: the category or a tag the source gave, in any letter case.
+ for(const label of ['Ģimenēm ar bērniem','Ģimenēm un bērniem','Ģimenei un bērniem','Ģimenēm','Bērniem','Pasākums bērniem','Pasākumi bērniem','Bērnu ballīte','ĢIMENĒM AR BĒRNIEM ']){
+  assert(matchesAudience({primary_category:label},'family'),label);
+  assert(matchesHomeCategory({primary_category:label},'family'),label);
+ }
+ assert(matchesAudience({primary_category:'Kultūra',tags:['Bērniem']},'family'));
+ // ventspils.lv puts this label on competitions too: there it does not count (24.12.2026).
+ const ventspils=(title,source='ventspils.lv')=>matchesAudience({title,primary_category:'Ģimenēm ar bērniem',sources:[{source,url:'https://www.ventspils.lv/notikumi/gimenem-ar-berniem/x'}]},'family');
+ for(const title of ['Baltijas Atklātais čempionāts loka šaušanā telpās 2027','Gada atzinība sportā 2026 pasniegšanas ceremonija','Latvijas florbola čempionāta 2. līgas spēle VFK/Ventspils pret Saldu',
+  'Latvijas čempionāts svarcelšanā pieaugušajiem','Latvijas Jauniešu čempionāts loka šaušanā telpās 2027','Latvijas- Igaunijas Basketbola Līgas spēle BK „Ventspils” – Bigbank/Kalev (Igaunija)'])assert(!ventspils(title),title);
+ for(const title of ['Izstādes “Cepuri nost! Galvassegas Kurzemē” atklāšana','Pirkstiņdarbi “Ziemas putnu darbnīca” Bērnu bibliotēkā','VIZIUM ziemas STEM skoliņa “Gada nogales brīnumu laboratorijas”',
+  'Ģimeņu turnīrs volejbolā','Bērnu sacensības stafetēs','Ģimeņu sporta diena','Līgosvētki pilī'])assert(ventspils(title),title);
+ assert(ventspils('Šaha turnīrs','kalendars.kuldigasnovads.lv'),'other sources keep their label');
+ for(const label of ['Jauniešiem','Senioriem','Izglītība','',null])assert(!matchesAudience({primary_category:label},'family'),String(label));
+ assert(!matchesAudience({primary_category:'Ģimenēm ar bērniem'},'adults'));
  assert(!matchesAudience({event_type:'sports_match',age_group:'40+'},'adults'));
  assert(!matchesHomeCategory({event_type:'government'},''));
  assert(matchesHomeCategory({event_type:'government'},'civic'));

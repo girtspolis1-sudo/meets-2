@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {scopedDraftKey,resolveOrganizationId,canWriteOrganization,recurrenceEditScope,submissionDateLabel,organizerTodo,eventReach,eventFormat} from '../lib/organizer-workspace.js';
+import {readFileSync,readdirSync,statSync} from 'node:fs';
+import {join} from 'node:path';
+import {scopedDraftKey,resolveOrganizationId,canWriteOrganization,recurrenceEditScope,submissionDateLabel,organizerTodo,eventReach,eventFormat,claimRows} from '../lib/organizer-workspace.js';
 
 test('draft keys are isolated by user and organization',()=>{
  assert.notEqual(scopedDraftKey('user-a','org-1'),scopedDraftKey('user-b','org-1'));
@@ -80,4 +82,19 @@ test('event format names visibility and schedule',()=>{
  assert.equal(eventFormat({visibility:'public'}),'Publisks');
  assert.equal(eventFormat({visibility:'private',schedule_kind:'recurring'}),'Privāts · Atkārtojas');
  assert.equal(eventFormat({schedule_kind:'dated'}),'Publisks · Vairāki datumi');
+});
+test('an organizer sees waiting claims and answers of the last 30 days',()=>{
+ const now=Date.parse('2026-12-24T12:00:00Z');
+ const claim=(id,status,more={})=>({id,event_id:'e-'+id,title:'Koncerts '+id,date_from:'2027-01-10',status,admin_note:'',created_at:'2026-10-01T10:00:00Z',...more});
+ const rows=claimRows([claim('1','pending'),claim('2','rejected',{decided_at:'2026-12-20T10:00:00Z',admin_note:' Pasākumu rīko pašvaldība. '}),
+  claim('3','rejected',{decided_at:'2026-11-01T10:00:00Z'}),claim('4','approved',{decided_at:'2026-12-23T10:00:00Z'}),
+  claim('5','rejected'),claim('6','unknown'),null],now);
+ assert.deepEqual(rows.map(r=>[r.id,r.label,r.note]),[['1','Gaida pārbaudi',''],['2','Noraidīts','Pasākumu rīko pašvaldība.'],['4','Piešķirts','']]);
+ assert.deepEqual(claimRows(null),[]);
+});
+// Nothing is sent about a followed organizer, venue or team, so no page may promise it.
+test('public organizer pages and the profile do not promise notifications',()=>{
+ const files=dir=>readdirSync(dir).flatMap(name=>{const path=join(dir,name);return statSync(path).isDirectory()?files(path):/\.jsx?$/.test(name)?[path]:[];});
+ for(const file of [...files('app/organizatori'),...files('app/organizators'),...files('app/(mans-meets)')])
+  assert.doesNotMatch(readFileSync(file,'utf8'),/paziņosim/i,file);
 });

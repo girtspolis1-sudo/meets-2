@@ -12,6 +12,7 @@ import {rigaDate} from '../../../lib/meets-personal.js';
 import {countOccurrences,cleanPrice,cleanDatedSlots,datesBetween,DEFAULT_START,defaultEndTime,SCHEDULE_MODES,scheduleModeOf,nextDateAfter} from '../../../lib/event-schedule.js';
 import {ATTENDANCE_LABELS,EVENT_CATEGORIES,QUICK_EVENT_EMPTY,EVENT_DRAFT_KEY,quickEventIssue,normalizeEventTime,copyEventDraft,venueRequired} from '../../../lib/event-entry.js';
 import {scopedDraftKey,resolveOrganizationId,canEditItem,recurrenceEditScope} from '../../../lib/organizer-workspace.js';
+import {eventFormFromTournament} from '../../../lib/tournament-event.js';
 import {refreshSession} from '../../../lib/auth-client.js';
 import {VISIBILITY_HINTS,flyerPath,rigaOffsetLabel,scheduleLines,sharePath} from '../../../lib/shared-event.js';
 
@@ -67,6 +68,8 @@ function SimpleEventFlow(){
  const [newOrgName,setNewOrgName]=useState('');
  // Asks once more before the event is created or sent: private or public.
  const [confirming,setConfirming]=useState(false);
+ // Started from a tournament (?tournament=…): linked to the event on its first save.
+ const [tournament,setTournament]=useState(null);
  // How the event takes place: single, range, weekly or dates (lib/event-schedule.js).
  const [mode,setMode]=useState('single');
  const locationRef=useRef(null);
@@ -94,8 +97,8 @@ function SimpleEventFlow(){
  const multiDay=mode==='range'&&Boolean(form.date_to&&form.date_to!==form.date_from);
  const needsVenue=venueRequired(form);
 
- async function call(action,payload={},token=account?.access_token){
-  const response=await fetch('/api/organizer',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify({action,token,...payload})});
+ async function call(action,payload={},token=account?.access_token,url='/api/organizer'){
+  const response=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify({action,token,...payload})});
   const body=await response.json().catch(()=>({}));
   if(!response.ok){const e=new Error(body.error||'Neizdevās saglabāt.');e.status=response.status;e.field=body.field||'';throw e;}
   return body;
@@ -180,6 +183,23 @@ function SimpleEventFlow(){
     const all=[...(result.venues||[]),...(result.publicVenues||[])];
     const venue=all.find(v=>v.id===venueId);
     if(venue)next={...DEFAULT,venue_id:venue.id,venue_name:venue.name,address:venue.address||'',latitude:venue.latitude??'',longitude:venue.longitude??''};
+   }
+   const tournamentId=params.get('tournament')||'';
+   if(tournamentId&&!editId&&!copyId&&session?.access_token){
+    try{
+     const {tournament:found,games:foundGames}=await call('get',{id:tournamentId},session.access_token,'/api/tournaments');
+     // Already linked (as after a reload): that event is opened instead of a second one.
+     if(found.submission_id){window.location.replace('/registre-pasakumu/vienkarsi?org='+found.organization_id+'&edit='+found.submission_id);return;}
+     if(!alive)return;
+     setOrgId(found.organization_id);setTournament({id:found.id,title:found.title,venue:found.venue||'',youth:found.youth===true});
+     const link=found.status==='published'?window.location.origin+'/turniri/'+found.share_token:'';
+     next={...DEFAULT,...eventFormFromTournament({...found,games:foundGames},{today:rigaDate(),link})};
+     // The organizer's own place with exactly this name; any other is chosen by hand.
+     const same=(result.venues||[]).filter(v=>v.organization_id===found.organization_id&&v.name.trim().toLocaleLowerCase('lv')===String(found.venue||'').trim().toLocaleLowerCase('lv'));
+     if(same.length===1)next={...next,venue_id:same[0].id,venue_name:same[0].name,address:same[0].address||'',latitude:same[0].latitude??'',longitude:same[0].longitude??''};
+     setNotice('Dati paņemti no turnīra “'+found.title+'”. '+(same.length===1?'Pārbaudi laiku un vietu.':'Pārbaudi laiku un izvēlies norises vietu'+(found.venue?' ('+found.venue+')':'')+'.'));
+     setWhereOpen(true);
+    }catch(e){if(alive)setError(e.message);}
    }
    // Started in the organizer area: name, date and visibility come along.
    const preTitle=(params.get('title')||'').slice(0,200),preStart=params.get('start')||'',prePrivate=params.get('private')==='1';
@@ -438,9 +458,18 @@ function SimpleEventFlow(){
     ...(mode==='single'?{date_to:''}:{}),
     schedule_kind:recurring?'recurring':perDay||chosenDays?'dated':multiDay?'ongoing':'once'};
    let id=savedId;
-   if(imageFile){
+   // The tournament is linked while the event is still a draft, so a youth tournament never
+   // appears on the map as an adult one.
+   if(imageFile||tournament&&!tournament.linked){
     const draft=await call('saveEvent',{...fields,...(id?{id}:{}),status:'draft'});
     id=draft.item.id;setSavedId(id);
+   }
+   if(tournament&&!tournament.linked){
+    await call('linkEvent',{id:tournament.id,submission_id:id},account.access_token,'/api/tournaments');
+    setTournament(prev=>({...prev,linked:true}));
+    const u=new URL(window.location.href);u.searchParams.delete('tournament');u.searchParams.set('edit',id);window.history.replaceState(null,'',u.pathname+'?'+u.searchParams.toString());
+   }
+   if(imageFile){
     const payload=new FormData();payload.append('token',account.access_token);payload.append('submission_id',id);payload.append('file',imageFile);
     const response=await fetch('/api/event-image',{method:'POST',body:payload});
     const body=await response.json().catch(()=>({}));if(!response.ok)throw Error(body.error||'Attēla augšupielāde neizdevās.');
@@ -479,7 +508,7 @@ function SimpleEventFlow(){
   if(imagePreview)URL.revokeObjectURL(imagePreview);setImageFile(file);setImagePreview(URL.createObjectURL(file));setError('');
  }
  function removeImage(){if(imagePreview)URL.revokeObjectURL(imagePreview);setImageFile(null);setImagePreview('');}
- function restart(){clearLocal();setPublishedEdit(false);setForm({...DEFAULT});setMode('single');setSubmitted(null);setSaveVenue(false);removeImage();setExistingCover(false);setSavedId('');setStage('edit');setError('');setNotice('');setCopied(false);setWhereOpen(false);setDescOpen(false);}
+ function restart(){clearLocal();setTournament(null);if(tournament){const u=new URL(window.location.href);u.searchParams.delete('edit');window.history.replaceState(null,'',u.pathname+'?'+u.searchParams.toString());}setPublishedEdit(false);setForm({...DEFAULT});setMode('single');setSubmitted(null);setSaveVenue(false);removeImage();setExistingCover(false);setSavedId('');setStage('edit');setError('');setNotice('');setCopied(false);setWhereOpen(false);setDescOpen(false);}
  const shareToken=submitted?.share_token||'';
  const shareUrl=shareToken&&typeof window!=='undefined'?window.location.origin+sharePath(shareToken):'';
  async function copyLink(){
@@ -705,7 +734,7 @@ function SimpleEventFlow(){
   </div>}
 
   <EventVenueDialog open={addressOpen&&stage==='edit'} onClose={()=>setAddressOpen(false)} onSave={addOrChooseVenue}
-    busy={addressBusy} existingVenues={addressOptions.mine} publicVenues={publicVenues}/>
+    busy={addressBusy} initialName={tournament&&!form.venue_id?tournament.venue:''} existingVenues={addressOptions.mine} publicVenues={publicVenues}/>
 
   {stage==='auth'&&<section className="ev-card ev-auth"><h2>Pieslēdzies, lai turpinātu</h2><p className="meets-muted">Ievadītais pasākums paliks saglabāts šajā ierīcē.</p><Authentication onSuccess={async value=>{
     try{
@@ -732,7 +761,8 @@ function SimpleEventFlow(){
    {shareToken&&<a className="ev-flyer" href={flyerPath(shareToken)} target="_blank" rel="noopener noreferrer">
     <Icon name="flyer"/><span className="ev-row-text"><strong>Sludinājums drukai</strong><small>A4 ar QR kodu — izdrukā vai saglabā PDF</small></span><span aria-hidden="true">→</span>
    </a>}
-   <div className="ev-done-actions"><button type="button" className="button primary" onClick={restart}>+ Vēl viens pasākums</button><Link className="button" href={'/organizators?org='+orgId+'&panel=events'}>Pasākumu saraksts →</Link></div>
+   {tournament&&<p className="meets-muted">Turnīrs “{tournament.title}” ir piesaistīts pasākumam.</p>}
+   <div className="ev-done-actions">{tournament&&<Link className="button" href={'/registre-turnira?id='+tournament.id+'&solis=saites'}>← Atpakaļ uz turnīru</Link>}<button type="button" className="button primary" onClick={restart}>+ Vēl viens pasākums</button><Link className="button" href={'/organizators?org='+orgId+'&panel=events'}>Pasākumu saraksts →</Link></div>
   </section>}
  </section>;
 

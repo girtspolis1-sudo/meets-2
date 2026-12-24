@@ -60,8 +60,8 @@ export default function ClaimEvent(){
 
   {event&&!eventError&&(done?<div className="meets-claim-done" role="status">
     <h2>Pieteikums nosūtīts</h2>
-    <p>Pārbaudīsim to parasti 1–2 darba dienu laikā un paziņosim uz e-pastu. Kad pasākums būs piešķirts, tas parādīsies tavā rīkotāja vidē.</p>
-    <Link className="button primary" href={'/organizators?org='+encodeURIComponent(orgId)}>Uz rīkotāja vidi →</Link>
+    <p>Pārbaudīsim to parasti 1–2 darba dienu laikā. Ja pasākumu piešķirsim, saņemsi e-pastu. Atbildi redzēsi arī rīkotāja vidē, sadaļā «Pasākumi».</p>
+    <Link className="button primary" href={'/organizators?org='+encodeURIComponent(orgId)+'&panel=events'}>Uz rīkotāja vidi →</Link>
    </div>
    :!ready?<p role="status">Pārbauda pieslēgšanos…</p>
    :!session?<div className="meets-claim-auth"><h2>Pieslēdzies, lai turpinātu</h2><Authentication onSuccess={()=>{}}/></div>

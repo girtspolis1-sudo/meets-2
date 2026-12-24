@@ -12,6 +12,8 @@ import AdminMunicipalitySources from './admin-municipality-sources.jsx';
 import {channelLabel,seenText} from '../../lib/admin-sources.js';
 import AdminUserSubmissions from './admin-user-submissions.jsx';
 import AdminEventClaims from './admin-event-claims.jsx';
+import AdminEventReports from './admin-event-reports.jsx';
+import {openReports} from '../../lib/event-report.js';
 import AdminEventRegister from './admin-event-register.jsx';
 import AdminOrganizers from './admin-organizers.jsx';
 import {rigaTodayIso} from '../../lib/event-date.js';
@@ -252,6 +254,9 @@ export default function AdminDashboard({supabaseUrl,publishableKey}){
   });
  }
  // Events that ended in the last 14 days are only for the register: loaded after the rest.
+ // Visitors' reports about events ("Ziņot par kļūdu"); none when they cannot be read.
+ const [eventReports,setEventReports]=useState([]);
+ const loadEventReports=()=>adminRpc(supabaseUrl,publishableKey,'meets_admin_event_reports',{}).then(list=>setEventReports(Array.isArray(list)?list:[])).catch(()=>{});
  const pastLoadedRef=useRef(false);
  const [pastEvents,setPastEvents]=useState([]);
  async function loadPastEvents(){
@@ -284,6 +289,7 @@ export default function AdminDashboard({supabaseUrl,publishableKey}){
    if(extras){
     adminRpc(supabaseUrl,publishableKey,'meets_admin_email_status',{}).then(setEmailStatus).catch(()=>setEmailStatus(null));
     adminRpc(supabaseUrl,publishableKey,'meets_admin_organizations',{}).then(list=>setOrganizations(Array.isArray(list)?list:[])).catch(()=>{});
+    loadEventReports();
    }
    if(extras||places)loadPlaceSearch();
   }catch{
@@ -886,7 +892,7 @@ export default function AdminDashboard({supabaseUrl,publishableKey}){
   <div className="admin-workspace-tabs" role="group" aria-label="Admin darba skati">
    {[
     ['overview','Pārskats',audit.counts.critical+audit.counts.review,audit.counts.critical?'attention':''],
-    ['userSubmissions','Iesniegumi',submissionQueue.count,submissionQueue.count?'attention':''],
+    ['userSubmissions','Iesniegumi',submissionQueue.count+openReports(eventReports).length,submissionQueue.count||openReports(eventReports).length?'attention':''],
     ['organizers','Rīkotāji',organizations.length,organizations.some(o=>o.suggested&&!o.trusted)?'attention':''],
     ['mapping','Vietas',mappingGroups.length,mappingGroups.length?'attention':''],
     ['all','Visi aktuālie',activeEvents.length,''],
@@ -942,6 +948,8 @@ export default function AdminDashboard({supabaseUrl,publishableKey}){
    <AdminImportHealth health={importHealth}/>
   </>}
 
+  {workspaceView==='userSubmissions'&&<AdminEventReports reports={eventReports} events={registerEvents} onEditEvent={event=>openEditor(event)} onReload={loadEventReports}
+   supabaseUrl={supabaseUrl} publishableKey={publishableKey}/>}
   {workspaceView==='userSubmissions'&&<AdminEventClaims supabaseUrl={supabaseUrl} publishableKey={publishableKey}/>}
   {workspaceView==='userSubmissions'&&<AdminUserSubmissions items={userSubmissions} focusedId={focusedSubmissionId} onReview={reviewUserSubmission}
    busy={reviewingSubmission} supabaseUrl={supabaseUrl} matches={submissionMatches} onSearchPlace={searchSubmissionPlace}

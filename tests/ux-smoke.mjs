@@ -591,6 +591,19 @@ for(const width of [360,390]){
  await p.close();
 }
 
+// Pages shown in an iframe on other websites: no menu over the content and no question about
+// statistics (the address alone decides, so an unknown id is enough here).
+for(const width of [390,860]){
+ const page=await browser.newPage({viewport:{width,height:700}});
+ for(const path of ['/iegult/parbaude','/iegult-vietu/parbaude']){
+  await page.goto(base+path,{waitUntil:'domcontentloaded'});
+  await page.waitForTimeout(300);
+  for(const part of ['.meets-mobile-bottom-nav','.meets-consent'])
+   if(await page.locator(part).count())throw new Error(path+' at '+width+' px shows '+part);
+ }
+ await page.close();
+}
+
 // UX audit 24.12. (round 2): the event page header keeps its chips clear of the category chip
 // and the heart with a long title; listing pages show their H1 on phones; the skip link and
 // every focused element are visible above the header and the bottom dock.
