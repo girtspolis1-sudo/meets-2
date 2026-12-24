@@ -411,11 +411,12 @@ export function parseMadonaEvent(html,max=300){
  if(at<0)return null;
  const head=s.slice(at).split(/<p\b/)[0];
  const when=text(head).match(DAY_HOUR);
- const place=(when?text(head).slice(text(head).indexOf(when[0])+when[0].length):'').replace(/Pirkt biļet[^\n]*/i,' ').split('\n').map(oneLine).filter(Boolean).join(' ');
+ const after=when?text(head).slice(text(head).indexOf(when[0])+when[0].length):'';
+ const place=(after.replace(/Pirkt biļet[^\n]*/i,' ').split('\n').map(oneLine).find(Boolean)||'').slice(0,160);
  const [town,...rest]=place.split(';').map(v=>v.trim());
  const venue=rest.join('; ').trim();
  const inTown=!town||/novads$/i.test(town)?'Madonas novads':town+', Madonas novads';
- let body=s.slice(at+head.length).split(/«\s*atpakaļ|&laquo;\s*atpakaļ/)[0];
+ const body=s.slice(at+head.length).split(/«\s*atpakaļ|&laquo;\s*atpakaļ/)[0];
  const paragraphs=withoutContacts([...body.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi)].map(m=>oneLine(m[1])).filter(Boolean).join(' '));
  const fee=sentences(paragraphs).find(p=>p.length<=160&&/ieeja|biļet|dalības maksa|bez maksas|bezmaksas/i.test(p));
  return {venue:venue||(town?town:null),address:venue?venue+', '+inTown:(town?inTown:null),description:shortText(paragraphs,max),...knownPrice(fee)};
