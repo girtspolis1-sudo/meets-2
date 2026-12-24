@@ -9,9 +9,9 @@
 .vsp-sheet h1{margin:0;font-size:24pt;line-height:1.1;overflow-wrap:anywhere}
 .vsp-sheet header>span{flex:none;font-size:11pt}
 .vsp-days{flex:1;display:grid;grid-template-columns:repeat(var(--vsp-days),minmax(0,1fr));align-content:start;gap:3mm;padding:4mm 0}
-.vsp-days h2{margin:0 0 2mm;padding:1.5mm 2.5mm;border-radius:1.5mm;background:var(--tinte);color:white;font-family:var(--font-body);font-size:12pt;line-height:1.3;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.vsp-days h2{margin:0 0 2mm;padding:1.5mm 1.2mm;border-radius:1.5mm;background:var(--tinte);color:white;font-family:var(--font-body);font-size:12pt;line-height:1.3;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .vsp-days ul{margin:0;padding:0;list-style:none}
-.vsp-days li{display:grid;padding:1.7mm 2.5mm;border-bottom:.25mm solid var(--beidzies);break-inside:avoid;overflow-wrap:anywhere}
+.vsp-days li{display:grid;padding:1.7mm 1.2mm;border-bottom:.25mm solid var(--beidzies);break-inside:avoid;overflow-wrap:anywhere}
 .vsp-days time,.vsp-days strong{font-size:12pt;line-height:5.4mm}
 .vsp-days time{font-variant-numeric:tabular-nums;font-weight:500}
 .vsp-days .is-reserved strong{font-weight:500}
