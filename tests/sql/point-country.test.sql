@@ -3,7 +3,7 @@
 -- Latvian border in meets_private.country_borders), as in CI location-sql-tests.
 -- Prepares what the stub lacks, applies
 --   supabase/migrations/20261224192155_point_country_guard.sql
---   supabase/migrations/20261225092100_country_from_address.sql
+--   supabase/migrations/20261224201800_country_from_address.sql
 -- and checks the guard in its three places, the country from the address and the data fix.
 
 -- What production has and the stub does not.
@@ -56,7 +56,7 @@ do $$ begin
       for each row execute function meets_private.apply_saved_location_mapping_before_write();
   end if;
 end $$;
-\i supabase/migrations/20261225092100_country_from_address.sql
+\i supabase/migrations/20261224201800_country_from_address.sql
 
 -- The rule, with the real border.
 do $$ begin

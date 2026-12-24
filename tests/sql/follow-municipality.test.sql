@@ -1,7 +1,7 @@
--- Rules of supabase/migrations/20261225100000_follow_municipality.sql, in an empty Postgres:
+-- Rules of supabase/migrations/20261224201958_follow_municipality.sql, in an empty Postgres:
 --   psql -d scratch -f tests/sql/follow-team-stub.sql
 --   psql -d scratch -c "create table public.municipalities(id bigint primary key, name text)"
---   psql -d scratch -f supabase/migrations/20261225100000_follow_municipality.sql
+--   psql -d scratch -f supabase/migrations/20261224201958_follow_municipality.sql
 --   psql -d scratch -f tests/sql/follow-municipality.test.sql
 \set ON_ERROR_STOP on
 begin;

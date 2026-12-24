@@ -1,6 +1,6 @@
 -- A minimal copy of the production objects that linking a tournament to an event builds on:
 --   psql -d scratch -f tests/sql/tournament-event-stub.sql
---   psql -d scratch -f supabase/migrations/20261225110000_tournament_event_sports.sql
+--   psql -d scratch -f supabase/migrations/20261224202020_tournament_event_sports.sql
 --   psql -d scratch -f tests/sql/tournament-event.test.sql
 do $$ begin
  if not exists (select 1 from pg_roles where rolname = 'anon') then create role anon nologin; end if;
