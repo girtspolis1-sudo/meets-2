@@ -374,6 +374,17 @@ test('Madona event page: place, price, and no contacts or signature',()=>{
  assert.equal(parseMadonaEvent('<h1>Nav</h1>'),null);
 });
 
+test('Madona: a street in the place, a town named twice, a moved and a cancelled event',()=>{
+ const place=p=>{const e=parseMadonaEvent('<h1>X</h1><div><b>Notiek: 29. decembris 19:00 - 20:30</b><br>'+p+'</div><p>Teksts.</p>');return [e.venue,e.address];};
+ assert.deepEqual(place('Lazdona; Lazdonas pagasta bibliotēka, Meža ielā 2'),['Lazdonas pagasta bibliotēka','Lazdonas pagasta bibliotēka, Meža iela 2, Lazdona, Madonas novads']);
+ assert.deepEqual(place('Madona; kinoteātris „Vidzeme” Tirgus ielā 5'),['kinoteātris „Vidzeme”','kinoteātris „Vidzeme”, Tirgus iela 5, Madona, Madonas novads']);
+ assert.deepEqual(place('Cesvaine; Cesvaines kultūras nams, Cesvaine'),['Cesvaines kultūras nams','Cesvaines kultūras nams, Cesvaine, Madonas novads']);
+ assert.deepEqual(place('Madona'),['Madona','Madona, Madonas novads']);
+ assert.deepEqual(place('Madonas novads; Meirānu tautas nams'),['Meirānu tautas nams','Meirānu tautas nams, Madonas novads']);
+ const html=madonaCard(1,'PĀRCELTS NO 18.12.2026. UZ 23.01.2027. - RIHARDS SAULE | “Ceļā uz brīnumu”','23. janvāris 19:00 - 20:30')+madonaCard(2,'ATCELTS Koncerts','24. janvāris 19:00 - 20:30');
+ assert.deepEqual(parseMadona(html,'2026-12-24').map(e=>[e.title,e.dateFrom]),[['RIHARDS SAULE | “Ceļā uz brīnumu”','2027-01-23']]);
+});
+
 test('dates at the start of a line of the Alūksne list',()=>{
  const at=v=>{const w=readWhen(v,'2026-12-24','2027-01-01');return w&&[w.days,w.timeFrom,w.timeTo,w.rest];};
  assert.deepEqual(at('27. janvārī 19.00 koncerts'),[[['2027-01-27','2027-01-27']],'19:00',null,'koncerts']);
@@ -384,6 +395,7 @@ test('dates at the start of a line of the Alūksne list',()=>{
  assert.deepEqual(at('No 4. līdz 16. janvārim izstāde')[0],[['2027-01-04','2027-01-16']]);
  assert.deepEqual(at('No 4. decembra līdz 4. janvārim izstāde')[0],[['2026-12-04','2027-01-04']]);
  assert.deepEqual(at('Līdz 20. janvārim izstāde')[0],[['2027-01-01','2027-01-20']]);
+ assert.deepEqual(at('31. decembrī no 23.00 pie pils'),[[['2026-12-31','2026-12-31']],'23:00',null,'pie pils']);
  assert.equal(at('Alsviķu bibliotēkā izstāde'),null);
 });
 
@@ -395,6 +407,8 @@ test('names of places, titles and sentences from running text',()=>{
  assert.equal(titleFrom('“Slēpošanas seriāls 2027”. Neatbilstošu laikapstākļu gadījumā datums mainās.'),'“Slēpošanas seriāls 2027”');
  assert.equal(titleFrom('ziemas rallijs RALLY ALŪKSNE 2027. Biļetes www.bilesuparadize.lv.'),'Ziemas rallijs RALLY ALŪKSNE 2027');
  assert.equal(titleFrom('Ernsta Glika Alūksnes Valsts ģimnāzijas audzēkņu Evelīnas Miķelsones un Stefānijas Svaras radošo darbu izstāde “Redzēt skaņu, sajust pilsētu” (lasītavā);'),'Izstāde “Redzēt skaņu, sajust pilsētu”');
+ assert.equal(titleFrom('Jaunannas, Mālupes, Malienas un Liepnas pagastu jauniešu saliedēšanās pasākums “Satiec. Pamēģini. Piedalies.”. Jauniešu klubs aicina!'),'Jaunannas, Mālupes, Malienas un Liepnas pagastu jauniešu saliedēšanās pasākums “Satiec. Pamēģini. Piedalies.”');
+ assert.equal(titleFrom('Mazo rūķu skrējiens apkārt Alūksnes Sporta centram. 10.00 no Alūksnes Sporta centra “Ziemassvētku paskrējiens”.'),'Mazo rūķu skrējiens apkārt Alūksnes Sporta centram');
  assert.equal(withoutContacts('Balle. Galdiņi pa tālruni 28330421 (Marina). Raksti uz a.b@aluksne.lv. Ieeja: 7,00 EUR.'),'Balle. Ieeja: 7,00 EUR.');
 });
 
@@ -402,6 +416,7 @@ test('Alūksne monthly list: sections, places, two events in a paragraph, and wh
  const html='<h1>Kultūras, atpūtas un sporta pasākumi Alūksnes novadā janvārī</h1>'
   +'<h2><strong>ALŪKSNĒ</strong></h2><h3><strong>Alūksnes Kultūras centrā</strong></h3>'
   +'<p><strong>27. janvārī 19.00 </strong>koncerts – marimbu duets. Divi mākslinieki. Ieeja: 12,00 EUR.</p>'
+  +'<p><strong>26. janvārī 14.00 Lielajā zālē </strong>koncerts “Lai mirdz”.</p><p><strong>30. janvārī no 23.00 pie Alūksnes Jaunās pils</strong> uguņošana.</p>'
   +'<h3><strong>Alūksnes novada bibliotēkā</strong></h3><p><strong>Literatūras izstādes</strong>:</p><p><strong>2.–15. janvārī</strong> Paldies! (abonementā);</p>'
   +'<p><strong>Pasākumi, izstādes</strong>:</p><p><strong>11.–31.</strong> <strong>janvārī</strong> izstāde “Zeltiņu baznīcai - 200” (lasītavā);</p>'
   +'<h2><strong>Sporta norises Alūksnes novadā</strong></h2>'
@@ -415,17 +430,19 @@ test('Alūksne monthly list: sections, places, two events in a paragraph, and wh
  const items=parseAluksne(html,'2026-12-24','https://lvportals.lv/dienaskartiba/1-x');
  assert.deepEqual(items.map(e=>[e.dateFrom,e.dateTo,e.timeFrom,e.title,e.address,e.category]),[
   ['2027-01-27','2027-01-27','19:00','Koncerts – marimbu duets','Alūksnes Kultūras centrs, Alūksne, Alūksnes novads',null],
+  ['2027-01-26','2027-01-26','14:00','Koncerts “Lai mirdz”','Alūksnes Kultūras centrs, Alūksne, Alūksnes novads',null],
+  ['2027-01-30','2027-01-30','23:00','Uguņošana','Alūksnes Jaunā pils, Alūksne, Alūksnes novads',null],
   ['2027-01-11','2027-01-31',null,'Izstāde “Zeltiņu baznīcai - 200”','Alūksnes novada bibliotēka, Alūksne, Alūksnes novads',null],
   ['2027-01-03','2027-01-03','14:00','Atklātais čempionāts basketbolā','Alūksnes Sporta centrs, Alūksnes novads','Sports'],
   ['2027-01-31','2027-01-31',null,'“Alūksnes slēpojums 2027”','Alūksnes ezers, Alūksnes novads','Sports'],
   ['2027-01-06','2027-01-06','10:00','Senioru tikšanās','Alsviķu bibliotēka, Alsviķu pagasts, Alūksnes novads',null],
   ['2027-01-20','2027-01-20','10:00','Senioru tikšanās','Alsviķu bibliotēka, Alsviķu pagasts, Alūksnes novads',null],
   ['2027-01-01','2027-01-20',null,'Ņinas Kokas izstāde “Mana laimes pasaule”','Pededzes tautas nams, Pededzes pagasts, Alūksnes novads',null]]);
- assert.deepEqual([items[0].price_status,items[0].price_text,items[6].price_status],['paid','Ieeja: 12,00 EUR','free']);
+ assert.deepEqual([items[0].price_status,items[0].price_text,items[8].price_status],['paid','Ieeja: 12,00 EUR','free']);
  assert.equal(items[0].url,'https://lvportals.lv/dienaskartiba/1-x');
  // The same open exhibition in the list of the month before is one event, from the earlier day.
- const older={...items[6],dateFrom:'2026-12-01'};
- assert.deepEqual(mergeOpenRuns([items[6],older]).map(e=>e.dateFrom),['2026-12-01']);
+ const older={...items[8],dateFrom:'2026-12-01'};
+ assert.deepEqual(mergeOpenRuns([items[8],older]).map(e=>e.dateFrom),['2026-12-01']);
 });
 
 test('Alūksne lists are found from the index page, newest first',()=>{

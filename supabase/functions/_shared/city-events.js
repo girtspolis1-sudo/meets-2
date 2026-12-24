@@ -388,9 +388,10 @@ export function parseMadona(html,today){
  for(const part of String(html).split(/<article\b/).slice(1)){
   const card=part.split('</article>')[0];
   const a=card.match(/<h3\b[\s\S]*?<a\b[^>]*href="[^"]*fu=read(?:&amp;|&)id=(\d+)"[^>]*>([\s\S]*?)<\/a>/);
-  const title=oneLine(a?.[2]);
+  // "PĀRCELTS NO 18.12. UZ 23.01. - RIHARDS SAULE" keeps its new day; a cancelled event goes.
+  const title=oneLine(a?.[2]).replace(/^PĀRCEL\S*\s[^–|-]*[–|-]\s*/i,'');
   const when=dayHourRange(card.split('</h3>')[1],today);
-  if(!a||!title||!when)continue;
+  if(!a||!title||!when||/\bATCEL(?:TS|TA|TI)\b|nenoteiktu laiku/i.test(oneLine(a[2])))continue;
   const {dateFrom,dateTo,timeFrom,timeTo}=overnight(when);
   // The hours of an exhibition are the opening and the closing day's, not every day's.
   const single=dateFrom===dateTo;
@@ -414,21 +415,27 @@ export function parseMadonaEvent(html,max=300){
  const after=when?text(head).slice(text(head).indexOf(when[0])+when[0].length):'';
  const place=(after.replace(/Pirkt biļet[^\n]*/i,' ').split('\n').map(oneLine).find(Boolean)||'').slice(0,160);
  const [town,...rest]=place.split(';').map(v=>v.trim());
- const venue=rest.join('; ').trim();
- const inTown=!town||/novads$/i.test(town)?'Madonas novads':town+', Madonas novads';
+ // "Lazdonas pagasta bibliotēka, Meža ielā 2", "kinoteātris „Vidzeme” Tirgus ielā 5": the name is the
+ // place, the street goes into the address.
+ const full=rest.join('; ').trim().replace(/\sielā(?=[\s,]|$)/g,' iela').replace(/(?<![,\s])\s+(?=\S+\siela\s\d)/,', ');
+ const venue=full.split(',')[0].trim();
+ const inTown=[...new Set([...full.split(',').map(v=>v.trim()),/novads$/i.test(town||'')?'':town,'Madonas novads'].filter(Boolean))].join(', ');
  const body=s.slice(at+head.length).split(/«\s*atpakaļ|&laquo;\s*atpakaļ/)[0];
  const paragraphs=withoutContacts([...body.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi)].map(m=>oneLine(m[1])).filter(Boolean).join(' '));
  const fee=sentences(paragraphs).find(p=>p.length<=160&&/ieeja|biļet|dalības maksa|bez maksas|bezmaksas/i.test(p));
- return {venue:venue||(town?town:null),address:venue?venue+', '+inTown:(town?inTown:null),description:shortText(paragraphs,max),...knownPrice(fee)};
+ return {venue:venue||(town?town:null),address:venue||town?inTown:null,description:shortText(paragraphs,max),...knownPrice(fee)};
 }
 
 // Text in sentences: a full stop after a number ("36. gadadiena"), an initial ("V. Pumpure") or
-// before a small letter ends nothing.
+// before a small letter ends nothing, nor does one inside a quoted name ("“Satiec. Pamēģini.”").
+const openQuote=v=>(v.match(/[“„«]/g)||[]).length>(v.match(/[”»]/g)||[]).length||(v.match(/"/g)||[]).length%2===1&&!/[„“]/.test(v);
 export function sentences(value){
  const t=oneLine(value),out=[];
  let from=0;
  for(const m of t.matchAll(/(?:[A-Za-zĀČĒĢĪĶĻŅŠŪŽāčēģīķļņšūž]{2,}|[)”"»])[.!?…]+[”"»]?(?=\s+[A-ZĀČĒĢĪĶĻŅŠŪŽ“„"«]|$)/g)){
-  out.push(t.slice(from,m.index+m[0].length).trim());from=m.index+m[0].length;
+  const part=t.slice(from,m.index+m[0].length);
+  if(openQuote(part))continue;
+  out.push(part.trim());from=m.index+m[0].length;
  }
  if(t.slice(from).trim())out.push(t.slice(from).trim());
  return out;
@@ -453,7 +460,7 @@ const DAY_LIST=new RegExp('^((?:\\d{1,2}\\.\\s*(?:,|un)\\s*)*\\d{1,2}\\.)\\s*'+M
 const DAY_SPAN=new RegExp('^\\d{1,2}\\.\\s*[-–]\\s*\\d{1,2}\\.\\s*'+MONTH_WORD,'i');
 const DAY_FROM_TO=new RegExp('^No\\s+(\\d{1,2})\\.\\s*(?:'+MONTH_WORD+'\\s+)?līdz\\s+(\\d{1,2})\\.\\s*'+MONTH_WORD,'i');
 const DAY_UNTIL=new RegExp('^Līdz\\s+(\\d{1,2})\\.\\s*'+MONTH_WORD,'i');
-const CLOCK=/^\s*(?:plkst\.\s*)?(\d{1,2})[.:](\d{2})(?:\s*[-–]\s*(\d{1,2})[.:](\d{2}))?/;
+const CLOCK=/^\s*(?:no\s+)?(?:plkst\.\s*)?(\d{1,2})[.:](\d{2})(?:\s*[-–]\s*(\d{1,2})[.:](\d{2}))?/;
 // The dates and hours at the start of a paragraph, and what is left of the line after them:
 // "27. janvārī 19.00", "9. un 10. janvārī 10.00", "7., 14., 21. janvārī 10.00–13.00", "2.–15. janvārī",
 // "No 12. janvāra līdz 12. februārim", "Līdz 20. janvārim" (from the first day of the list's month).
@@ -489,7 +496,7 @@ export function readWhen(value,today,listMonth=null){
 // "Alsviķu kultūras namā" -> "Alsviķu kultūras nams": the place as a name, so it matches the places
 // already known.
 const NOMINATIVE={centrā:'centrs',namā:'nams',bibliotēkā:'bibliotēka',muzejā:'muzejs',zālē:'zāle',mazajā:'mazā',lielajā:'lielā',stacijā:'stacija',skolā:'skola',
- ģimnāzijā:'ģimnāzija',baznīcā:'baznīca',pilī:'pils',parkā:'parks',estrādē:'estrāde',vietā:'vieta',kultūrtelpā:'kultūrtelpa',laukumā:'laukums',krātuvē:'krātuve',ezerā:'ezers',ezeru:'ezers',
+ ģimnāzijā:'ģimnāzija',baznīcā:'baznīca',pilī:'pils',parkā:'parks',estrādē:'estrāde',vietā:'vieta',kultūrtelpā:'kultūrtelpa',laukumā:'laukums',krātuvē:'krātuve',telpā:'telpa',kamerzālē:'kamerzāle',ezerā:'ezers',ezeru:'ezers',
  galerijā:'galerija',stadionā:'stadions',pagastā:'pagasts',novadā:'novads',muižā:'muiža',hallē:'halle',tornī:'tornis',salā:'sala'};
 export function placeName(value){
  return oneLine(value).split(' ').map(w=>{
@@ -503,7 +510,7 @@ const upperFirst=v=>v?v[0].toUpperCase()+v.slice(1):v;
 // quoted name ("Izstāde “…”"), or ends after a quoted name, at a dash, a bracket or a comma.
 const EVENT_NOUN=/(?:^|\s)(izstāde|izrāde|koncerts|koncertprogramma|pasākums|balle|konkurss|darbnīca|meistarklase|festivāls|lekcija|filma|spēlfilma|konference)\s+([“„"«][^”"»]{3,90}[”"»])/i;
 export function titleFrom(value,max=110){
- let t=(sentences(value)[0]||'').replace(/^[\s–,;:-]+/,'').split(/\.\s+(?=Biļet|Ieeja|Dalīb|Pieteik|Neatbilst|Sīkāk|Vairāk)/)[0]
+ let t=(sentences(value)[0]||'').replace(/^[\s–,;:-]+/,'').split(/\.\s+(?=Biļet|Ieeja|Dalīb|Pieteik|Neatbilst|Sīkāk|Vairāk|\d{1,2}[.:]\d{2}\b)/)[0]
   .replace(/\s*\([^)]*\)[\s;,.]*$/,'').replace(/\s+(?:VKKF\s+)?projekt(?:ā|a ietvaros)\s+[“„"«][^”"»]*[”"»]?$/i,'');
  const named=t.length>max?t.match(EVENT_NOUN):null;
  if(named)t=named[1]+' '+named[2];
@@ -511,6 +518,8 @@ export function titleFrom(value,max=110){
   const quotes=[...t.matchAll(/[”"»]/g)].map(m=>m.index+1).filter(i=>i<=max&&/[“„"«]/.test(t.slice(0,i-1)));
   const cuts=[...t.matchAll(/\s[–-]\s|\s\(|,\s/g)].map(m=>m.index).filter(i=>i>=25&&i<=max);
   t=quotes.length?t.slice(0,quotes[quotes.length-1]):cuts.length?t.slice(0,cuts[cuts.length-1]):shortText(t,max);
+  // A cut inside a quoted name leaves the name out.
+  if(/[“„«][^”»]*$/.test(t))t=t.replace(/\s*[“„«][^”»]*$/,'');
  }
  return upperFirst(t.replace(/[\s.,;:–-]+$/,'').trim());
 }
@@ -555,9 +564,11 @@ export function parseAluksne(html,today,url='https://lvportals.lv/iestade/1299-a
    const inLead=readWhen(lead,today,listMonth);
    const bold=inLead?inLead.rest:'';
    // In bold after the date comes the place ("Alsviķu kultūras namā"), if it starts like a name.
-   const isPlace=bold&&/^(?:pa\s)?[A-ZĀČĒĢĪĶĻŅŠŪŽ]/.test(bold)&&when.rest.startsWith(bold);
-   const venue=isPlace?placeName(bold.replace(/^pa\s+/,'')):sectionVenue;
-   const full=(isPlace?when.rest.slice(bold.length):when.rest).replace(/\s+([.,;:!?])/g,'$1').trim();
+   const isPlace=bold&&/^(?:(?:pa|pie)\s)?[A-ZĀČĒĢĪĶĻŅŠŪŽ]/.test(bold)&&when.rest.startsWith(bold);
+   // A hall alone ("Lielajā zālē") is a room of the section's place.
+   const room=sectionVenue&&/^(?:(?:liel|maz)\S+\s+)?(?:kamer)?zāl\S*$/i.test(bold);
+   const venue=isPlace&&!room?placeName(bold.replace(/^(?:pa|pie)\s+/,'').replace(/Jaunās pils$/,'Jaunā pils')):sectionVenue;
+   const full=(isPlace?when.rest.slice(bold.length):when.rest).replace(/\s+([.,;:!?])/g,'$1').replace(/([“„«])\s+/g,'$1').trim();
    const title=titleFrom(withoutContacts(full)||full);
    if(title.length<4||ALUKSNE_SKIP.test(full))continue;
    const text_=withoutContacts(full);
