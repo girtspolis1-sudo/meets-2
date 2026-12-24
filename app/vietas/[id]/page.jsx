@@ -27,7 +27,7 @@ export default async function VenuePage({params}){
    <p className="quick-flow-note">Kalendārā automātiski redzami šai vietai piesaistītie, publicētie meets.lv pasākumi.</p>
    <VenueCalendar events={venue.events}/>
    <p className="venue-organizer-note">Rīko pasākumu šeit? <Link href="/registre-pasakumu/vienkarsi">Pievieno to</Link></p>
-   <CopyVenueEmbed id={venue.id} title={venue.name}/>
+   <CopyVenueEmbed id={venue.id} title={venue.name} hasSchedule={Boolean(schedule)}/>
   </section>;
  const directions=navigationLinks({latitude:venue.latitude,longitude:venue.longitude,address_raw:venue.address}).google;
  const map=<PublicVenueMap latitude={venue.latitude} longitude={venue.longitude} name={venue.name}/>;
