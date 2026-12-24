@@ -1,0 +1,18 @@
+/* "Ziņot par kļūdu" on the event page (event-report.jsx): a quiet line, the form in a sheet. */
+.event-report{display:flex;align-items:center;flex-wrap:wrap;gap:0 8px;margin-top:22px;font-size:14px;color:var(--teksts-2)}
+.event-report-open{min-height:44px;padding:0;border:0;background:none;color:var(--karmins-dark);font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.event-report-body{display:grid;gap:10px;padding:4px 18px calc(20px + env(safe-area-inset-bottom));overflow:auto}
+.event-report-body fieldset{display:grid;margin:0;padding:0;border:0}
+.event-report-body legend{padding:0 0 2px;font-weight:700}
+.event-report-body fieldset label{display:flex;align-items:center;gap:12px;min-height:44px;cursor:pointer}
+.event-report-body fieldset input{flex:none;width:20px;height:20px;margin:0;accent-color:var(--karmins)}
+.event-report-body .is-sent{color:var(--teksts-2);cursor:default}
+.event-report-text{font-weight:700}
+.event-report-body textarea{width:100%;min-height:88px;padding:10px 12px;border:1px solid var(--beidzies);border-radius:12px;background:white;color:var(--tinte);font:inherit;font-size:16px;resize:vertical}
+.event-report-body>small{color:var(--teksts-2);font-size:13px}
+.event-report-body .button{min-height:48px;justify-content:center}
+.event-report-error{margin:0;padding:10px 12px;border-radius:12px;background:var(--karmins-soft);color:var(--karmins-dark);font-weight:650}
+.event-report-thanks{margin:6px 0;font-size:16px}
+.event-report-extra{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+/* Wide screens: a dialog in the middle instead of a sheet at the bottom edge. */
+@media(min-width:761px){.msheet.event-report-sheet{align-self:center;max-width:480px;border-radius:22px}.event-report-sheet .msheet-grab{visibility:hidden;height:12px;padding:0}}

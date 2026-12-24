@@ -21,6 +21,7 @@ import Icon from '../../components/line-icon.jsx';
 import {isYouthSport,sportLine} from '../../../lib/sport-line.js';
 import {searchIndexable} from '../../../lib/sport-level.js';
 import {teamKey} from '../../../lib/team-key.js';
+import EventReport from '../../components/event-report.jsx';
 import TeamFollowButton from '../../components/team-follow-button.jsx';
 import {eventDescription,eventJsonLd,eventTitle,fullDateLine,jsonLdScript} from '../../../lib/event-seo.js';
 import {eventPath,municipalityLocative,municipalitySlug,pageRobots,parseEventParam,slugify} from '../../../lib/seo.js';
@@ -165,6 +166,7 @@ export default async function EventPage({params}){
    {moreLinks.length>0&&<nav className="meets-event-more-links" aria-label="Vairāk pasākumu">
     <ul>{moreLinks.map(l=><li key={l.path}><Link href={l.path}>{l.label} →</Link></li>)}</ul>
    </nav>}
+   {!ended&&<EventReport id={event.id}/>}
    {/* Imported events without an organizer: the organizer can take them over. */}
    {!ended&&!event.organization_id&&<aside className="meets-claim-callout" aria-labelledby="claim-callout-title">
     <h2 id="claim-callout-title">Vai tu rīko šo pasākumu?</h2>
