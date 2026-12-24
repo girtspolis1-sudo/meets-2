@@ -5,7 +5,7 @@ import {rigaTodayIso} from '../../../lib/event-date.js';
 import {weekendList} from '../../../lib/en/events.js';
 import {EN} from '../../../lib/en/texts.js';
 import {dateRange} from '../../../lib/en/format.js';
-import EnRow from '../en-row.jsx';
+import {EnRows} from '../en-list.jsx';
 import Towns from '../towns.jsx';
 
 // The nearest Saturday and Sunday by town.
@@ -22,10 +22,10 @@ export default async function EnglishWeekend(){
   <p className="lead">{dateRange(window.from,window.to)}</p>
   <p className="en-note">{EN.language}</p>
   {groups.map(g=><section key={g.slug} className="listing-day"><h2 lang="lv">{g.name}</h2>
-   <ul className="event-link-list elist">{g.items.map(e=><EnRow key={e.h} item={e}/>)}</ul>
+   <EnRows items={g.items}/>
    <p className="en-more"><Link href={'/en/'+g.slug}>{EN.allIn(g.name)} →</Link></p></section>)}
   {other.length>0&&<section className="listing-day"><h2>{EN.elsewhere}</h2>
-   <ul className="event-link-list elist">{other.map(e=><EnRow key={e.h} item={e}/>)}</ul></section>}
+   <EnRows items={other}/></section>}
   {!groups.length&&!other.length&&<p className="en-empty">{EN.empty}</p>}
   <Towns/>
  </section>;

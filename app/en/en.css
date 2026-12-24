@@ -41,3 +41,11 @@
 .en-report-text textarea{width:100%;padding:10px 12px;border:1px solid var(--migla);border-radius:12px;font:inherit;font-weight:500}
 .en-report-text small{font-size:13px;font-weight:500;color:var(--teksts-2)}
 .en-report-trap{position:absolute;left:-9999px}
+
+/* Phones: each set of choices is one line that scrolls, so the events start on the first screen. */
+@media(max-width:640px){
+ .en-chips,.en-towns ul{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-11px;padding-inline:11px;scroll-padding-inline:11px}
+ .en-chips>*,.en-towns li{flex:none}
+ .en-chips{margin-top:12px}
+ .en-towns{margin-top:16px}
+}

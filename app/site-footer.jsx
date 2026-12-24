@@ -38,7 +38,7 @@ export default function SiteFooter(){
       <ConsentSettingsLink/>
     </nav>
     <div className="footer-side">
-      <SiteSocialLinks/>
+      <SiteSocialLinks labels={EN.social}/>
     </div>
     <p className="footer-contact-row"><a className="footer-contact" href={'mailto:'+CONTROLLER.email}>{EN.contact} <strong>{CONTROLLER.email}</strong></a></p>
   </footer>;

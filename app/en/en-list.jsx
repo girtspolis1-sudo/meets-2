@@ -21,7 +21,9 @@ export default function EnList({items,running=[],periods=['all','today','tomorro
  const shown=e=>(!today||(e.date_to||e.date_from)>=today)&&(!range||overlaps(e,range))&&(!topic||e.g===topic);
  const topics=Object.keys(TOPICS).filter(key=>[...items,...running].some(e=>e.g===key));
  const days=new Map();
- for(const e of items.filter(shown)){if(!days.has(e.date_from))days.set(e.date_from,[]);days.get(e.date_from).push(e);}
+ // A festival that began before the chosen days stands under the first of them.
+ const dayOf=e=>range&&e.date_from<range.from?range.from:e.date_from;
+ for(const e of items.filter(shown)){const day=dayOf(e);if(!days.has(day))days.set(day,[]);days.get(day).push(e);}
  const open=running.filter(shown);
  const chips=(label,value,set,list)=><div className="en-chips" role="group" aria-label={label}>
   {list.map(([key,text])=><button key={key} type="button" aria-pressed={value===key} onClick={()=>set(key)}>{text}</button>)}
@@ -35,4 +37,11 @@ export default function EnList({items,running=[],periods=['all','today','tomorro
    <ul className="event-link-list elist">{open.map(e=><EnRow key={e.h} item={e} today={today}/>)}</ul></section>}
   {!days.size&&!open.length&&<p className="en-empty" role="status">{period===periods[0]&&!topic?EN.empty:EN.emptyChoice}</p>}
  </>;
+}
+
+// A plain list of rows (the weekend page). In the browser too: the page then carries each
+// event once as data instead of every row's markup a second time.
+export function EnRows({items}){
+ const today=useRigaToday();
+ return <ul className="event-link-list elist">{items.map(e=><EnRow key={e.h} item={e} today={today}/>)}</ul>;
 }
