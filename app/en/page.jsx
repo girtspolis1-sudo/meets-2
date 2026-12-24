@@ -1,5 +1,5 @@
 import {pageMeta} from '../../lib/page-meta.js';
-import {readEventsCached} from '../../lib/events-server.js';
+import {enEvents} from '../../lib/en/server.js';
 import {rigaTodayIso} from '../../lib/event-date.js';
 import {homeList} from '../../lib/en/events.js';
 import {EN} from '../../lib/en/texts.js';
@@ -13,7 +13,7 @@ export const metadata={title:EN.homeTitle,description:EN.homeLead+' '+EN.languag
  ...pageMeta('/en',{title:EN.homeTitle,description:EN.homeLead})};
 
 export default async function EnglishHome(){
- const {events}=await readEventsCached();
+ const events=await enEvents();
  const {items,running}=homeList(events,rigaTodayIso());
  return <section className="section catalog listing-page">
   <h1>{EN.homeHeading}</h1>

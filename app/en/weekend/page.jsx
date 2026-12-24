@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import {pageMeta} from '../../../lib/page-meta.js';
-import {readEventsCached} from '../../../lib/events-server.js';
+import {enEvents} from '../../../lib/en/server.js';
 import {rigaTodayIso} from '../../../lib/event-date.js';
 import {weekendList} from '../../../lib/en/events.js';
 import {EN} from '../../../lib/en/texts.js';
@@ -15,7 +15,7 @@ export const metadata={title:EN.weekendTitle,description:EN.homeLead+' '+EN.lang
  ...pageMeta('/en/weekend',{title:EN.weekendTitle,description:EN.homeLead})};
 
 export default async function EnglishWeekend(){
- const {events}=await readEventsCached();
+ const events=await enEvents();
  const {window,groups,other}=weekendList(events,rigaTodayIso());
  return <section className="section catalog listing-page">
   <h1>{EN.weekendHeading}</h1>
