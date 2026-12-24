@@ -180,3 +180,5 @@ button.vs-block:hover:not([aria-pressed="true"]){background:color-mix(in srgb,va
 .venue-tabs [role="tab"][aria-selected="true"]{color:var(--tinte);font-weight:800;box-shadow:inset 0 -3px 0 var(--karmins)}
 /* Phones hide the other header buttons (organizer-workspace.css); directions stay. */
 .org-head-actions>.button.venue-directions{display:inline-flex;align-items:center}
+.vs-print-link{margin:16px 0 0}
+.vs-print-link .button{min-height:44px}
