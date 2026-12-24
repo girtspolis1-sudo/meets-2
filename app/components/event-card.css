@@ -194,3 +194,13 @@
 .ec-card.ec-detail.event-detail-card.is-small-media .ec-ring{width:52px;border-width:2px}
 .ec-card.ec-detail.event-detail-card.is-small-media .ec-mark{font-size:84px;bottom:-30%}
 .ec-card.ec-detail.event-detail-card .ec-actions .meets-quiet-actions .meets-event-action-grid.meets-circle-actions{grid-template-columns:repeat(4,minmax(0,1fr))}
+
+/* National teams and finals (lib/sport-highlight.js, design 24.12.2026).
+   Latvia's national team: the picture in the flag's colours (karmīns 2 : white 1 : karmīns 2),
+   the chip "Latvijas izlase" with a small flag; with the event's own photo, a flag stripe on top. */
+.ec-media .ec-category.ec-national{color:var(--karmins-dark)}
+.ec-media.is-latvia.ec-art{background:linear-gradient(180deg,var(--karmins) 0 40%,white 40% 60%,var(--karmins) 60% 100%)}
+.ec-media.is-latvia.ec-art::before{-webkit-mask-image:none;mask-image:none;opacity:.35}
+.ec-media.is-latvia .ec-ring{border-color:white;background:var(--karmins);color:white;box-shadow:0 0 0 6px rgba(255,255,255,.35)}
+.ec-media.is-latvia .ec-mark{color:rgba(255,255,255,.08)}
+.ec-media.is-latvia.has-photo::after{content:"";position:absolute;left:0;right:0;top:0;height:10px;z-index:1;background:linear-gradient(180deg,var(--karmins) 0 40%,white 40% 60%,var(--karmins) 60% 100%)}

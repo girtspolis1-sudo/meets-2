@@ -133,3 +133,16 @@ test('Riga wall-clock times become UTC instants for occurrences',async()=>{
  assert.equal(rigaInstant('2026-07-01','11:00'),'2026-07-01T08:00:00.000Z');
  assert.equal(rigaInstant('2026-12-13',null),null);
 });
+
+test('Valka sittings are skipped with the list of its feed (migration 20261224141534)', ()=>{
+ const valka=['domes sēde','komitejas sēde','komiteju sēde','ārkārtas sēde','pašvaldības darba kalendārs','komitejas'];
+ const defaults=valka.slice(0,5);
+ const joint={title:'Komiteju apvienotā sēde (29.12.2026.)',categories:['Komitejas']};
+ // The default list alone lets the joint committee sitting through.
+ assert.equal(isSkipped(joint,defaults),false);
+ assert.equal(isSkipped(joint,valka),true);
+ assert.equal(isSkipped({title:'Finanšu komitejas sēde (14.12.2026.)',categories:['Komitejas']},valka),true);
+ assert.equal(isSkipped({title:'Valkas novada pašvaldības domes sēde (28.12.2026.)',categories:['Domes sēdes']},valka),true);
+ assert.equal(isSkipped({title:'Sportiskie Ziemassvētki',categories:['Sports']},valka),false);
+ assert.equal(isSkipped({title:'Pasākums senioriem Kārķos',categories:['Senioriem']},valka),false);
+});

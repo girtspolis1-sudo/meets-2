@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {isSkipped} from '../supabase/functions/sync-calendar-feeds/rss.js';
 import {contentLines,expandDates,occurrences,parseDateValue} from '../supabase/functions/sync-calendar-feeds/ics.js';
 
 const feed=events=>['BEGIN:VCALENDAR','VERSION:2.0',...events.flatMap(e=>['BEGIN:VEVENT',...e,'END:VEVENT']),'END:VCALENDAR'].join('\r\n');
@@ -54,4 +55,27 @@ test('weekly rules expand with BYDAY, COUNT, EXDATE and overrides',()=>{
 test('occurrences before the window are dropped, long runs stay',()=>{
  const items=occurrences(feed([['UID:daily','DTSTART:20261001T080000Z','RRULE:FREQ=DAILY','SUMMARY:Rīta skrējiens']]),{from:'2026-10-30',to:'2026-11-02'});
  assert.deepEqual(items.map(i=>i.dateFrom),['2026-10-30','2026-10-31','2026-11-01','2026-11-02']);
+});
+
+test('Events Manager calendars (jkp.lv): no end is DTEND = DTSTART, no hours is midnight to midnight',()=>{
+ const items=occurrences(feed([
+  ['UID:9849@jkp.lv','DTSTART:20261204T220000Z','DTEND:20270214T220000Z','SUMMARY:Izstāde','CATEGORIES:Lielie notikumi'],
+  ['UID:9990@jkp.lv','DTSTART:20270116T150000Z','DTEND:20270116T150000Z','SUMMARY:Koncertuzvedums'],
+  ['UID:9984@jkp.lv','DTSTART:20261231T213000Z','DTEND:20270101T000000Z','SUMMARY:Divi krasti pusnaktī'],
+  ['UID:9991@jkp.lv','DTSTART:20261231T221500Z','DTEND:20261231T231500Z','SUMMARY:Gadumijas gaismas raksti']
+ ]),{from:'2026-12-24',to:'2027-03-24'});
+ assert.deepEqual(items.map(i=>[i.title,i.dateFrom,i.dateTo,i.timeFrom,i.timeTo]),[
+  ['Izstāde','2026-12-05','2027-02-15',null,null],
+  ['Divi krasti pusnaktī','2026-12-31','2027-01-01','23:30',null],
+  ['Gadumijas gaismas raksti','2027-01-01','2027-01-01','00:15','01:15'],
+  ['Koncertuzvedums','2027-01-16','2027-01-16','17:00',null]]);
+ assert.deepEqual(items[0].categories,[],'"Lielie notikumi" is no kind of event');
+});
+
+test('jkp.lv notices and cancelled events are skipped',()=>{
+ const skip=['aktualitātes','atcelt','pārcelts uz nenoteiktu'];
+ const item=(title,cat)=>({title,categories:cat?[cat]:[]});
+ assert.equal(isSkipped(item('Izsludinām vakanci Tautas nama vadītāja amatam','Aktualitātes'),skip),true);
+ assert.equal(isSkipped(item('ATCELTA - Kriminālā komēdija "Patiesais kailums"'),skip),true);
+ assert.equal(isSkipped(item('Ziemassvētku balle Asarē'),skip),false);
 });

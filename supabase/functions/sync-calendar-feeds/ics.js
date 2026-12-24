@@ -6,6 +6,8 @@
 const RIGA='Europe/Riga';
 const WEEKDAYS=['SU','MO','TU','WE','TH','FR','SA'];
 const MAX_OCCURRENCES=500;
+// A category that says nothing of the kind of event (jkp.lv puts every event in it).
+const NO_KIND=/^lielie notikumi$/i;
 
 function unescapeText(value){
  return String(value||'').replace(/\\([nN,;\\])/g,(_,c)=>c==='n'||c==='N'?'\n':c).trim();
@@ -57,6 +59,14 @@ export function parseDateValue(value,params={}){
  if(tz===RIGA)return {date:isoDate(+y,+mo,+d),time:h+':'+mi,allDay:false};
  const utc=tz==='UTC'?new Date(Date.UTC(+y,+mo-1,+d,+h,+mi,+(s||0))):zonedToUtc(+y,+mo,+d,+h,+mi,+(s||0),tz);
  return {...wallClock(utc,RIGA),allDay:false};
+}
+
+// Some calendars (WordPress "Events Manager") write an event without an end as DTEND = DTSTART and an
+// event without hours as midnight to midnight: neither is an hour to show.
+function shownHours(start,end,lengthDays){
+ if(start.time==='00:00'&&(!end||end.time==='00:00'))return {timeFrom:null,timeTo:null};
+ const timeTo=end&&!end.allDay&&lengthDays===0?end.time:null;
+ return {timeFrom:start.time,timeTo:timeTo===start.time?null:timeTo};
 }
 
 function parseRule(value){
@@ -124,9 +134,9 @@ export function occurrences(text,{from,to}){
   const lengthDays=end?Math.max(0,Math.round((Date.parse(end.date)-Date.parse(start.date))/864e5)-(start.allDay?1:0)):0;
   const geo=String(e.GEO||'').split(/[;,]/).map(Number);
   const base={uid:e.UID||e.SUMMARY+'|'+start.date,title:e.SUMMARY,description:e.DESCRIPTION||'',location:e.LOCATION||'',
-   url:e.URL||'',categories:(e.CATEGORIES||'').split(',').map(c=>c.trim()).filter(Boolean),
+   url:e.URL||'',categories:(e.CATEGORIES||'').split(',').map(c=>c.trim()).filter(c=>c&&!NO_KIND.test(c)),
    geo:geo.length===2&&geo.every(Number.isFinite)?{latitude:geo[0],longitude:geo[1]}:null,
-   allDay:start.allDay,timeFrom:start.time,timeTo:end&&!end.allDay&&lengthDays===0?end.time:null};
+   allDay:start.allDay,...shownHours(start,end,lengthDays)};
   const recurring=Boolean(e.RRULE)&&!e['RECURRENCE-ID'];
   const dates=recurring?expandDates(start.date,e.RRULE,to):[start.date];
   for(const date of dates){

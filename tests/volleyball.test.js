@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {ageGroupOf,competitionKey,isYouthGroup,monthBlockUrl,monthsFrom,parseCalendar,parseVenue,seasonlessGroup,staleGames} from '../supabase/functions/_shared/volleyball.js';
+import {ageGroupOf,competitionKey,isAbroadVenue,isYouthGroup,monthBlockUrl,monthsFrom,parseCalendar,parseVenue,seasonlessGroup,staleGames,venueCountry} from '../supabase/functions/_shared/volleyball.js';
 import {sportLevel} from '../lib/sport-level.js';
 
 const li=({id,date,group,home,away,time='11:00'})=>`<li data-kind="game" data-date="${date}" data-group="${group}" data-home="${home}" data-away="${away}">
@@ -56,4 +56,17 @@ test('games no longer in the calendar are found; a calendar that lost most games
  assert.equal(r.trusted,true);
  const many=Array.from({length:20},(_,i)=>e(i+10,'2026-12-10'));
  assert.equal(staleGames(many,[],{from:'2026-11-27',to:'2027-01-31'}).trusted,false);
+});
+
+test('national team halls abroad are found by their country code', ()=>{
+ // As volejbols.lv names them on the national team game pages (24.12.2026).
+ assert.equal(venueCountry('d\'Coque "Gymnase" LUXEMBOURG (LUX)'),'LUX');
+ assert.equal(venueCountry('Olympic Sport Centre Sport Hall RIGA (LAT)'),'LAT');
+ assert.equal(isAbroadVenue('d\'Coque "Gymnase" LUXEMBOURG (LUX)'),true);
+ assert.equal(isAbroadVenue('Olympic Sport Centre Sport Hall RIGA (LAT)'),false);
+ // League halls have no code; a bracket inside the name is not a country.
+ assert.equal(isAbroadVenue('Cēsu sporta nams, Cēsis'),false);
+ assert.equal(isAbroadVenue('Sporta halle (lielā zāle)'),false);
+ assert.equal(isAbroadVenue(null),false);
+ assert.equal(parseVenue('<div class="game-card__venue">d\'Coque "Gymnase" LUXEMBOURG (LUX)</div>').venue,'d\'Coque "Gymnase" LUXEMBOURG (LUX)');
 });

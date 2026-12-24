@@ -12,6 +12,7 @@ import {officialEventUrl} from '../../lib/event-sharing.js';
 import {isApproximatePlace} from '../../lib/map-nearby.js';
 import {rigaTodayIso} from '../../lib/event-date.js';
 import {eventPath} from '../../lib/seo.js';
+import {sportTitle} from '../../lib/sport-highlight.js';
 
 function hostOf(url){try{return new URL(url).hostname.replace(/^www\./,'');}catch{return '';}}
 
@@ -30,7 +31,7 @@ export default function DiscoveryEventCard({event,actions=false,footer=null}){
  const online={online:'Tiešsaistē',hybrid:'Klātienē un tiešsaistē'}[event.attendance_mode]||'';
  const league=sportLine(event),meta=[cardTopic(event),league].filter(Boolean).join(' · ');
  // The title always leads to the event's page.
- const title=<Link className="ec-open" href={eventPath(event)}>{event.title}</Link>;
+ const title=<Link className="ec-open" href={eventPath(event)}>{sportTitle(event)}</Link>;
  return <article className={'ec-card theme-'+group+(cardImage(event)?' has-image':' no-image')}>
   <EventCardMedia event={event} today={today} title={title} layout="below"/>
   <div className="ec-body">
