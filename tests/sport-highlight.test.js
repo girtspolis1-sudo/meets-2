@@ -70,3 +70,17 @@ test('the highlight a card shows',()=>{
   {national:true,latvia:true,stage:'final',stageLabel:'Fināls',title:'Latvija – Vācija'});
  assert.deepEqual(sportHighlight({event_type:'concert',title:'Koncerts'}),{national:false,latvia:false,stage:'',stageLabel:'',title:'Koncerts'});
 });
+
+import {mapHighlight,strongestHighlight} from '../lib/sport-highlight.js';
+test('the map pin: Latvia first, then a final, then other national teams',()=>{
+ assert.equal(mapHighlight(game('LATVIA','FRANCE')),'lv');
+ assert.equal(mapHighlight(game('Latvija','Somija',{competition_stage:'Fināls'})),'lv');
+ assert.equal(mapHighlight(game('BK Bauska','VEF Rīga',{competition_stage:'Fināls'})),'final');
+ assert.equal(mapHighlight(game('A','B',{competition_stage:'Pusfināls'})),'final');
+ assert.equal(mapHighlight(game('Lietuva','Somija')),'national');
+ assert.equal(mapHighlight(game('Rīgas Zeļļi','Tartu Ülikool')),'');
+ const club=game('Rīgas Zeļļi','Tartu Ülikool'),lv=game('Latvija','Igaunija'),fin=game('A','B',{competition_stage:'Fināls'});
+ assert.deepEqual(strongestHighlight([club,fin,lv]),{kind:'lv',event:lv});
+ assert.deepEqual(strongestHighlight([club,fin]),{kind:'final',event:fin});
+ assert.deepEqual(strongestHighlight([club]),{kind:'',event:null});
+});

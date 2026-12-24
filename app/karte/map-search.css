@@ -174,6 +174,11 @@
 .marea.top{background:var(--karmins,var(--karmins))}
 .marea-name{position:absolute;top:calc(100% + 3px);left:50%;transform:translateX(-50%);white-space:nowrap;padding:2px 8px;border-radius:999px;background:white;color:var(--tinte,var(--tinte));font:700 12px var(--font-body,Manrope,sans-serif);box-shadow:0 2px 8px rgba(27,36,48,.16)}
 .marea-wrap:hover .marea,.marea-wrap:focus .marea{transform:scale(1.08)}
+/* A town or parish with a national team's game or a final (sport-highlight.js). */
+.marea-hl{position:absolute;right:-6px;top:-6px;width:20px;height:13px;border-radius:3px;border:2px solid #fff;box-shadow:0 1px 3px rgba(27,36,48,.35)}
+.marea-hl.hl-lv{background:linear-gradient(180deg,var(--karmins) 0 40%,#fff 40% 60%,var(--karmins) 60% 100%)}
+.marea-hl.hl-final{width:16px;height:16px;border-radius:50%;background:var(--dzintars)}
+.marea-hl.hl-national{width:16px;height:16px;border-radius:50%;background:var(--karmins-soft)}
 @media(max-width:760px){
  .mnovads{padding:8px 48px 8px 8px;gap:8px;width:100%}
  .mnovads-title strong{font-size:16px}

@@ -149,6 +149,18 @@ footer .meets-wordmark{font-size:28px}
 .c3-pin.tone-ended .c3-pin-days{background:#eef1f4;color:#4a5565}
 .c3-pin.tone-ended .c3-pin-icon{color:#5b6675}
 .leaflet-marker-icon:hover .c3-pin,.leaflet-marker-icon:focus-visible .c3-pin{transform:scale(1.12)}
+/* National teams and finals (lib/sport-highlight.js, design B 24.12.2026): the pin itself in
+   the colour, a little larger, above the other pins. Latvia: karmīns with a white band, as the
+   flag; a final or a semi-final: Dzintars gold; two other countries: Tinte. */
+.c3-pin.hl-lv,.c3-pin.hl-final,.c3-pin.hl-national{transform:scale(1.18)}
+.leaflet-marker-icon:hover .c3-pin.hl-lv,.leaflet-marker-icon:hover .c3-pin.hl-final,.leaflet-marker-icon:hover .c3-pin.hl-national,
+.leaflet-marker-icon:focus-visible .c3-pin.hl-lv,.leaflet-marker-icon:focus-visible .c3-pin.hl-final,.leaflet-marker-icon:focus-visible .c3-pin.hl-national{transform:scale(1.3)}
+.c3-pin.hl-lv .c3-pin-shape path{fill:var(--karmins);stroke:#fff;stroke-width:2.4}
+.c3-pin.hl-final .c3-pin-shape path{fill:var(--dzintars);stroke:#fff;stroke-width:2.4}
+.c3-pin.hl-national .c3-pin-shape path{fill:var(--tinte);stroke:#fff;stroke-width:2.4}
+.c3-pin.hl-lv .c3-pin-icon,.c3-pin.hl-national .c3-pin-icon{color:#fff}
+.c3-pin.hl-final .c3-pin-icon{color:var(--tinte)}
+.c3-pin-band{position:absolute;left:5px;right:5px;top:36px;height:5px;border-radius:2px;background:#fff;z-index:1}
 .leaflet-marker-icon:hover .c3-pin-shape path,.leaflet-marker-icon:focus-visible .c3-pin-shape path{stroke-width:3.2}
 .leaflet-marker-icon.c3-pin-wrap:focus-visible{outline:none}
 .leaflet-marker-icon.c3-pin-wrap:focus-visible .c3-pin{outline:2px solid var(--tinte);outline-offset:3px;border-radius:12px}
