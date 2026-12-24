@@ -1,4 +1,5 @@
 'use client';
+import MunicipalityFollowButton from '../components/municipality-follow-button.jsx';
 import {useEffect,useRef,useState} from 'react';
 import CategoryIcon from '../components/category-icon.jsx';
 import Icon from '../components/line-icon.jsx';
@@ -239,6 +240,7 @@ export function NovadsCard({name,region,count,areas,area,onArea,onBack,onClear})
  return <section className="mnovads" aria-label={'Izvēlētais novads: '+name}>
   <button type="button" className="mnovads-back" onClick={onBack} aria-label="Atpakaļ uz novadu karti" title="Novadu karte">{I.map}</button>
   <div className="mnovads-title"><small>Latvija{region?' › '+region:''}</small><strong>{name}</strong><span>{count}</span></div>
+  <MunicipalityFollowButton name={name} className="mnovads-follow" iconOnly/>
   <AreaChips areas={areas} area={area} onArea={onArea}/>
   <button type="button" className="mnovads-clear" onClick={onClear} aria-label={'Noņemt novadu: '+name}>{I.close}</button>
  </section>;

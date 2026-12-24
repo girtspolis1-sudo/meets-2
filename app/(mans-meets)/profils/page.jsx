@@ -23,7 +23,7 @@ export default function ProfilePage(){
  const visibleIds=[...new Set([...favoriteIds,...planIds,...followedIds])];
  const allUpcoming=visibleIds.map(id=>byId.get(id)).filter(isUpcoming).sort(byDate).slice(0,12);
  const badgesFor=e=>[favoriteIds.has(e.id)?'Saglabāts':null,planIds.has(e.id)?'Plānoju':null,followedIds.has(e.id)?'No sekošanas':null].filter(Boolean);
- const following=dash.data?(dashboard.locationFollows||[]).length+(dashboard.follows||[]).filter(x=>['organization','venue'].includes(x.target_kind)).length:null;
+ const following=dash.data?(dashboard.locationFollows||[]).length+(dashboard.follows||[]).filter(x=>['organization','venue'].includes(x.target_kind)).length+(dashboard.teamFollows||[]).length+(dashboard.municipalityFollows||[]).length:null;
  const warning=list.error||dash.error?'Daļu informācijas šobrīd neizdevās ielādēt. Vari turpināt lietot kontu.':'';
 
  return <div className="meets-profile-overview">

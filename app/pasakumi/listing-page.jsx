@@ -12,6 +12,7 @@ import {sportLevel} from '../../lib/sport-level.js';
 import {phoneSplit} from '../../lib/phone-more.js';
 import SportLevelLinks from './sports/level-links.jsx';
 import ListingDayTitle from './listing-day-title.jsx';
+import MunicipalityFollowButton from '../components/municipality-follow-button.jsx';
 
 const MAX_SHOWN=200;
 const weekdayName=iso=>['svētdiena','pirmdiena','otrdiena','trešdiena','ceturtdiena','piektdiena','sestdiena'][new Date(iso+'T12:00:00Z').getUTCDay()];
@@ -71,6 +72,7 @@ export default function ListingPage({data,allEvents,municipality=null,category='
   <nav className="listing-crumbs" aria-label="Ceļš">{crumbs.slice(1,-1).map((c,i)=><span key={c.path}>{i>0&&' / '}<Link href={c.path}>{c.name}</Link></span>)}</nav>
   <h1>{data.heading}</h1>
   <p className="lead">{data.lead}</p>
+  {municipality&&!time&&!category&&!league&&<p className="listing-follow"><MunicipalityFollowButton name={municipality.name}/></p>}
   {/* Sports lists: adults and youth are separate pages, linked here. */}
   {category==='sport'&&!municipality&&<SportLevelLinks current={league&&data.events.some(e=>sportLevel(e)==='youth')?'youth':'senior'}/>}
   {municipality&&<nav className="listing-chips" aria-label="Laiks">

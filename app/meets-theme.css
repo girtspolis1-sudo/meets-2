@@ -460,6 +460,8 @@ body:not(.admin-environment) .meets-home-side-icon{color:var(--karmins)}
 .listing-crumbs{font-size:13px;color:var(--teksts-2)}
 .listing-crumbs a{text-decoration:underline;text-underline-offset:3px}
 .listing-chips{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 8px}
+.listing-follow{margin:0 0 4px}
+.listing-follow .button{min-height:44px}
 .listing-chips a{padding:7px 12px;border:1px solid var(--migla);border-radius:999px;font-size:13px;font-weight:600;background:#fff}
 .listing-chips a[aria-current="page"]{background:var(--karmins);border-color:var(--karmins);color:#fff}
 .listing-day{margin-top:26px}
