@@ -451,6 +451,9 @@ body:not(.admin-environment) .meets-home-side-icon{color:var(--karmins)}
 .listing-chips a{padding:7px 12px;border:1px solid var(--migla);border-radius:999px;font-size:13px;font-weight:600;background:#fff}
 .listing-chips a[aria-current="page"]{background:var(--karmins);border-color:var(--karmins);color:#fff}
 .listing-day{margin-top:26px}
+/* The rest of a long first day, folded on phones (phone-more.jsx): no second heading. */
+.listing-day.is-continued{margin-top:0}
+.listing-day.is-continued>.event-link-list,.phone-more-body>.event-link-list{margin-top:8px}
 .listing-day h2{font-size:17px;margin:0;text-transform:none}
 .listing-more,.listing-actions{margin-top:22px}
 .listing-related{margin-top:40px;padding-top:22px;border-top:1px solid var(--migla);display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:20px}

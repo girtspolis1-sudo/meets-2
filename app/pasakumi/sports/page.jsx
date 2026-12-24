@@ -1,5 +1,7 @@
 import Link from 'next/link';
 import EventLinkList from '../../components/event-link-list.jsx';
+import PhoneMore from '../../components/phone-more.jsx';
+import {dayGroups,phoneSplit} from '../../../lib/phone-more.js';
 import Icon from '../../components/line-icon.jsx';
 import SportLevelLinks from './level-links.jsx';
 import LeagueList from './league-list.jsx';
@@ -39,6 +41,15 @@ export async function generateMetadata(){
   ...pageMeta('/pasakumi/sports',{title:TITLE,description:DESCRIPTION})};
 }
 
+// The games: on phones the first days (about 30 rows), the rest under "Rādīt vēl N".
+function PhoneList({games,today}){
+ const {shown,rest,hidden}=phoneSplit(dayGroups(games,today));
+ return <>
+  <EventLinkList events={shown.flatMap(g=>g.events)}/>
+  {hidden>0&&<PhoneMore count={hidden}><EventLinkList events={rest.flatMap(g=>g.events)}/></PhoneMore>}
+ </>;
+}
+
 // /pasakumi/sports — adult leagues and the coming games. Youth sport has its own page.
 export default async function SportsPage(){
  const {today,games,total,leagues,sports,failed}=await data();
@@ -60,7 +71,7 @@ export default async function SportsPage(){
   </section>}
   {games.length>0&&<section className="sport-section" aria-labelledby="sport-games-title">
    <h2 id="sport-games-title">Tuvākās spēles</h2>
-   <EventLinkList events={games}/>
+   <PhoneList games={games} today={today}/>
    {total>SHOWN&&<p className="listing-more">Rādītas tuvākās {SHOWN}. Visas spēles vari filtrēt <Link href="/pasakumi?category=sport">pasākumu sarakstā</Link> vai <Link href="/karte?category=sport">kartē</Link>.</p>}
   </section>}
   <aside className="sport-youth-link">

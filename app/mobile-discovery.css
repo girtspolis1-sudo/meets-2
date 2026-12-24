@@ -81,6 +81,11 @@
 .phone-collapse-toggle{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:48px;padding:0 14px;border:1px solid var(--migla);
  border-radius:14px;background:white;color:var(--tinte);font:inherit;font-size:15px;font-weight:750;cursor:pointer}
 .phone-collapse.is-open .phone-collapse-toggle svg{transform:rotate(180deg)}
+/* The folded rest of a long event list (phone-more.jsx): one button under the shown rows. */
+.phone-more-toggle{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;margin-top:12px;padding:0 14px;border:1px solid var(--migla);
+ border-radius:14px;background:white;color:var(--tinte);font:inherit;font-size:15px;font-weight:750;cursor:pointer}
+.phone-more-toggle:focus-visible{outline:3px solid var(--karmins);outline-offset:2px}
+@media(max-width:760px){.phone-more:not(.is-open)>.phone-more-body{display:none}}
 @media(max-width:760px){
  .phone-collapse:not(.is-open) .phone-collapse-body{display:none}
  .phone-collapse-body{display:grid;gap:12px;padding-top:12px}
