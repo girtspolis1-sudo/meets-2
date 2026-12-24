@@ -26,22 +26,18 @@
  -webkit-backdrop-filter:blur(20px) saturate(180%);
  backdrop-filter:blur(20px) saturate(180%);
 }
-/* Each section: a 48 px icon button; the active one becomes a Tinte pill with
-   its name. Only the name's width animates, so the others glide aside. */
+/* Each section: the icon with its name under it (12 px), the four of equal width;
+   the active one is a Tinte capsule (UX audit 24.12.2026, variant A). */
 .meets-dock-link{
- flex:0 0 auto;min-width:48px;height:50px;box-sizing:border-box;padding:0 12px;border-radius:25px;
- display:flex;align-items:center;justify-content:center;
+ flex:1 1 0;min-width:0;height:50px;box-sizing:border-box;padding:0 4px;border-radius:25px;
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
  color:var(--tinte);text-decoration:none;outline:none;
  transition:background-color .2s ease,color .2s ease,transform .15s ease;
 }
-.meets-dock-link svg{flex:0 0 24px}
-.meets-dock-label{
- display:block;max-width:0;margin-left:0;overflow:hidden;opacity:0;white-space:nowrap;
- font-size:14px;line-height:18px;font-weight:800;
- transition:max-width .32s var(--dock-ease),margin-left .32s var(--dock-ease),opacity .2s ease;
-}
+.meets-dock-link svg{flex:0 0 22px;width:22px;height:22px}
+.meets-dock-label{display:block;white-space:nowrap;font-size:12px;line-height:14px;font-weight:700}
 .meets-dock-link.active{background:var(--tinte);color:var(--sniegs)}
-.meets-dock-link.active .meets-dock-label{max-width:96px;margin-left:8px;opacity:1}
+.meets-dock-link.active .meets-dock-label{font-weight:800}
 .meets-dock-link:not(.active):active{transform:scale(.92)}
 .meets-dock-link:focus-visible{box-shadow:0 0 0 2px var(--sniegs),0 0 0 4px var(--karmins)}
 
@@ -59,20 +55,21 @@
 .meets-dock-map:active{transform:scale(.94)}
 .meets-dock-map:focus-visible{box-shadow:0 0 0 3px var(--sniegs),0 0 0 6px var(--tinte)}
 
-/* Small phones (320–380 px): a little tighter, still 44 px per item. */
+/* Small phones (320–380 px): a little tighter, the names the same size; every item
+   stays at least 44 × 44 px. */
 @media(max-width:380px){
  :root{--meets-dock-height:calc(max(12px,env(safe-area-inset-bottom)) + 60px)}
  .meets-mobile-bottom-nav{left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));gap:8px}
  .meets-dock-bar{height:58px;padding:5px;border-radius:29px}
- .meets-dock-link{min-width:44px;height:48px;padding:0 10px}
- .meets-dock-link.active .meets-dock-label{margin-left:6px}
- .meets-dock-label{font-size:13px}
+ .meets-dock-link{height:48px;padding:0 2px}
  .meets-dock-map{flex-basis:60px;width:60px;height:60px}
 }
 
-/* 320 px phones: the active pill keeps its colour but drops its name. */
+/* 320 px phones: less space round the bar, not smaller names ("Pasākumi" is 57 px). */
 @media(max-width:340px){
- .meets-dock-link.active .meets-dock-label{max-width:0;margin-left:0;opacity:0}
+ .meets-mobile-bottom-nav{left:max(6px,env(safe-area-inset-left));right:max(6px,env(safe-area-inset-right));gap:6px}
+ .meets-dock-bar{padding:3px;gap:0}
+ .meets-dock-link{padding:0}
 }
 
 body.admin-environment .meets-mobile-bottom-nav{display:none}
@@ -84,7 +81,7 @@ body:has(.meets-mobile-bottom-nav) footer{padding-bottom:calc(var(--meets-dock-h
  .meets-dock-map:hover{background-color:var(--karmins-dark)}
 }
 @media(prefers-reduced-motion:reduce){
- .meets-dock-link,.meets-dock-label,.meets-dock-map{transition:none}
+ .meets-dock-link,.meets-dock-map{transition:none}
 }
 /* Without see-through glass the capsule turns nearly opaque, so icons stay legible. */
 @media(prefers-reduced-transparency:reduce){
