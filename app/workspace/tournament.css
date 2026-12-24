@@ -464,7 +464,7 @@
  .tn-print-toolbar,.tn-print-note,.tn-print-hint{display:none!important}
 }
 @media print{
- .tn-sheet{zoom:1!important;width:auto;min-height:269mm;height:auto;padding:0;border-radius:0;box-shadow:none;break-after:page;overflow:visible}
+ .tn-sheet{zoom:1!important;width:auto;min-height:269mm;height:auto;padding:0 1px;border-radius:0;box-shadow:none;break-after:page;overflow:visible}
 }
 @media print{
  .tn-sheet-poster{min-height:269mm;break-inside:avoid}
