@@ -3,6 +3,7 @@ import Icon from './components/line-icon.jsx';
 import Link from 'next/link';
 import {useEffect,useMemo,useState} from 'react';
 import {useEvents} from '../lib/use-events.js';
+import {HOME_WINDOW_DAYS} from '../lib/catalog-wire.js';
 import {useLocationChoice} from '../lib/location-store.js';
 import {eventPath} from '../lib/seo.js';
 import {cardDate,cardImage,cardLocation} from '../lib/discovery-card.js';
@@ -31,9 +32,11 @@ function readFavorites(){const ids=readJson(FAVORITES,[]);return Array.isArray(i
 // nothing chosen = every country. initial* are the same lists rendered on the
 // server (no place, no period), shown until the catalogue loads here, so the page
 // does not jump and works without JavaScript. initialLastDays: "Pēdējās dienas
-// apskatīt" (long events in their last week, kept out of the six cards).
+// apskatīt" (exhibitions in their last week, kept out of the six cards).
 export default function HomeFeatured({initialPicks=[],initialLastDays=[],initialGames=[],initialSports=[]}){
- const {data,loading,error,refresh}=useEvents();
+ // Only the coming 8 days (about a fifth of the catalogue): every list and count here
+ // reaches 7 days at most. Saved events further ahead are on /mani-pasakumi.
+ const {data,loading,error,refresh}=useEvents({days:HOME_WINDOW_DAYS});
  const {choice:stored,setChoice}=useLocationChoice();
  const choice=stored??null;
  const [period,setPeriod]=useState(''),[topic,setTopic]=useState(''),[sport,setSport]=useState('');
