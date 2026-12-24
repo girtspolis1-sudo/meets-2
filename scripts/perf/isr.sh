@@ -5,7 +5,8 @@
 #
 #   scripts/perf/isr.sh <repo dir, built> <label> [pages]
 # SHIFT_MS (default an hour) moves the second clock; MUTATE=n changes n events in the second
-# server's data first (a catalogue version), to see how far one change reaches.
+# server's data first (a catalogue version), to see how far one change reaches; BUMP=1 changes
+# only updated_at of every current event there (an import rewriting unchanged rows).
 set -u
 DIR=$(cd "$1" && pwd); LABEL=$2; PAGES=${3:-150}
 HERE=$(cd "$(dirname "$0")" && pwd); LOG=$HERE/results; mkdir -p "$LOG"
@@ -14,6 +15,7 @@ fuser -k -n tcp 3010 3011 54330 54331 >/dev/null 2>&1; sleep 1
 for p in 54330 54331; do (cd "$HERE" && REPO="$DIR" PORT=$p nohup node mock-supabase.mjs > "$LOG/isr-$LABEL-mock-$p.log" 2>&1 &); done
 for p in 54330 54331; do for i in $(seq 1 120); do curl -s -o /dev/null "http://127.0.0.1:$p/__stats" && break; sleep 1; done; done
 [ "${MUTATE:-0}" -gt 0 ] && curl -s "http://127.0.0.1:54331/__mutate?n=$MUTATE" >/dev/null
+[ "${BUMP:-0}" -gt 0 ] && curl -s "http://127.0.0.1:54331/__bump" >/dev/null
 COPY=$DIR-isr; rm -rf "$COPY"; mkdir -p "$COPY"
 (cd "$DIR" && tar --exclude=./node_modules --exclude=./.git --exclude=./scripts/perf/node_modules -cf - .) | (cd "$COPY" && tar -xf -)
 ln -s "$DIR/node_modules" "$COPY/node_modules"
