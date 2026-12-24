@@ -506,3 +506,5 @@ body:not(.admin-environment) .meets-home-side-icon{color:var(--karmins)}
 .meets-discovery-hero .meets-hero-message>p.meets-hero-facts{margin:0 0 4px;font-size:15px;font-weight:700;color:rgba(255,255,255,.8)}
 .meets-hero-facts strong{font-family:var(--font-display);font-weight:700;color:#fff}
 @media(max-width:760px){.meets-discovery-hero .meets-hero-message>p.meets-hero-facts{display:none}}
+/* "EN" / "LV" in the header (site-nav.jsx). */
+.header nav a.meets-lang{min-width:44px;min-height:44px;justify-content:center;padding:0 8px;font-size:14px;font-weight:800}

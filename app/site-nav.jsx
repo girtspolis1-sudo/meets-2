@@ -4,10 +4,17 @@ import {usePathname} from 'next/navigation';
 import {useEffect,useState} from 'react';
 import {useAdminSession} from './use-admin-session.js';
 import {navSection} from '../lib/nav-sections.js';
+import {enPath,isEnPath,lvPath} from '../lib/en/paths.js';
+import {EN} from '../lib/en/texts.js';
 
 const SESSION_KEY='meets_user_session_v1';
 function readSession(){
  try{return JSON.parse(localStorage.getItem(SESSION_KEY)||'null');}catch{return null;}
+}
+// The other language. A plain link: the new page loads whole, with its own language and
+// without preparing (prefetching) an English event page nobody asked for.
+function LanguageLink({href,lang,short,label}){
+ return <a className="meets-lang" href={href} hrefLang={lang} lang={lang} title={label}>{short}<span className="sr-only"> – {label}</span></a>;
 }
 export default function SiteNav(){
  const pathname=usePathname();
@@ -53,7 +60,10 @@ export default function SiteNav(){
  // bottom of every screen (mobile-bottom-nav.jsx). The header keeps the logo, "Admin"
  // for admins and the account mark: the initial opens a short menu, signed out "Ieiet".
  const adminActive=section==='admin';
+ // English pages: only the way to the same page in Latvian; the account is in Latvian.
+ if(isEnPath(pathname))return <nav aria-label={EN.languageNav} lang="en"><LanguageLink href={lvPath(pathname)} lang="lv" short="LV" label={EN.switchToLv}/></nav>;
  return <nav aria-label="Konts">
+  {!adminActive&&<LanguageLink href={enPath(pathname)} lang="en" short="EN" label="In English"/>}
   {isAdmin&&<Link className={'meets-header-admin'+(adminActive?' active':'')} href="/admin" aria-current={adminActive?'page':undefined}>Admin</Link>}
   {signedIn?<details className="meets-mobile-account">
    <summary aria-label={'Mans konts'+(email?': '+email:'')} title={email||'Mans konts'}><span aria-hidden="true">{initial}</span></summary>
