@@ -2,14 +2,14 @@
 import Link from 'next/link';
 import {usePathname} from 'next/navigation';
 import Icon from './components/line-icon.jsx';
-import {DOCK_ITEMS,navSection} from '../lib/nav-sections.js';
+import {DOCK_ITEMS,isEmbedPath,navSection} from '../lib/nav-sections.js';
 
 // The map is the site's main goal, so it has its own round button.
 const MAP=DOCK_ITEMS.find(item=>item.key==='map');
 const BAR=DOCK_ITEMS.filter(item=>item!==MAP);
 
 function hiddenOn(pathname){
- return pathname.startsWith('/admin')||pathname.startsWith('/registre-')||pathname.startsWith('/organizatori/')||pathname.startsWith('/rezultati/');
+ return pathname.startsWith('/admin')||pathname.startsWith('/registre-')||pathname.startsWith('/organizatori/')||pathname.startsWith('/rezultati/')||isEmbedPath(pathname);
 }
 
 // The site's main menu on every screen (design M3, 2026-12-02): a glass capsule
