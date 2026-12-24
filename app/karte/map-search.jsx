@@ -90,7 +90,7 @@ function Pill({on,onClick,children,title}){
 // Maksa · Citi · Sporta veids, then "Vēl" (the map's selects, the catalogue's own
 // choices in `more`). Sections whose options are not passed are left out.
 export function WhatPanel({portal=false,panelRef,onClose,count,f,set,periods=PERIODS,periodMode,changePeriod,from,to,today,publicTo,setFrom,setTo,setPeriodMode,
- audienceOptions=[],sportTypes=[],sourceCounts={},singleEventType='',competitionOptions=[],categories=[],countries=[],countryLabel=code=>code,countryNone='Visas valstis',onReset,onlineCount=null,more=null,where=null}){
+ audienceOptions=[],sportTypes=[],sourceCounts={},singleEventType='',competitionOptions=[],categories=[],countries=[],countryLabel=code=>code,countryNone='Visas valstis',onReset,onlineCount=null,highlightCount=null,more=null,where=null}){
  const sports=sportTypes.filter(t=>(sourceCounts[t.value]||0)>0||f.eventTypes?.includes(t.value));
  const selects=(singleEventType&&competitionOptions.length>0)||categories.length>0||countries.length>1;
  return <div id="msearch-what-panel" ref={panelRef} className={'msearch-panel msearch-panel-what'+(portal?' msearch-portal':'')} role="dialog" aria-label="Filtri">
@@ -123,6 +123,8 @@ export function WhatPanel({portal=false,panelRef,onClose,count,f,set,periods=PER
    <Pills label="Citi">
     <Pill on={f.onlineOnly} onClick={()=>set.onlineOnly(!f.onlineOnly)} title="Pasākumi, kuros var piedalīties tiešsaistē">Tiešsaistē{onlineCount!==null&&<> <small>{onlineCount}</small></>}</Pill>
     <Pill on={f.showLong} onClick={()=>set.showLong(!f.showLong)} title="Izstādes un citi pasākumi, kas ilgst vairāk nekā 2 nedēļas">Izstādes un ilgstošie</Pill>
+    {set.highlightOnly&&<Pill on={f.highlightOnly} onClick={()=>set.highlightOnly(!f.highlightOnly)} title="Latvijas un citu valstu izlašu spēles, fināli un pusfināli">
+     <span className="lv-flag" aria-hidden="true"/>Izlase un fināli{highlightCount!==null&&highlightCount!==undefined&&<> <small>{highlightCount}</small></>}</Pill>}
    </Pills>
    {sports.length>0&&(!f.category||f.category==='sport')&&<Pills label="Sporta veids">
     {sports.map(t=><Pill key={t.value} on={f.eventTypes.includes(t.value)} onClick={()=>set.toggleType(t.value)}><Icon name={t.icon} size={16}/>{t.label} <small>{sourceCounts[t.value]||0}</small></Pill>)}

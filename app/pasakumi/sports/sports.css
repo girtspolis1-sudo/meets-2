@@ -27,3 +27,10 @@
 .sports-skeleton li{height:64px;border-radius:14px;background:linear-gradient(90deg,rgba(0,0,0,.05),rgba(0,0,0,.09),rgba(0,0,0,.05));background-size:200% 100%;animation:sports-skeleton 1.2s ease-in-out infinite}
 @keyframes sports-skeleton{from{background-position:100% 0}to{background-position:-100% 0}}
 @media (prefers-reduced-motion:reduce){.sports-skeleton li{animation:none}}
+/* Latvia's national team and the finals first (highlights.jsx, design 24.12.2026). */
+.sport-highlight>h2{display:flex;align-items:center;gap:10px}
+.sport-highlight.is-national>h2 .lv-flag{width:27px;height:18px;border-radius:3px}
+.sport-highlight.is-national{padding:16px;border-radius:20px;background:var(--karmins-soft);border:1px solid var(--velak-badge,var(--migla))}
+.sport-highlight.is-finals{padding:16px;border-radius:20px;background:var(--dzintars-soft);border:1px solid var(--dzintars)}
+.sport-highlight .event-link-list.elist{margin-top:0}
+@media(max-width:760px){.sport-highlight.is-national,.sport-highlight.is-finals{padding:12px 10px}}

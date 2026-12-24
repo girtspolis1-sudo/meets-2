@@ -11,6 +11,11 @@
 .erow .erow-tile strong{font-family:var(--font-display,Unbounded,system-ui,sans-serif);font-weight:700;font-size:20px;line-height:1;color:white}
 .erow .erow-tile small{margin-top:3px;font-size:12px;font-weight:800;letter-spacing:.08em;color:var(--roza)}
 /* Card standard: every date tile is navy, whatever the theme (the theme is in the text line). */
+.erow-info>.erow-stage{justify-self:start}
+/* Latvia's national team (lib/sport-highlight.js): the tile is the flag (2 : 1 : 2), the day
+   on the upper red and the month on the lower one. */
+.erow-tile.is-latvia{justify-content:space-between;padding:2px 0 4px;box-sizing:border-box;background:linear-gradient(180deg,var(--karmins) 0 40%,white 40% 60%,var(--karmins) 60% 100%);box-shadow:inset 0 0 0 1px rgba(27,36,48,.12)}
+.erow .erow-tile.is-latvia small{margin-top:0;color:white}
 
 .erow-info{grid-column:2;grid-row:1;display:grid;gap:4px;min-width:0}
 .erow .erow-title{font-size:15px;line-height:1.35;font-weight:800;color:var(--tinte);text-decoration:none;overflow-wrap:anywhere;background:none;border:0;padding:0;text-align:left;font-family:inherit;cursor:pointer}

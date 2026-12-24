@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import EventLinkList from '../../components/event-link-list.jsx';
 import PhoneMore from '../../components/phone-more.jsx';
+import SportHighlights from './highlights.jsx';
 import {dayGroups,phoneSplit} from '../../../lib/phone-more.js';
 import Icon from '../../components/line-icon.jsx';
 import SportLevelLinks from './level-links.jsx';
@@ -52,7 +53,7 @@ function PhoneList({games,today}){
 
 // /pasakumi/sports — adult leagues and the coming games. Youth sport has its own page.
 export default async function SportsPage(){
- const {today,games,total,leagues,sports,failed}=await data();
+ const {today,games,total,leagues,sports,failed,highlights}=await data();
  const crumbs=[{name:'Sākums',path:'/'},{name:'Pasākumi',path:'/pasakumi'},{name:TITLE,path:'/pasakumi/sports'}];
  const typeOf=label=>SPORT_TYPES.find(t=>t.label===label);
  return <section className="section catalog listing-page sports-page">
@@ -65,6 +66,7 @@ export default async function SportsPage(){
    const type=typeOf(s.label);
    return <Link key={s.label} href={'/pasakumi?category=sport'+(type?'&types='+type.value:'')}>{s.icon&&<Icon name={s.icon} size={16}/>}{s.label} <small>{s.count}</small></Link>;
   })}</nav>}
+  <SportHighlights highlights={highlights}/>
   {leagues.length>0&&<section className="sport-section" aria-labelledby="sport-leagues-title">
    <h2 id="sport-leagues-title">Līgas</h2>
    <LeagueList leagues={leagues} today={today}/>
