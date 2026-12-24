@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import EventLinkList from '../../../components/event-link-list.jsx';
 import PhoneMore from '../../../components/phone-more.jsx';
+import SportHighlights from '../highlights.jsx';
 import {dayGroups,phoneSplit} from '../../../../lib/phone-more.js';
 import SportLevelLinks from '../level-links.jsx';
 import LeagueList from '../league-list.jsx';
@@ -45,7 +46,7 @@ export async function generateMetadata(){
 // /pasakumi/sports/jauniesi — chosen on purpose, so youth games are shown here.
 // Times and places only: no results and no personal data.
 export default async function YouthSportsPage(){
- const {today,games:shown,total,leagues,sports,ages,failed}=await data();
+ const {today,games:shown,total,leagues,sports,ages,failed,highlights}=await data();
  const crumbs=[{name:'Sākums',path:'/'},{name:'Pasākumi',path:'/pasakumi'},{name:'Sports Latvijā',path:SPORTS_PATH},{name:TITLE,path:YOUTH_SPORTS_PATH}];
  return <section className="section catalog listing-page sports-page">
   <script type="application/ld+json" dangerouslySetInnerHTML={{__html:jsonLdScript(breadcrumbJsonLd(crumbs))}}/>
@@ -53,6 +54,7 @@ export default async function YouthSportsPage(){
   <h1>{TITLE}</h1>
   <p className="lead">{total?'Jaunatnes līgas un čempionāti: '+total+' '+(total%10===1&&total%100!==11?'spēle':'spēles')+' nākamajās divās nedēļās. Rādām laikus un vietas, bez rezultātiem.':failed?'Spēļu sarakstu šobrīd neizdevās ielādēt. Mēģini pēc brīža vai skaties spēles kartē.':'Nākamajās divās nedēļās jauniešu spēļu nav.'}</p>
   <SportLevelLinks current="youth" page/>
+  <SportHighlights highlights={highlights} idPrefix="youth"/>
   {leagues.length>0&&<section className="sport-section" aria-labelledby="youth-leagues-title">
    <h2 id="youth-leagues-title">Līgas un čempionāti</h2>
    <LeagueList leagues={leagues} today={today} label="Jauniešu līgas un čempionāti"/>

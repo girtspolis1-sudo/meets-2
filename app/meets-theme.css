@@ -480,6 +480,13 @@ body:not(.admin-environment) .meets-home-side-icon{color:var(--karmins)}
 
 /* «Jaunieši» next to the league line of a youth game (cards, rows, event page). */
 .sport-youth{flex:none;display:inline-flex;align-items:center;padding:0 7px;border-radius:999px;font-size:12px;line-height:18px;font-weight:700;letter-spacing:0;text-transform:none;color:var(--priede);background:var(--priede-soft)}
+/* National teams and finals (lib/sport-highlight.js, design 24.12.2026): the Latvian flag
+   (karmīns 2 : white 1 : karmīns 2) and the stage chip, on cards, rows and the sports pages. */
+.lv-flag{flex:none;display:inline-block;width:18px;height:12px;border-radius:2px;background:linear-gradient(180deg,var(--karmins) 0 40%,white 40% 60%,var(--karmins) 60% 100%);box-shadow:0 0 0 1px rgba(27,36,48,.22)}
+/* A final (Dzintars, gold) or a semi-final (the light gold), next to the date chip. */
+.sport-stage{flex:none;display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:999px;border:1px solid var(--dzintars);background:var(--dzintars-soft);color:var(--tinte);font-size:12px;line-height:16px;font-weight:800;letter-spacing:0;text-transform:none;white-space:nowrap}
+.sport-stage.is-final{background:var(--dzintars)}
+.sport-stage svg{flex:none}
 
 /* Home hero on its navy-toned photograph (accent colours: see the 60/30/10 block). */
 .meets-discovery-hero{background-color:var(--navy)}
