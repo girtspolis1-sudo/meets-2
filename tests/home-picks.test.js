@@ -140,3 +140,94 @@ test('"Tuvākajās dienās" reaches 14 days ahead; an empty list says when, in o
  assert.equal(emptyListText('weekend','stage'),'Brīvdienās šādu pasākumu nav.');
  assert.equal(emptyListText('','culture'),'Tuvākajās dienās šādu pasākumu nav.');
 });
+
+// 5.2 (prompt_ux_audita_labojumi.md): on 24.12.2026 all six cards were exhibitions,
+// long ones in their last week counted as "today". The first 30 events of the home
+// list that day, in its order before the change (real titles, the fields the theme reads).
+import {HOME_LAST_DAYS_COUNT,HOME_THEME_MAX,isExhibition,lastDaysList,nearList,variedPick} from '../lib/home-picks.js';
+import {eventGroup} from '../lib/event-group.js';
+import {isLastDays} from '../lib/event-duration.js';
+
+const DEC24='2026-12-24';
+const SAMPLE_1224=[
+ {"id":"7c8fe4d6","title":"Gleznotājas Aijas Bernhardes jubilejas izstāde “Pēdas laikā”","primary_category":"Izstāde","event_type":"exhibition","sources":[{"source":"jurmala.lv"}],"date_from":"2026-09-03","date_to":"2026-12-30","time_from":"08:30:00","country_code":"LV"},
+ {"id":"44739a40","title":"Ziemassvētku izstāde - tirdziņš","primary_category":"Izstāde","sources":[{"source":"rezekne.lv"}],"date_from":"2026-12-16","date_to":"2026-12-30","time_from":"09:00:00","country_code":"LV"},
+ {"id":"2f0049f6","title":"Izstāde “Bilderingshof–Bilderliņi–Bulduri”","primary_category":"Izstāde","event_type":"exhibition","sources":[{"source":"jurmala.lv"}],"date_from":"2023-10-26","date_to":"2026-12-30","time_from":"10:00:00","country_code":"LV"},
+ {"id":"6a40a379","title":"Valda Buša daiļradei un dzīvei veltīta ekspozīcija “…manas krāsas ir spilgtas, mazliet trakas…”","primary_category":"Izstāde","event_type":"exhibition","sources":[{"source":"jurmala.lv"}],"date_from":"2024-05-18","date_to":"2026-12-30","time_from":"10:00:00","country_code":"LV"},
+ {"id":"76fdb67d","title":"“Ziemassvētku piedzīvojums” muzejā “Rīgas Jūgendstila centrs”","primary_category":"Izstāde","sources":[{"source":"riga.lv"}],"date_from":"2026-12-24","date_to":"2026-12-24","time_from":"10:00:00","country_code":"LV"},
+ {"id":"59629c8f","title":"Izstāde “Jesena porcelāns” Rīgas Porcelāna muzejā","primary_category":"Izstāde","sources":[{"source":"riga.lv"}],"date_from":"2026-12-24","date_to":"2026-12-24","time_from":"11:00:00","country_code":"LV"},
+ {"id":"eb76ecbf","title":"Ziemassvētku vecīša brauciens Ķegumā","primary_category":"Dažādi","sources":[{"source":"ogresnovads.lv"}],"date_from":"2026-12-24","date_to":"2026-12-24","time_from":"11:00:00","country_code":"LV"},
+ {"id":"ff37cb59","title":"Mākslinieces Maijas Graudiņas izstāde “Zeltītie Ziemassvētki”","primary_category":"Izstāde","sources":[{"source":"riga.lv"}],"date_from":"2026-12-24","date_to":"2026-12-24","time_from":"11:00:00","country_code":"LV"},
+ {"id":"be9efd2c","title":"Keramikas krūzīšu izstāde “Kafijas pauze ar grāmatu”","sources":[{"source":"jelgava.lv"}],"date_from":"2026-12-01","date_to":"2026-12-30","time_from":"12:00:00","country_code":"LV"},
+ {"id":"40018c4a","title":"Koncerts “Stāvot Ziemassvētkiem uz sliekšņa”","primary_category":"Kultūra","sources":[{"source":"augsdaugavasnovads.lv"}],"date_from":"2026-12-24","date_to":"2026-12-24","time_from":"12:00:00","country_code":"LV"},
+ {"id":"59bf1cda","title":"Ziemassvētku ieskaņas koncerts \"Lai sirdi pilda prieks!\" Svariņos","primary_category":"Koncerts","sources":[{"source":"kraslava.lv"}],"date_from":"2026-12-24","date_to":"2026-12-24","time_from":"12:00:00","country_code":"LV"},
+ {"id":"d9b1e5de","title":"Publiskā slidotava","sources":[{"source":"kalendars.liepaja.lv"}],"date_from":"2026-12-24","date_to":"2026-12-24","time_from":"12:00:00","country_code":"LV"},
+ {"id":"ead49fd6","title":"Ziemassvētku vecīša vizīte Inženieru arsenālā","sources":[{"source":"daugavpils.lv"}],"date_from":"2026-12-24","date_to":"2026-12-24","time_from":"12:00:00","country_code":"LV"},
+ {"id":"66ef12de","title":"Publiskā slidotava ar nūjām","sources":[{"source":"kalendars.liepaja.lv"}],"date_from":"2026-12-24","date_to":"2026-12-24","time_from":"13:15:00","country_code":"LV"},
+ {"id":"0db8d4e3","title":"Jauniešu teātra studijas izrāde PUIKA, KURŠ REDZĒJA TUMSĀ","sources":[{"source":"kalendars.liepaja.lv"}],"date_from":"2026-12-24","date_to":"2027-01-29","time_from":"14:00:00","country_code":"LV"},
+ {"id":"04aca88e","title":"Foto sienas darbnīca, fotokonkursa sākums","sources":[{"source":"jelgava.lv"}],"date_from":"2026-12-01","date_to":"2026-12-29","time_from":"14:30:00","country_code":"LV"},
+ {"id":"4cbd03ab","title":"Publiskā slidotava","sources":[{"source":"kalendars.liepaja.lv"}],"date_from":"2026-12-24","date_to":"2026-12-24","time_from":"14:30:00","country_code":"LV"},
+ {"id":"5a889883","title":"Ziemassvētku vakara dievkalpojums un koncerts Dikļu baznīcā","sources":[{"source":"valmierasnovads.lv"}],"date_from":"2026-12-24","date_to":"2026-12-24","time_from":"15:00:00","country_code":"LV"},
+ {"id":"036e3f34","title":"Ziemassvētku Vecīša namiņš","primary_category":"Citi pasākumi","sources":[{"source":"rezekne.lv"}],"date_from":"2026-12-06","date_to":"2026-12-30","time_from":"16:00:00","country_code":"LV"},
+ {"id":"07277678","title":"Ziemassvētku svētvakara dievkalpojums","sources":[{"source":"valmierasnovads.lv"}],"date_from":"2026-12-24","date_to":"2026-12-24","time_from":"16:00:00","country_code":"LV"},
+ {"id":"3705eb35","title":"Kristus piedzimšanas svētvakara dievkalpojums Evaņģēliski luteriskajā Siguldas Sv. Bērtuļa draudzē","primary_category":"Dažādi","sources":[{"source":"sigulda.lv"}],"date_from":"2026-12-24","date_to":"2026-12-24","time_from":"16:00:00","country_code":"LV"},
+ {"id":"3de2350e","title":"Ziemassvētku dievkalpojums Turaidas Evaņģēliski luteriskajā draudzē","primary_category":"Dažādi","sources":[{"source":"sigulda.lv"}],"date_from":"2026-12-24","date_to":"2026-12-24","time_from":"16:00:00","country_code":"LV"},
+ {"id":"7dca8abd","title":"Kristus Dzimšanas svētku vigīlijas dievkalpojums bērniem un ģimenēm Siguldas Jēzus Sirds Romas katoļu draudzē","primary_category":"Dažādi","sources":[{"source":"sigulda.lv"}],"date_from":"2026-12-24","date_to":"2026-12-24","time_from":"16:00:00","country_code":"LV"},
+ {"id":"7e97ea39","title":"Ziemassvētku dievkalpojums Latvijas Evaņģēliski luteriskās baznīcas Vangažu draudzē","primary_category":"Dažādi","sources":[{"source":"sigulda.lv"}],"date_from":"2026-12-24","date_to":"2026-12-24","time_from":"16:00:00","country_code":"LV"},
+ {"id":"97252f00","title":"Ziemassvētku vecīša rezidence","primary_category":"Koncerts / Mūzikas festivāls","sources":[{"source":"bauskasnovads.lv"}],"date_from":"2026-12-24","date_to":"2026-12-24","time_from":"16:00:00","country_code":"LV"},
+ {"id":"f37e602d","title":"Koncerts dievkalpojumā","sources":[{"source":"valmierasnovads.lv"}],"date_from":"2026-12-24","date_to":"2026-12-24","time_from":"16:00:00","country_code":"LV"},
+ {"id":"501860a9","title":"Ziemassvētku pastaiga “Rūķu ciemā”","sources":[{"source":"jelgava.lv"}],"date_from":"2026-12-23","date_to":"2027-01-03","time_from":"17:00:00","country_code":"LV"},
+ {"id":"a1da936f","title":"Svētvakara dievkalpojums","sources":[{"source":"valmierasnovads.lv"}],"date_from":"2026-12-24","date_to":"2026-12-24","time_from":"17:00:00","country_code":"LV"},
+ {"id":"dffd953e","title":"Vakara dievkalpojums Svētā Apustuļa Andreja Pirmsauktā Siguldas pareizticīgo draudzē","primary_category":"Dažādi","sources":[{"source":"sigulda.lv"}],"date_from":"2026-12-24","date_to":"2026-12-24","time_from":"17:00:00","country_code":"LV"},
+ {"id":"5b0e36a3","title":"„Sadzirdi kultūru” - interaktīvs dzirdes zuduma simulators","sources":[{"source":"kalendars.liepaja.lv"}],"date_from":"2026-12-23","date_to":"2027-01-03","time_from":"17:12:00","country_code":"LV"}
+];
+const themes=list=>new Set(list.map(e=>eventGroup(e)||''));
+const perTheme=list=>Math.max(0,...[...themes(list)].map(g=>list.filter(e=>(eventGroup(e)||'')===g).length));
+
+test('24.12 sample: the six cards have at least three themes, two at most of one, none in its last days',()=>{
+ for(const list of [homeSelection(SAMPLE_1224,DEC24).events,nearList(SAMPLE_1224,DEC24,{period:'7days',limit:6}).events]){
+  assert.equal(list.length,HOME_PICK_COUNT);
+  assert.ok(themes(list).size>=3,[...themes(list)].join(','));
+  assert.ok(perTheme(list)<=HOME_THEME_MAX);
+  assert.equal(list.filter(e=>isLastDays(e,DEC24)).length,0);
+ }
+ // Before: the first six of the same list were all exhibitions.
+ assert.equal(themes(SAMPLE_1224.slice(0,6)).size,1);
+});
+
+test('24.12 sample: the last-days row, exhibitions only, soonest ending first, three at most',()=>{
+ const row=lastDaysList(SAMPLE_1224,DEC24);
+ assert.equal(row.length,HOME_LAST_DAYS_COUNT);
+ assert.ok(row.every(e=>isLastDays(e,DEC24)&&isExhibition(e)));
+ // A workshop and a Christmas house in their last week are not exhibitions (decided 24.12.).
+ const others=SAMPLE_1224.filter(e=>isLastDays(e,DEC24)&&!isExhibition(e));
+ assert.deepEqual(others.map(e=>e.title).sort(),['Foto sienas darbnīca, fotokonkursa sākums','Ziemassvētku Vecīša namiņš']);
+ assert.ok(row.every(e=>!others.includes(e)));
+ assert.deepEqual(row.map(e=>e.date_to),[...row.map(e=>e.date_to)].sort());
+ // Only when there is something to show.
+ assert.deepEqual(lastDaysList(SAMPLE_1224.filter(e=>!isLastDays(e,DEC24)),DEC24),[]);
+ assert.deepEqual(lastDaysList(null,DEC24),[]);
+});
+
+test('with a theme chosen, the cards keep to it and are not spread over themes',()=>{
+ const music=Array.from({length:8},(_,i)=>ev('m'+i,{event_type:'concert',primary_category:'Koncerts',title:'Koncerts '+i}));
+ const stage=ev('s',{event_type:'theatre',primary_category:'Teātris',title:'Izrāde'});
+ const picks=homeSelection([...music,stage],today,{topic:'music'}).events;
+ assert.equal(picks.length,HOME_PICK_COUNT);
+ assert.ok(picks.every(e=>eventGroup(e)==='music'));
+ // Without a theme the concerts give way to the play, two at most while others are there.
+ const mixed=homeSelection([...music,stage],today).events;
+ assert.ok(mixed.some(e=>e.id==='s'));
+});
+
+test('few events: the six fill up from one theme, and the order is kept',()=>{
+ const list=[ev('a'),ev('b'),ev('c',{event_type:'theatre',primary_category:'Teātris',title:'Izrāde'}),ev('d'),ev('e')];
+ assert.deepEqual(variedPick(list,6).map(e=>e.id),['a','b','c','d','e']);
+ assert.deepEqual(variedPick(list,3).map(e=>e.id),['a','b','c']);
+ assert.deepEqual(variedPick(list,0),[]);
+ assert.deepEqual(homeSelection([ev('only')],today).events.map(e=>e.id),['only']);
+ // The phone list still counts every event of the period, the last-days ones too.
+ const sample=nearList(SAMPLE_1224,DEC24,{period:'7days',limit:6});
+ assert.equal(sample.total,nearList(SAMPLE_1224,DEC24,{period:'7days',limit:0}).total);
+ assert.ok(sample.total>sample.events.length);
+});

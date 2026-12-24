@@ -231,6 +231,9 @@ export default function EventCatalog({fallback=null}){
  },[filtered,today,clock,sort]);
  // The calendar counts what is still ahead, whatever the time chips say.
  const calendarSplit=useMemo(()=>splitForList(matching,today,clock),[matching,today,clock]);
+ // Until the events load, the page's outline (fallback) stands in for the calendar and the
+ // list; an empty calendar under it would jump up into its place when they come.
+ const waiting=!data&&loading&&Boolean(fallback);
  const tableRows=useMemo(()=>filtered.filter(event=>!isOver(event,today,clock)),[filtered,today,clock]);
  const dayCounts=useMemo(()=>{const counts=new Map();for(const event of listed.current){const day=listDay(event,today);counts.set(day,(counts.get(day)||0)+1);}return counts;},[listed,today]);
  const pages=Math.max(1,Math.ceil(tableRows.length/pageSize));
@@ -558,7 +561,10 @@ export default function EventCatalog({fallback=null}){
    </div>
   </details>}
 
-  {!data&&loading&&(fallback||<div className="catalog-card-grid catalog-skeleton" aria-hidden="true">{Array.from({length:6},(_,i)=><div key={i} className="catalog-skeleton-card"/>)}</div>)}
+  {/* The page's outline (calendar-skeleton.jsx) until the events load; for the list and the
+      table without the calendar's part. */}
+  {waiting?<div className={'catalog-fallback'+(viewMode==='calendar'?'':' is-list')}>{fallback}</div>
+   :!data&&loading&&<div className="catalog-card-grid catalog-skeleton" aria-hidden="true">{Array.from({length:6},(_,i)=><div key={i} className="catalog-skeleton-card"/>)}</div>}
 
   {viewMode==='cards'&&data&&listed.longRunning.length>0&&<section className={'catalog-long-running'+(showLong?' open':' is-closed')} aria-labelledby="long-running-title">
    <button type="button" className="catalog-long-running-toggle" aria-expanded={showLong} onClick={()=>setShowLong(open=>!open)}>
@@ -570,7 +576,7 @@ export default function EventCatalog({fallback=null}){
     :<DiscoveryEventCard key={event.id} event={event} actions/>)}</div>}
   </section>}
 
-  {data&&resultCount===0
+  {waiting?null:data&&resultCount===0
    ?<div className="empty catalog-empty"><h2>{rows.length?'Šādu pasākumu nav':'Pasākumu vēl nav'}</h2>
      <p>{rows.length?'Pamēģini citu laiku vai noņem kādu filtru.':'Tiklīdz pasākums tiks publicēts, tas parādīsies šeit.'}</p>
      {rows.length>0&&<div className="catalog-empty-actions">

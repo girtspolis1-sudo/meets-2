@@ -42,6 +42,9 @@ body:not(.admin-environment) .button{border-radius:13px}
 .meets-home-discovery{padding-top:28px}
 .meets-home-featured-layout{display:grid;grid-template-columns:minmax(0,1fr) 282px;gap:18px;align-items:start}
 .meets-home-featured-main{min-width:0}
+/* "Pēdējās dienas apskatīt": long events in their last week, under the six cards. */
+.meets-home-lastdays{margin-top:24px}
+.meets-home-lastdays h3{margin:0 0 12px;font-size:17px;font-weight:800;line-height:1.25;letter-spacing:-.3px;color:var(--tinte)}
 .meets-home-section-header{display:flex;align-items:flex-end;gap:12px;justify-content:space-between;margin:0 0 16px}
 .meets-home-section-header h2{font-weight:800;color:var(--tinte);font-size:clamp(21px,2.1vw,26px);letter-spacing:-.75px;line-height:1.2;margin:3px 0 0}
 .meets-home-section-header .eyebrow{margin:0;font-size:12px}
