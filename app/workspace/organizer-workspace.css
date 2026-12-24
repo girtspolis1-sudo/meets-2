@@ -582,3 +582,14 @@
     .meets-org-mode-band {display:none
     }
 }
+
+/* "Pieteiktie pasākumi": imported events the organizer asked for, with the answer. */
+.org-claims{display:grid;gap:8px;margin:0 0 16px}
+.org-claims h3{margin:0;font-size:15px}
+.org-claims .org-list{margin:0;padding:0;list-style:none}
+.org-workspace .org-claims .org-row{padding:8px 14px}
+.org-claims .org-row a{display:inline-flex;align-items:center;min-height:44px;color:inherit;text-decoration:underline;text-underline-offset:2px}
+.org-claim-note{overflow-wrap:anywhere}
+.org-claim-status{padding:5px 10px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap;background:var(--rit-soft);color:var(--rit-text)}
+.org-claim-status.is-green{background:var(--priede-soft);color:var(--priede)}
+.org-claim-status.is-red{background:var(--karmins-soft);color:var(--karmins-dark)}

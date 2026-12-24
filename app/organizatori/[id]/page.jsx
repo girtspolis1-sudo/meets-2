@@ -93,7 +93,7 @@ export default async function OrganizerPublicPage({params}){
    </div>
    {/* The shared event row (prompt_vienoti_pasakumi.md): the same tile, date chip and actions as the listing pages. */}
    {events.length?<EventRows events={events}/>
-   :<p className="org-empty">Šobrīd nav gaidāmu pasākumu. Seko rīkotājam — paziņosim, kad parādīsies jauni.</p>}
+   :<p className="org-empty">Šobrīd nav gaidāmu pasākumu. Seko rīkotājam, un jaunie pasākumi parādīsies tavā profilā, sadaļā «Sekošana».</p>}
   </section>
 
   {(hasInfo||venues.length>0)&&<div className="org-site-grid">
