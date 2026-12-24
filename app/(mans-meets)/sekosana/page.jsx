@@ -6,6 +6,9 @@ import {useEvents} from '../../../lib/use-events.js';
 import {eventsAtPlace} from '../../../lib/location-follow.js';
 import {accountRequest,useAccountData} from '../../../lib/account-store.js';
 import {teamsWithGames} from '../../../lib/team-key.js';
+import {followedMunicipalities} from '../../../lib/municipality-follow.js';
+import {countLabel} from '../../../lib/map-nearby.js';
+import {useRigaToday} from '../../components/when-chip.jsx';
 import {SPORT_TYPES} from '../../../lib/home-category-filters.js';
 
 export default function FollowingPage(){
@@ -32,14 +35,28 @@ export default function FollowingPage(){
  }
  // Teams: their next games from the catalogue (no results are shown, also for youth teams).
  const teams=useMemo(()=>teamsWithGames(dashboard?.teamFollows||[],dashboard?.teamGames||[],data?.events||[]),[dashboard,data]);
+ // Municipalities: their own section, not mixed into the events below (Rīga alone has hundreds).
+ const today=useRigaToday();
+ const municipalities=useMemo(()=>today?followedMunicipalities(dashboard?.municipalityFollows||[],data?.events||[],today):[],[dashboard,data,today]);
+ async function unfollowMunicipality(name){setBusy('novads'+name);setError('');try{await accountRequest('/api/account','followMunicipality',{municipality:name,enabled:false});await reload();}catch(e){setError(e.message);}finally{setBusy('');}}
  async function unfollowTeam(t){setBusy('team'+t.team_key);setError('');try{await accountRequest('/api/account','followTeam',{teamName:t.team_name,sport:t.sport,enabled:false});await reload();}catch(e){setError(e.message);}finally{setBusy('');}}
  async function unfollow(kind,id){setBusy(kind+id);setError('');try{await accountRequest('/api/account','follow',{targetKind:kind,targetId:id,enabled:false});await reload();}catch(e){setError(e.message);}finally{setBusy('');}}
  return <section className="meets-account-page following-page">
-  <div className="meets-account-heading"><div><p className="eyebrow">Mans profils</p><h1>Sekošana</h1><p className="meets-muted">Rīkotāji, norises vietas un komandas, kuru publicētajiem pasākumiem un spēlēm seko.</p></div><Link className="button" href="/karte">Atrast pasākumus →</Link></div>
+  <div className="meets-account-heading"><div><p className="eyebrow">Mans profils</p><h1>Sekošana</h1><p className="meets-muted">Rīkotāji, norises vietas, komandas un novadi, kuru publicētajiem pasākumiem un spēlēm seko.</p></div><Link className="button" href="/karte">Atrast pasākumus →</Link></div>
   {(error||loadError)&&<p className="meets-inline-error" role="alert">{error||loadError.message} {loadError&&<button type="button" className="text-button" onClick={()=>reload().catch(()=>{})}>Mēģināt vēlreiz</button>}</p>}
   {loading?<p role="status">Ielādē sekošanu…</p>:!dashboard?null:<>
    <div className="following-grid"><section className="org-panel"><h2>Rīkotāji ({orgs.length})</h2><div className="org-list">{orgs.map(x=><div className="org-row" key={x.id}><div><strong>{x.name}</strong><small>Rīkotājs</small></div><div className="org-row-actions"><Link className="button" href={'/organizatori/'+x.id}>Atvērt</Link><button className="button" disabled={busy===('organization'+x.id)} onClick={()=>unfollow('organization',x.id)}>Pārtraukt sekot</button></div></div>)}{!orgs.length&&<p className="org-empty">Vēl neseko nevienam rīkotājam.</p>}</div></section>
     <section className="org-panel"><h2>Norises vietas ({venues.length})</h2><div className="org-list">{venues.map(x=><div className="org-row" key={x.id}><div><strong>{x.name}</strong><small>Norises vieta</small></div><div className="org-row-actions"><Link className="button" href={'/vietas/'+x.id}>Atvērt</Link><button className="button" disabled={busy===('venue'+x.id)} onClick={()=>unfollow('venue',x.id)}>Pārtraukt sekot</button></div></div>)}{!venues.length&&<p className="org-empty">Vēl neseko nevienai publiskai vietai.</p>}</div></section></div>
+   <section className="org-panel following-teams following-municipalities" aria-labelledby="following-municipalities-title"><div className="org-panel-head"><div><h2 id="following-municipalities-title">Novadi un pilsētas ({municipalities.length})</h2>
+    <p>Seko novadam tā pasākumu lapā vai kartē. Šeit ir tā tuvākie pasākumi.</p></div></div>
+    <div className="org-list">{municipalities.map(m=><div className="org-row following-team" key={m.name}>
+      <div><strong>{m.name}</strong><small>{eventsLoading?'Ielādē pasākumus…':m.week?countLabel(m.week)+' nākamajās 7 dienās':'Nākamajās 7 dienās pasākumu nav'}</small></div>
+      <div className="org-row-actions"><Link className="button" href={m.path}>Visi pasākumi</Link><button className="button" disabled={busy===('novads'+m.name)} onClick={()=>unfollowMunicipality(m.name)}>Pārtraukt sekot</button></div>
+      {m.events.length>0&&<EventLinkList events={m.events} className="following-team-games"/>}
+     </div>)}
+     {!municipalities.length&&<p className="org-empty">Vēl neseko nevienam novadam.</p>}
+    </div>
+   </section>
    <section className="org-panel following-teams" aria-labelledby="following-teams-title"><div className="org-panel-head"><div><h2 id="following-teams-title">Komandas ({teams.length})</h2>
     <p>Seko komandai pasākuma lapas blokā «Spēle» vai turnīra lapā. Šeit ir tās nākamās spēles.</p></div></div>
     <div className="org-list">{teams.map(t=><div className="org-row following-team" key={t.team_key}>

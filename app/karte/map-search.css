@@ -242,6 +242,7 @@
 .mlv-inset button.on{box-shadow:0 0 0 2px var(--karmins,var(--karmins))}
 .mlv-card{position:sticky;bottom:0;display:flex;align-items:center;gap:8px;padding:10px 10px 10px 14px;border-radius:16px;background:var(--tinte,var(--tinte));color:white;box-shadow:0 -6px 18px rgba(27,36,48,.12)}
 .mlv-card>span{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.mlv-card>.municipality-follow{flex:none}
 .mlv-card strong{font-size:15px}
 .mlv-card small{font-size:12.5px;color:rgba(255,255,255,.82)}
 .mlv-add{width:44px;height:44px;flex:none;border:1px solid rgba(255,255,255,.4);border-radius:12px;background:transparent;color:white;font:800 18px var(--font-body,Manrope,sans-serif);cursor:pointer}
@@ -436,3 +437,5 @@
 /* .nearby-place is also the one-line place text of a list row (overflow:hidden);
    the place view must not clip, or its head cannot stick. */
 div.nearby-place:has(>.nearby-place-top){overflow:visible;overflow-x:clip}
+/* The bell of "Sekot novadam" on a municipality's card: a square button, filled while following. */
+.municipality-follow .mheat-add{width:44px;padding:0;justify-content:center}
