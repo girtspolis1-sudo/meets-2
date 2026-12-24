@@ -1,4 +1,4 @@
-// Manual check of supabase/migrations/20261224065100_keep_events_updated_at_when_unchanged.sql
+// Manual check of supabase/migrations/20261224070045_keep_events_updated_at_when_unchanged.sql
 // on an in-memory Postgres (PGlite). Not part of npm test.
 // Run from the repo root: npm i --no-save @electric-sql/pglite && node database/updated-at-check.mjs .
 // public.events with the production columns and its two BEFORE triggers as in production
