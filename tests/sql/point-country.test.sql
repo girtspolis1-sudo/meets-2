@@ -80,7 +80,7 @@ do $$ begin
   assert (select country_code from public.event_locations where event_id='00000000-0000-0000-0000-0000000000a1')='EE','Tallinn game: EE';
   assert (select country_code from public.event_locations where event_id='00000000-0000-0000-0000-0000000000a2')='LT','Vilnius game without a point: LT';
   assert (select country_code from public.event_locations where event_id='00000000-0000-0000-0000-0000000000a3')='LV','point clearly in Rīga: left for review';
-  assert (select country_code from public.event_locations where event_id='00000000-0000-0000-0000-0000000000a4')='EE','Valga, border zone: the address decides';
+  assert (select country_code from public.event_locations where event_id='00000000-0000-0000-0000-0000000000a4')='LV','FK Valka in Valga, border zone: a Latvian game stays Latvian';
   assert (select country_code from public.event_locations where event_id='06540b6e-705e-4e4c-8c4d-aa91d6b0534c')='LV','Audentes in Rīdzene: LV';
 end $$;
 
@@ -88,9 +88,11 @@ end $$;
 insert into public.events(id,title,status) values ('00000000-0000-0000-0000-0000000000b1','Jauna spēle','pending_review');
 insert into public.event_locations(event_id,venue_name,address_raw,country_code) values ('00000000-0000-0000-0000-0000000000b1','Žalgirio arena','Karaliaus Mindaugo pr. 50, Kaunas, Lietuva','LV');
 update public.event_locations set country_code='LV' where event_id='00000000-0000-0000-0000-0000000000a1';
+update public.event_locations set address_raw=address_raw||' ' where event_id='00000000-0000-0000-0000-0000000000a4';
 do $$ begin
   assert (select country_code from public.event_locations where event_id='00000000-0000-0000-0000-0000000000b1')='LT','new import filed under LV: LT';
   assert (select country_code from public.event_locations where event_id='00000000-0000-0000-0000-0000000000a1')='EE','the next import does not put LV back';
+  assert (select country_code from public.event_locations where event_id='00000000-0000-0000-0000-0000000000a4')='LV','FK Valka: the next import keeps it Latvian';
 end $$;
 
 -- 2. Applying a saved mapping.
