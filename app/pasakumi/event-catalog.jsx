@@ -13,6 +13,7 @@ import CategoryIcon from '../components/category-icon.jsx';
 import {WhatPanel,LevelSwitch,usePanelDismiss} from '../karte/map-search.jsx';
 import {placeFromEvent,placesFromEvents} from '../../lib/location-follow.js';
 import {rigaTodayIso,rigaClockMinutes,addIsoDays} from '../../lib/event-date.js';
+import {matchesPriceChoice} from '../../lib/event-price.js';
 import {AUDIENCE_FILTERS,HOME_CATEGORY_FILTERS,HOME_GROUP_KEYS,SOURCE_TYPE_LABELS,SPORT_TYPES,eventGroup,matchesAudience,sourceType} from '../../lib/home-category-filters.js';
 import {DEFAULT_LEVEL,LEVEL_CHIPS,levelKey,matchesLevel} from '../../lib/sport-level.js';
 import {DEFAULT_RADIUS,RADII,countLabel,dayHeading,periodRange} from '../../lib/map-nearby.js';
@@ -176,11 +177,13 @@ export default function EventCatalog({fallback=null}){
  const baseMatching=useMemo(()=>{
  const query=String(columnFilters.title||'').trim().toLocaleLowerCase('lv');
  const otherFilters={...columnFilters};
- delete otherFilters.title;delete otherFilters.municipality;
+ delete otherFilters.title;delete otherFilters.municipality;delete otherFilters.price_status;
  return filterEventsByColumns(rows,otherFilters).filter(event=>{
   if(query&&![event.title,event.venue_name,event.address_raw,event.settlement,event.municipality]
    .some(value=>String(value||'').toLocaleLowerCase('lv').includes(query)))return false;
   if(placeFilter&&placeFromEvent(event)?.key!==placeFilter)return false;
+  // The price as the card shows it (a source's "0,00 €" is free there too).
+  if(columnFilters.price_status&&!matchesPriceChoice(event,columnFilters.price_status))return false;
   if(shared.group&&eventGroup(event)!==shared.group)return false;
   // Council and committee meetings only when that group is chosen, as on the map and the home page.
   if(!shared.group&&eventGroup(event)==='civic')return false;

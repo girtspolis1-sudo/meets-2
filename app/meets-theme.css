@@ -277,7 +277,8 @@ footer .meets-wordmark{font-size:28px}
 @media (hover:hover){.chip-scroller.more-left .chip-scroller-arrow.left,.chip-scroller.more-right .chip-scroller-arrow.right{display:grid}}
 
 .map-controls-overlay{padding:6px}
-@media (max-width:1180px){
+/* "7 dienas", "30 dienas" in full on computers; "7 d." only on phones. */
+@media (max-width:760px){
  .map-segment-when .long{display:none}.map-segment-when .short{display:inline}
 }
 @media (max-width:760px){
@@ -305,11 +306,7 @@ footer .meets-wordmark{font-size:28px}
 
  .map-shell .map-controls-overlay .map-primary-manual-period{grid-column:1/-1}
 }
-/* Mid-size screens: the "when" names get short before the strip wraps. */
-@media (min-width:1101px) and (max-width:1500px){
- .map-segment-when .long{display:none}.map-segment-when .short{display:inline}
-}
-@media (min-width:1501px){.map-segment-when .long{display:inline}.map-segment-when .short{display:none}}
+/* Computers show "7 dienas", "30 dienas" in full (UX audit 24.12.); "7 d." only on phones. */
 
 /* Pins outside the filters are black and white throughout — the days badge, the
    today dot, the sport emoji and the count too — so colour belongs to the filtered events. */

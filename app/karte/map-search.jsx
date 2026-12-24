@@ -175,7 +175,7 @@ export function WherePanel({portal=false,wide=false,className='',modal=false,his
       placeholder="Pilsēta, novads, pagasts vai adrese" aria-label="Meklēt vietu" autoComplete="off"/>
      <button type="button" onClick={onSearch} disabled={searching} aria-label="Meklēt vietu">{searching?'…':I.search}</button>
     </label>
-    <button type="button" className="mwhere-locate" onClick={onLocate} aria-label="Tuvumā man" title="Tuvumā man">{I.locate}</button>
+    <button type="button" className="mwhere-locate" onClick={onLocate} aria-label="Mana atrašanās vieta" title="Mana atrašanās vieta">{I.locate}</button>
    </div>
    {message&&<p className="msearch-message" role="status">{message}</p>}
    {towns}
@@ -201,7 +201,7 @@ export function WherePanel({portal=false,wide=false,className='',modal=false,his
       placeholder="Pilsēta, novads, pagasts vai adrese" aria-label="Meklēt vietu" autoComplete="off"/>
      <button type="button" onClick={onSearch} disabled={searching} aria-label="Meklēt vietu">{searching?'…':I.search}</button>
     </label>
-    <button type="button" className="msearch-near" onClick={onLocate}>{I.locate}Tuvumā man</button>
+    <button type="button" className="msearch-near" onClick={onLocate}>{I.locate}Mana atrašanās vieta</button>
     {towns}
    </div>
    {placeList}
