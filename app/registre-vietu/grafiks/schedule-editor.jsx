@@ -105,7 +105,7 @@ export default function ScheduleEditor(){
   </header>
   {error&&<p className="meets-inline-error" role="alert">{error} {saving==='conflict'?<button type="button" className="vse-link" onClick={load}>Ielādēt jaunāko</button>:saving==='failed'&&<button type="button" className="vse-link" onClick={flush}>Mēģināt vēlreiz</button>}</p>}
   {!venue.is_public&&<p className="vse-note">Šī vieta ir privāta, tāpēc tai nav publiskas lapas. Lai publicētu grafiku, <Link href={'/registre-vietu?org='+venue.organization_id+'&edit='+venue.id}>publisko vietas profilu</Link>.</p>}
-  {isPublished&&venue.is_public&&<p className="vse-note"><Link href={'/vietas/'+venue.id} target="_blank">Atvērt vietas lapu ↗</Link> <button type="button" className="vse-link" disabled={busy} onClick={()=>publish(false)}>Noņemt grafiku no lapas</button></p>}
+  {isPublished&&venue.is_public&&<p className="vse-note"><Link href={'/vietas/'+venue.id} target="_blank">Atvērt vietas lapu ↗</Link> <Link href={'/vietas/'+venue.id+'/druka'} target="_blank">Drukāt grafiku ↗</Link> <button type="button" className="vse-link" disabled={busy} onClick={()=>publish(false)}>Noņemt grafiku no lapas</button></p>}
   {preview?<div className="vse-preview"><p className="vse-note">Tā grafiku redzēs apmeklētāji pēc publicēšanas.</p>{hasEntries(schedule)?<VenueSchedule schedule={publicSchedule(schedule)} today={rigaTodayIso()} place={venue}/>:<p className="vse-empty">Grafikā vēl nav ierakstu.</p>}</div>:<>
    <ScheduleSettings schedule={schedule} onChange={change} onDone={()=>setScreen('week')}/>
    <div className="vse-cols">

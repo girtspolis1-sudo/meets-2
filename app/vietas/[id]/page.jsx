@@ -37,6 +37,7 @@ export default async function VenuePage({params}){
    {venue.directions&&<p className="meets-muted">Kā nokļūt: {venue.directions}</p>}</div>
    <div className="org-head-actions"><FollowButton targetKind="venue" targetId={venue.id} className="button primary" label="Sekot vietai" followingLabel="Seko vietai"/>{schedule&&directions?<a className="button venue-directions" href={directions} target="_blank" rel="noopener noreferrer">Norādes ↗</a>:<Link className="button" href="/karte">meets.lv karte ↗</Link>}</div></div>
   {/* With a class schedule the week comes first; the map moves to the events. */}
-  {schedule?<VenueTabs schedule={<VenueSchedule schedule={schedule} today={rigaTodayIso()} place={{id:venue.id,name:venue.name,address:venue.address}}/>} events={<>{map}{calendar}</>}/>:<>{map}{calendar}</>}
+  {schedule?<VenueTabs schedule={<><VenueSchedule schedule={schedule} today={rigaTodayIso()} place={{id:venue.id,name:venue.name,address:venue.address}}/>
+   <p className="vs-print-link"><a className="button" href={'/vietas/'+venue.id+'/druka'}><Icon name="print" size={18}/> Drukāt grafiku</a></p></>} events={<>{map}{calendar}</>}/>:<>{map}{calendar}</>}
  </section>;
 }
