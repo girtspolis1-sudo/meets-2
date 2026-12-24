@@ -30,7 +30,7 @@
 .vs-weeks button:last-child svg{transform:rotate(-90deg)}
 
 .vs-cols{display:grid;grid-template-columns:minmax(0,1fr) 288px;align-items:start;gap:20px}
-.vs-grid-card{min-width:0;border:1px solid var(--migla);border-radius:22px;background:white;overflow-x:auto}
+.vs-grid-card{container-type:inline-size;min-width:0;border:1px solid var(--migla);border-radius:22px;background:white;overflow-x:auto}
 .vs-grid{min-width:640px;padding:0 10px 12px}
 .vs-heads{display:flex;height:68px;padding-left:46px;align-items:center}
 .vs-heads>div{flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;gap:8px;font-size:14px;font-weight:700;color:var(--teksts-2)}
@@ -147,6 +147,8 @@ button.vs-block:hover:not([aria-pressed="true"]){background:color-mix(in srgb,va
 .vs-cell-person a{min-width:0;font-size:14px;line-height:22px;font-weight:700;color:var(--karmins);overflow-wrap:anywhere}
 .vs-cell-person a:hover{text-decoration:underline}
 
+/* A narrow week (a frame on another website, a small laptop): the date goes under the day's name. */
+@container(max-width:860px){.vs-heads>div{flex-direction:column;gap:2px;font-size:13px}.vs-heads b{height:30px}.vs-closed{padding:8px 2px}.vs-closed span{padding:8px 3px;font-size:12px;overflow-wrap:anywhere}}
 @media(max-width:1080px){.vs-cols{grid-template-columns:minmax(0,1fr)}.vs-picked{display:none}}
 @media(max-width:760px){
  .vs-week,.vs-only-wide{display:none}
