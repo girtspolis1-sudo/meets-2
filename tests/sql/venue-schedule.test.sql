@@ -1,4 +1,4 @@
--- Tests of the venue schedule (migration 20261224090000_venue_schedule.sql).
+-- Tests of the venue schedule (migration 20261224081951_venue_schedule.sql).
 -- Runs in a scratch database prepared with tests/sql/venue-schedule-stub.sql; everything
 -- is rolled back at the end. A failed check stops the script with an exception.
 \set ON_ERROR_STOP 1

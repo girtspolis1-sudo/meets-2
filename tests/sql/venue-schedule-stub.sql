@@ -1,7 +1,7 @@
 -- A minimal copy of the production objects that the venue schedule builds on, so
 -- the rules can be tested in an empty Postgres:
 --   psql -d scratch -f tests/sql/venue-schedule-stub.sql
---   psql -d scratch -f supabase/migrations/20261224090000_venue_schedule.sql
+--   psql -d scratch -f supabase/migrations/20261224081951_venue_schedule.sql
 --   psql -d scratch -f tests/sql/venue-schedule.test.sql
 do $$ begin
  if not exists (select 1 from pg_roles where rolname = 'anon') then create role anon nologin; end if;
