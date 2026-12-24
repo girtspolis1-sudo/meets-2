@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {dayMonth,splitPlace,parseDaugavpils,parseJelgava,parseValmiera,parseCesis,parseLiepaja,groupRunning,sameGame,parseKuldiga,kuldigaRequest,shortText,parseJelgavaDescription,uniqueItems,parseRezekne,parseRezekneEvent,priceOf,parseOlaineMonth,olaineMonthPage,parseOlaineEvent,mergeDetail,parseVentspils,parseVentspilsEvent,nearTime,SITES} from '../supabase/functions/_shared/city-events.js';
+import {dayMonth,splitPlace,parseDaugavpils,parseJelgava,parseValmiera,parseCesis,parseLiepaja,groupRunning,sameGame,parseKuldiga,kuldigaRequest,shortText,parseJelgavaDescription,uniqueItems,parseRezekne,parseRezekneEvent,priceOf,parseOlaineMonth,olaineMonthPage,parseOlaineEvent,mergeDetail,parseVentspils,parseVentspilsEvent,nearTime,parseMadona,madonaMonthPage,parseMadonaEvent,
+ parseAluksne,aluksneIndex,mergeOpenRuns,readWhen,placeName,titleFrom,sentences,withoutContacts,parseKoncertzale,parseKoncertzaleDescription,sameTitle,SITES} from '../supabase/functions/_shared/city-events.js';
 
 test('dayMonth picks the year nearest after today',()=>{
  assert.equal(dayMonth('12','Nov','2026-11-12'),'2026-11-12');
@@ -339,4 +340,117 @@ test('one game at two hours in two lists, and two Spars games apart',()=>{
  const home=SITES.ventspils.homeWords;
  assert.equal(sameGame('Latvijas Jaunatnes basketbola līgas spēle meitenēm Ventspils “Spars” – Mārupes NSS (U-19 vec.gr.)','Ventspils Spars U19S – Mārupes NSS U19S',home),true);
  assert.equal(sameGame('Latvijas Jaunatnes basketbola līgas spēle zēniem Ventspils “Spars” – Kandavas BJSS (U-16 vec. gr.)','Spars U-17 – BK Tērauds',home),false);
+});
+
+const madonaCard=(id,title,when,tag='')=>'<article class="box"><div><img src="box/a.jpg"><h3>'+tag+'<a href="pasakumi?fu=read&amp;id='+id+'">'+title+'</a></h3><div>'+when+'</div><div>Teksts</div></div><div>iesūtīts: 25.09.2026 <a href="pasakumi?fu=read&amp;id='+id+'">lasīt tālāk</a></div></article>';
+
+test('Madona month page: years from the line, exhibitions over the new year, a party past midnight',()=>{
+ const html='<div>29. decembris 19:00 <a href="pasakumi?fu=kal&&fu=read&id=1">režģis</a></div>'
+  +madonaCard(9327,'Koncerts SNIEGAM VIENALGA','29. decembris 19:00 - 20:30','<span>Iesakām</span> ')
+  +madonaCard(9265,'Muzikantu ģimenes izstāde Madonā','28. novembris 12:00 - 17. janvāris 16:00')
+  +madonaCard(9372,'Diskotēka &quot;Bīstamā Zona&quot; Madonā','25. decembris 21:00 - 26. decembris 03:00')
+  +madonaCard(9119,'Aizmirstā ekspozīcija','1. jūlijs 09:00 - 09:00')
+  +'<article><h3><a href="pasakumi?fu=read&id=5">Bez datuma</a></h3></article>';
+ assert.deepEqual(parseMadona(html,'2026-12-24').map(e=>[e.key,e.title,e.dateFrom,e.dateTo,e.timeFrom,e.timeTo]),[
+  ['/e/9327','Koncerts SNIEGAM VIENALGA','2026-12-29','2026-12-29','19:00','20:30'],
+  ['/e/9265','Muzikantu ģimenes izstāde Madonā','2026-11-28','2027-01-17',null,null],
+  ['/e/9372','Diskotēka "Bīstamā Zona" Madonā','2026-12-25','2026-12-25','21:00',null],
+  ['/e/9119','Aizmirstā ekspozīcija','2027-07-01','2027-07-01','09:00',null]]);
+ assert.equal(madonaMonthPage(1,'2026-12-24','2027-03-24'),'https://madona.lv/lat/pasakumi?fu=kal&y=2026&m=12');
+ assert.equal(madonaMonthPage(4,'2026-12-24','2027-03-24'),'https://madona.lv/lat/pasakumi?fu=kal&y=2027&m=3');
+ assert.equal(madonaMonthPage(5,'2026-12-24','2027-03-24'),null);
+});
+
+test('Madona event page: place, price, and no contacts or signature',()=>{
+ const page=(when,place,body)=>'<h1>X</h1><div><strong>Notiek: '+when+'</strong><br>'+place+'<br><a href="https://www.bilesuparadize.lv/lv/event/1">Pirkt biļeti</a></div>'+body+'<a href="#">« atpakaļ</a><p>Cits teksts</p>';
+ const e=parseMadonaEvent(page('29. decembris 19:00 - 20:30','Madona; Madonas novada kultūras centrs',
+  '<p>Aicinām uz svētku vakaru.</p><p><b>Biļetes - 12, 15 EUR kasēs.</b> Galdiņi pa tālr. 26332213 (Ilze). Darbosies kafejnīca.<br>Informāciju ievietoja: Ilze Paraudziņa<br>speciāliste</p>'));
+ assert.deepEqual([e.venue,e.address],['Madonas novada kultūras centrs','Madonas novada kultūras centrs, Madona, Madonas novads']);
+ assert.equal(e.price_status,'paid');
+ assert.equal(e.description,'Aicinām uz svētku vakaru. Biļetes - 12, 15 EUR kasēs. Darbosies kafejnīca.');
+ const c=parseMadonaEvent(page('27. novembris 16:00 - 1. marts 17:00','Cesvaine; Cesvaines pils','<p>Izstāde.</p>'));
+ assert.equal(c.address,'Cesvaines pils, Cesvaine, Madonas novads');
+ assert.equal('price_status' in c,false,'a ticket button is no price');
+ assert.equal(parseMadonaEvent('<h1>Nav</h1>'),null);
+});
+
+test('dates at the start of a line of the Alūksne list',()=>{
+ const at=v=>{const w=readWhen(v,'2026-12-24','2027-01-01');return w&&[w.days,w.timeFrom,w.timeTo,w.rest];};
+ assert.deepEqual(at('27. janvārī 19.00 koncerts'),[[['2027-01-27','2027-01-27']],'19:00',null,'koncerts']);
+ assert.deepEqual(at('7., 14. janvārī 10.00–13.00 tikšanās'),[[['2027-01-07','2027-01-07'],['2027-01-14','2027-01-14']],'10:00','13:00','tikšanās']);
+ assert.deepEqual(at('9. un 10. janvārī 10.00 mačs')[0],[['2027-01-09','2027-01-09'],['2027-01-10','2027-01-10']]);
+ assert.deepEqual(at('22. un 23. janvārī rallijs')[0],[['2027-01-22','2027-01-23']],'two days in a row without an hour are one event');
+ assert.deepEqual(at('2.–15. janvārī izstāde')[0],[['2027-01-02','2027-01-15']]);
+ assert.deepEqual(at('No 4. līdz 16. janvārim izstāde')[0],[['2027-01-04','2027-01-16']]);
+ assert.deepEqual(at('No 4. decembra līdz 4. janvārim izstāde')[0],[['2026-12-04','2027-01-04']]);
+ assert.deepEqual(at('Līdz 20. janvārim izstāde')[0],[['2027-01-01','2027-01-20']]);
+ assert.equal(at('Alsviķu bibliotēkā izstāde'),null);
+});
+
+test('names of places, titles and sentences from running text',()=>{
+ assert.equal(placeName('Alsviķu kultūras namā'),'Alsviķu kultūras nams');
+ assert.equal(placeName('Viktora Ķirpa Ates muzejā “Vidzemes lauku sēta”'),'Viktora Ķirpa Ates muzejs “Vidzemes lauku sēta”');
+ assert.equal(placeName('Jaunannas tautas nama Mazajā zālē'),'Jaunannas tautas nama Mazā zāle');
+ assert.deepEqual(sentences('Izrāde – V. Pumpure “Tobiass”. Barikāžu 36. gadadiena. Ieeja: 4,00 EUR.'),['Izrāde – V. Pumpure “Tobiass”.','Barikāžu 36. gadadiena.','Ieeja: 4,00 EUR.']);
+ assert.equal(titleFrom('“Slēpošanas seriāls 2027”. Neatbilstošu laikapstākļu gadījumā datums mainās.'),'“Slēpošanas seriāls 2027”');
+ assert.equal(titleFrom('ziemas rallijs RALLY ALŪKSNE 2027. Biļetes www.bilesuparadize.lv.'),'Ziemas rallijs RALLY ALŪKSNE 2027');
+ assert.equal(titleFrom('Ernsta Glika Alūksnes Valsts ģimnāzijas audzēkņu Evelīnas Miķelsones un Stefānijas Svaras radošo darbu izstāde “Redzēt skaņu, sajust pilsētu” (lasītavā);'),'Izstāde “Redzēt skaņu, sajust pilsētu”');
+ assert.equal(withoutContacts('Balle. Galdiņi pa tālruni 28330421 (Marina). Raksti uz a.b@aluksne.lv. Ieeja: 7,00 EUR.'),'Balle. Ieeja: 7,00 EUR.');
+});
+
+test('Alūksne monthly list: sections, places, two events in a paragraph, and what is left out',()=>{
+ const html='<h1>Kultūras, atpūtas un sporta pasākumi Alūksnes novadā janvārī</h1>'
+  +'<h2><strong>ALŪKSNĒ</strong></h2><h3><strong>Alūksnes Kultūras centrā</strong></h3>'
+  +'<p><strong>27. janvārī 19.00 </strong>koncerts – marimbu duets. Divi mākslinieki. Ieeja: 12,00 EUR.</p>'
+  +'<h3><strong>Alūksnes novada bibliotēkā</strong></h3><p><strong>Literatūras izstādes</strong>:</p><p><strong>2.–15. janvārī</strong> Paldies! (abonementā);</p>'
+  +'<p><strong>Pasākumi, izstādes</strong>:</p><p><strong>11.–31.</strong> <strong>janvārī</strong> izstāde “Zeltiņu baznīcai - 200” (lasītavā);</p>'
+  +'<h2><strong>Sporta norises Alūksnes novadā</strong></h2>'
+  +'<p><strong>3. janvārī 14.00 Alūksnes Sporta centrā</strong> <span>Atklātais čempionāts basketbolā.<br><strong>8. janvārī 20.00 Alūksnes Sporta centrā</strong> <em>Aizdevums.lv</em> Reģionālās basketbola līgas spēle Mežusili/Alūksne – BK Ādaži.</span></p>'
+  +'<p><strong>31. janvārī pa Alūksnes ezeru</strong> “Alūksnes slēpojums 2027”. Neatbilstošu laikapstākļu gadījumā datums var mainīties.</p>'
+  +'<h2><strong>ALSVIĶU PAGASTĀ</strong></h2><p><strong>6., 20. janvārī 10.00–14.00 Alsviķu</strong> <strong>bibliotēkā </strong>senioru tikšanās.</p>'
+  +'<p><strong>Alsviķu bibliotēkā</strong> literatūras izstādes: “Janvāris”.</p>'
+  +'<h2><strong>PEDEDZES PAGASTĀ</strong></h2><p><strong>Līdz 20. janvārim Pededzes tautas namā</strong> Ņinas Kokas izstāde “Mana laimes pasaule”. Ieeja: bez maksas.</p>'
+  +'<p><strong>19. janvārī 18.30</strong> tiešsaistes lasītāju kluba tikšanās.</p>'
+  +'<div>Šī informācija ir publisks paziņojums un neatspoguļo LV portāla viedokli.</div><p><strong>1. janvārī</strong> cits raksts</p>';
+ const items=parseAluksne(html,'2026-12-24','https://lvportals.lv/dienaskartiba/1-x');
+ assert.deepEqual(items.map(e=>[e.dateFrom,e.dateTo,e.timeFrom,e.title,e.address,e.category]),[
+  ['2027-01-27','2027-01-27','19:00','Koncerts – marimbu duets','Alūksnes Kultūras centrs, Alūksne, Alūksnes novads',null],
+  ['2027-01-11','2027-01-31',null,'Izstāde “Zeltiņu baznīcai - 200”','Alūksnes novada bibliotēka, Alūksne, Alūksnes novads',null],
+  ['2027-01-03','2027-01-03','14:00','Atklātais čempionāts basketbolā','Alūksnes Sporta centrs, Alūksnes novads','Sports'],
+  ['2027-01-31','2027-01-31',null,'“Alūksnes slēpojums 2027”','Alūksnes ezers, Alūksnes novads','Sports'],
+  ['2027-01-06','2027-01-06','10:00','Senioru tikšanās','Alsviķu bibliotēka, Alsviķu pagasts, Alūksnes novads',null],
+  ['2027-01-20','2027-01-20','10:00','Senioru tikšanās','Alsviķu bibliotēka, Alsviķu pagasts, Alūksnes novads',null],
+  ['2027-01-01','2027-01-20',null,'Ņinas Kokas izstāde “Mana laimes pasaule”','Pededzes tautas nams, Pededzes pagasts, Alūksnes novads',null]]);
+ assert.deepEqual([items[0].price_status,items[0].price_text,items[6].price_status],['paid','Ieeja: 12,00 EUR','free']);
+ assert.equal(items[0].url,'https://lvportals.lv/dienaskartiba/1-x');
+ // The same open exhibition in the list of the month before is one event, from the earlier day.
+ const older={...items[6],dateFrom:'2026-12-01'};
+ assert.deepEqual(mergeOpenRuns([items[6],older]).map(e=>e.dateFrom),['2026-12-01']);
+});
+
+test('Alūksne lists are found from the index page, newest first',()=>{
+ const a=(id,slug)=>'<a href="/dienaskartiba/'+id+'-'+slug+'">x</a>';
+ const base='kulturas-atputas-un-sporta-pasakumi-aluksnes-novada-';
+ assert.deepEqual(aluksneIndex(a(397474,base+'decembri-2026')+a(398696,base+'janvari-2026')+a(398188,'izsludinats-konkurss-2026')+a(398696,base+'janvari-2026')),
+  ['https://lvportals.lv/dienaskartiba/398696-'+base+'janvari-2026','https://lvportals.lv/dienaskartiba/397474-'+base+'decembri-2026']);
+ assert.deepEqual(aluksneIndex('<p>nav</p>'),[]);
+});
+
+test('concert hall "Latvija": day, hour, price; a season ticket is no event',()=>{
+ const card=(wd,d,mo,time,slug,title,price)=>'<div><div><div>'+wd+'</div><div>'+d+'</div><div>'+mo+'</div></div><div>'+(time?'<span>Sākums:'+time+'</span><span>|</span>':'')+'<span>Lielā zāle</span>'
+  +'<h2><a href="https://www.koncertzalelatvija.lv/lv/pasakumi/'+slug+'">'+title+'</a></h2></div><div>'+price.map(p=>'<span>'+p+'</span>').join('')+'<a href="https://www.bilesuparadize.lv/lv/event/1">Pirkt biļeti</a></div></div>';
+ const html='<h1>Tuvākie pasākumi</h1>'+card('Pirmdiena','28','Dec','','abonements','Koncertzāles “Latvija” abonements 2027',['110.00','€'])
+  +card('Sestdiena','09','Jan','18:00','brauns','Brauns. Koncertuzvedums',['20.00','-','45.00','€'])+card('Ceturtdiena','11','Feb','','razs','Jehezkels Razs',['12.50','€']);
+ assert.deepEqual(parseKoncertzale(html,'2026-12-24').map(e=>[e.key,e.title,e.dateFrom,e.timeFrom,e.price_text,e.address]),[
+  ['/lv/pasakumi/brauns','Brauns. Koncertuzvedums','2027-01-09','18:00','20–45 €','Koncertzāle "Latvija", Ventspils'],
+  ['/lv/pasakumi/razs','Jehezkels Razs','2027-02-11',null,'12,50 €','Koncertzāle "Latvija", Ventspils']]);
+ assert.equal(parseKoncertzaleDescription('<article><h1>Brauns</h1><p>Mārtiņš Brauns – komponists.</p></article><p>Kase</p>'),'Mārtiņš Brauns – komponists.');
+});
+
+test('one concert in two lists of one town',()=>{
+ assert.equal(sameTitle('Brauns. Koncertuzvedums','Koncertuzvedums “Brauns” koncertzālē'),true);
+ assert.equal(sameTitle('Orķestris “Rīga” un Daumants Kalniņš. Muzikālais “Riču-raču”','Muzikālais Riču Raču. Orķestris "Rīga" un Daumants Kalniņš'),true);
+ assert.equal(sameTitle('Saksofonmūzikas svētki','Bērnu svētki'),false);
+ assert.equal(sameTitle('Koncerts','Izstāde'),false,'titles without words of their own never match');
+ assert.equal(SITES.koncertzale.titleTwins&&SITES.ventspils.titleTwins,true);
 });

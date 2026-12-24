@@ -1,5 +1,6 @@
 // Event lists of city websites that do not use the state platform or an .ics feed:
-// Daugavpils, Jelgava, Valmiera, Cēsis, Liepāja, Kuldīga, Rēzeknes novads, Olaine and Ventspils. Each parser turns one fetched page
+// Daugavpils, Jelgava, Valmiera, Cēsis, Liepāja, Kuldīga, Rēzeknes novads, Olaine, Ventspils,
+// Madona, Alūksne (monthly list on lvportals.lv) and the concert hall "Latvija". Each parser turns one fetched page
 // into plain items; sync-city-events writes them like the other imports. Pure functions,
 // tested in tests/city-events.test.js.
 
@@ -19,6 +20,7 @@ export function text(html){
 const oneLine=v=>text(v).replace(/\s+/g,' ').trim();
 const plain=v=>String(v||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 const pad=n=>String(n).padStart(2,'0');
+const DAY_MS=86400000;
 const DMY=/(\d{1,2})\.(\d{1,2})\.(\d{4})/;
 function dmy(value){const m=String(value||'').match(DMY);return m?m[3]+'-'+pad(m[2])+'-'+pad(m[1]):null;}
 function hm(value){const m=String(value||'').match(/\b(\d{1,2})[:.](\d{2})\b/);return m&&Number(m[1])<24?pad(m[1])+':'+m[2]:null;}
@@ -354,6 +356,273 @@ export function parseVentspilsEvent(html,max=300){
   description:shortText(textAll,max),...knownPrice(fee)};
 }
 
+// madona.lv/lat/pasakumi?fu=kal&y=Y&m=M: under the month grid, "Visi pasākumi <month>" lists every
+// event of the whole municipality that month (the plain list shows only the town of Madona). A card
+// has the title, "29. decembris 19:00 - 20:30", "25. decembris 21:00 - 26. decembris 03:00" or
+// "28. novembris 12:00 - 17. janvāris 16:00" without a year, and a lead text. The place is only on
+// the event page (parseMadonaEvent).
+const DAY_HOUR=/(\d{1,2})\.\s*([a-zāēīūčģķļņšž]+)\s+(\d{1,2}:\d{2})(?:\s*[-–]\s*(?:(\d{1,2})\.\s*([a-zāēīūčģķļņšž]+)\s+)?(\d{1,2}:\d{2}))?/i;
+// The dates of such a line: the last day is the one nearest to today (dayMonth), the first day the
+// latest such day before it, so "28. novembris - 17. janvāris" starts the year before it ends.
+function dayHourRange(value,today){
+ const m=oneLine(value).match(DAY_HOUR);
+ if(!m)return null;
+ const to=dayMonth(m[4]||m[1],m[5]||m[2],today);
+ if(!to)return null;
+ const mon=MONTHS[plain(m[2]).slice(0,3)];
+ if(!mon)return null;
+ const inYear=y=>y+'-'+pad(mon)+'-'+pad(m[1]);
+ let from=inYear(to.slice(0,4));
+ if(from>to)from=inYear(Number(to.slice(0,4))-1);
+ const timeFrom=hm(m[3]),timeTo=hm(m[6]);
+ return {dateFrom:from,dateTo:to,timeFrom,timeTo:timeTo===timeFrom&&from===to?null:timeTo,text:m[0]};
+}
+// A party that ends after midnight is one evening with its starting hour, not a two-day event:
+// 25.12. 21:00 - 26.12. 03:00 (an end before the start would be wrong on one date).
+function overnight(r){
+ const next=new Date(Date.parse(r.dateFrom+'T12:00:00Z')+DAY_MS).toISOString().slice(0,10);
+ return r.dateTo===next&&r.timeFrom>='18:00'&&r.timeTo&&r.timeTo<='09:00'?{...r,dateTo:r.dateFrom,timeTo:null}:r;
+}
+export function parseMadona(html,today){
+ const items=[];
+ for(const part of String(html).split(/<article\b/).slice(1)){
+  const card=part.split('</article>')[0];
+  const a=card.match(/<h3\b[\s\S]*?<a\b[^>]*href="[^"]*fu=read(?:&amp;|&)id=(\d+)"[^>]*>([\s\S]*?)<\/a>/);
+  const title=oneLine(a?.[2]);
+  const when=dayHourRange(card.split('</h3>')[1],today);
+  if(!a||!title||!when)continue;
+  const {dateFrom,dateTo,timeFrom,timeTo}=overnight(when);
+  // The hours of an exhibition are the opening and the closing day's, not every day's.
+  const single=dateFrom===dateTo;
+  items.push({key:'/e/'+a[1],url:'https://madona.lv/lat/pasakumi?fu=read&id='+a[1],title,dateFrom,dateTo,
+   timeFrom:single?timeFrom:null,timeTo:single?timeTo:null,venue:null,address:null,description:'',category:null});
+ }
+ return items;
+}
+export function madonaMonthPage(n,today,windowTo){
+ const first=new Date(Date.UTC(Number(today.slice(0,4)),Number(today.slice(5,7))-1+(n-1),1)).toISOString().slice(0,10);
+ return first>windowTo?null:'https://madona.lv/lat/pasakumi?fu=kal&y='+first.slice(0,4)+'&m='+Number(first.slice(5,7));
+}
+// An event page of madona.lv: "Notiek: 29. decembris 19:00 - 20:30", then "Madona; Madonas novada
+// kultūras centrs" (town or parish; place), the text, and who entered it, which is left out.
+export function parseMadonaEvent(html,max=300){
+ const s=String(html||'');
+ const at=s.search(/Notiek:/);
+ if(at<0)return null;
+ const head=s.slice(at).split(/<p\b/)[0];
+ const when=text(head).match(DAY_HOUR);
+ const place=(when?text(head).slice(text(head).indexOf(when[0])+when[0].length):'').replace(/Pirkt biļet[^\n]*/i,' ').split('\n').map(oneLine).filter(Boolean).join(' ');
+ const [town,...rest]=place.split(';').map(v=>v.trim());
+ const venue=rest.join('; ').trim();
+ const inTown=!town||/novads$/i.test(town)?'Madonas novads':town+', Madonas novads';
+ let body=s.slice(at+head.length).split(/«\s*atpakaļ|&laquo;\s*atpakaļ/)[0];
+ const paragraphs=withoutContacts([...body.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi)].map(m=>oneLine(m[1])).filter(Boolean).join(' '));
+ const fee=sentences(paragraphs).find(p=>p.length<=160&&/ieeja|biļet|dalības maksa|bez maksas|bezmaksas/i.test(p));
+ return {venue:venue||(town?town:null),address:venue?venue+', '+inTown:(town?inTown:null),description:shortText(paragraphs,max),...knownPrice(fee)};
+}
+
+// Text in sentences: a full stop after a number ("36. gadadiena"), an initial ("V. Pumpure") or
+// before a small letter ends nothing.
+export function sentences(value){
+ const t=oneLine(value),out=[];
+ let from=0;
+ for(const m of t.matchAll(/(?:[A-Za-zĀČĒĢĪĶĻŅŠŪŽāčēģīķļņšūž]{2,}|[)”"»])[.!?…]+[”"»]?(?=\s+[A-ZĀČĒĢĪĶĻŅŠŪŽ“„"«]|$)/g)){
+  out.push(t.slice(from,m.index+m[0].length).trim());from=m.index+m[0].length;
+ }
+ if(t.slice(from).trim())out.push(t.slice(from).trim());
+ return out;
+}
+// Phone numbers, e-mail addresses and the names beside them are not ours to publish: the sentence
+// that holds them goes, and so does the signature ("Informāciju ievietoja: …") with all after it.
+export function withoutContacts(value){
+ const t=oneLine(value).replace(/\s*Informāciju (?:ievietoja|sagatavoja)[\s\S]*$/i,'');
+ return sentences(t).filter(p=>!/[^\s@]+@[^\s@]+\.[a-z]{2,}|(?:\+371\s*)?\b[2367]\d(?:\s?\d{3}){2}\b|\b[2367]\d{7}\b/i.test(p)).join(' ');
+}
+
+// "Kultūras, atpūtas un sporta pasākumi Alūksnes novadā janvārī": the municipality's monthly list,
+// published as a public notice on lvportals.lv (its own calendar gives only a digest per day). The
+// index is the page of the municipality's notices; the newest three lists are read.
+export function aluksneIndex(html){
+ const found=[...String(html||'').matchAll(/href="((?:https:\/\/lvportals\.lv)?\/dienaskartiba\/(\d+)-kulturas-atputas-un-sporta-pasakumi-aluksnes-novada[^"]*)"/g)]
+  .map(m=>({id:Number(m[2]),url:m[1].startsWith('/')?'https://lvportals.lv'+m[1]:m[1]}));
+ return [...new Map(found.map(f=>[f.id,f.url])).entries()].sort((a,b)=>b[0]-a[0]).slice(0,3).map(f=>f[1]);
+}
+const MONTH_WORD='(janvār|februār|mart|aprīl|maij|jūnij|jūlij|august|septembr|oktobr|novembr|decembr)[a-zāīū]*';
+const DAY_LIST=new RegExp('^((?:\\d{1,2}\\.\\s*(?:,|un)\\s*)*\\d{1,2}\\.)\\s*'+MONTH_WORD,'i');
+const DAY_SPAN=new RegExp('^\\d{1,2}\\.\\s*[-–]\\s*\\d{1,2}\\.\\s*'+MONTH_WORD,'i');
+const DAY_FROM_TO=new RegExp('^No\\s+(\\d{1,2})\\.\\s*(?:'+MONTH_WORD+'\\s+)?līdz\\s+(\\d{1,2})\\.\\s*'+MONTH_WORD,'i');
+const DAY_UNTIL=new RegExp('^Līdz\\s+(\\d{1,2})\\.\\s*'+MONTH_WORD,'i');
+const CLOCK=/^\s*(?:plkst\.\s*)?(\d{1,2})[.:](\d{2})(?:\s*[-–]\s*(\d{1,2})[.:](\d{2}))?/;
+// The dates and hours at the start of a paragraph, and what is left of the line after them:
+// "27. janvārī 19.00", "9. un 10. janvārī 10.00", "7., 14., 21. janvārī 10.00–13.00", "2.–15. janvārī",
+// "No 12. janvāra līdz 12. februārim", "Līdz 20. janvārim" (from the first day of the list's month).
+export function readWhen(value,today,listMonth=null){
+ const t=oneLine(value);
+ let days=null,len=0,open=false;
+ const one=(d,mon)=>dayMonth(d,mon,today);
+ const span=(d1,m1,d2,m2)=>{
+  const to=one(d2,m2);if(!to)return null;
+  const mon=MONTHS[plain(m1||m2).slice(0,3)];
+  let from=to.slice(0,4)+'-'+pad(mon)+'-'+pad(d1);
+  if(from>to)from=(Number(to.slice(0,4))-1)+from.slice(4);
+  return [[from,to]];
+ };
+ let m;
+ if((m=t.match(DAY_FROM_TO))){days=span(m[1],m[2],m[3],m[4]);len=m[0].length;}
+ else if((m=t.match(DAY_UNTIL))){
+  const to=one(m[1],m[2]);
+  if(to){const first=listMonth&&listMonth<=to?listMonth:to.slice(0,8)+'01';days=[[first,to]];open=true;}
+  len=m[0].length;
+ }
+ else if((m=t.match(DAY_SPAN))){const d=m[0].match(/\d{1,2}/g);days=span(d[0],null,d[1],m[1]);len=m[0].length;}
+ else if((m=t.match(DAY_LIST))){days=m[1].match(/\d{1,2}/g).map(d=>one(d,m[2])).filter(Boolean).map(d=>[d,d]);len=m[0].length;}
+ if(!days?.length)return null;
+ let rest=t.slice(len);
+ const c=rest.match(CLOCK);
+ let timeFrom=null,timeTo=null;
+ if(c&&Number(c[1])<24){timeFrom=pad(c[1])+':'+c[2];timeTo=c[3]&&Number(c[3])<24?pad(c[3])+':'+c[4]:null;rest=rest.slice(c[0].length);}
+ // Two days in a row without an hour ("22. un 23. janvārī", a rally) are one event.
+ if(days.length===2&&!timeFrom&&Date.parse(days[1][0])-Date.parse(days[0][0])===DAY_MS)days=[[days[0][0],days[1][1]]];
+ return {days,timeFrom,timeTo,open,rest:rest.replace(/^[\s,;:–-]+/,'').trim()};
+}
+// "Alsviķu kultūras namā" -> "Alsviķu kultūras nams": the place as a name, so it matches the places
+// already known.
+const NOMINATIVE={centrā:'centrs',namā:'nams',bibliotēkā:'bibliotēka',muzejā:'muzejs',zālē:'zāle',mazajā:'mazā',lielajā:'lielā',stacijā:'stacija',skolā:'skola',
+ ģimnāzijā:'ģimnāzija',baznīcā:'baznīca',pilī:'pils',parkā:'parks',estrādē:'estrāde',vietā:'vieta',kultūrtelpā:'kultūrtelpa',laukumā:'laukums',krātuvē:'krātuve',ezerā:'ezers',ezeru:'ezers',
+ galerijā:'galerija',stadionā:'stadions',pagastā:'pagasts',novadā:'novads',muižā:'muiža',hallē:'halle',tornī:'tornis',salā:'sala'};
+export function placeName(value){
+ return oneLine(value).split(' ').map(w=>{
+  const word=w.replace(/[,.;:]+$/,''),to=NOMINATIVE[word.toLowerCase()];
+  if(!to)return w;
+  return (word[0]===word[0].toUpperCase()?to[0].toUpperCase()+to.slice(1):to)+w.slice(word.length);
+ }).join(' ').replace(/[\s,;:.–-]+$/,'');
+}
+const upperFirst=v=>v?v[0].toUpperCase()+v.slice(1):v;
+// The title out of running text: the first sentence without tickets and notes; a long one is its
+// quoted name ("Izstāde “…”"), or ends after a quoted name, at a dash, a bracket or a comma.
+const EVENT_NOUN=/(?:^|\s)(izstāde|izrāde|koncerts|koncertprogramma|pasākums|balle|konkurss|darbnīca|meistarklase|festivāls|lekcija|filma|spēlfilma|konference)\s+([“„"«][^”"»]{3,90}[”"»])/i;
+export function titleFrom(value,max=110){
+ let t=(sentences(value)[0]||'').replace(/^[\s–,;:-]+/,'').split(/\.\s+(?=Biļet|Ieeja|Dalīb|Pieteik|Neatbilst|Sīkāk|Vairāk)/)[0]
+  .replace(/\s*\([^)]*\)[\s;,.]*$/,'').replace(/\s+(?:VKKF\s+)?projekt(?:ā|a ietvaros)\s+[“„"«][^”"»]*[”"»]?$/i,'');
+ const named=t.length>max?t.match(EVENT_NOUN):null;
+ if(named)t=named[1]+' '+named[2];
+ else if(t.length>max){
+  const quotes=[...t.matchAll(/[”"»]/g)].map(m=>m.index+1).filter(i=>i<=max&&/[“„"«]/.test(t.slice(0,i-1)));
+  const cuts=[...t.matchAll(/\s[–-]\s|\s\(|,\s/g)].map(m=>m.index).filter(i=>i>=25&&i<=max);
+  t=quotes.length?t.slice(0,quotes[quotes.length-1]):cuts.length?t.slice(0,cuts[cuts.length-1]):shortText(t,max);
+ }
+ return upperFirst(t.replace(/[\s.,;:–-]+$/,'').trim());
+}
+const slug=v=>plain(oneLine(v)).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,60);
+// Book displays of the libraries, online meetings, school classes and league games (the sports
+// imports bring those) are not events for the map.
+const ALUKSNE_SKIP=/literatūras izstād|lasāmizstād|grāmatu varoņu|dzimušie|tiešsaist|\d\.\s*klas(?:ei|ēm|es)\b|līgas spēle/i;
+export function parseAluksne(html,today,url='https://lvportals.lv/iestade/1299-aluksnes-novada-pasvaldiba'){
+ const s=String(html||'');
+ const start=s.search(/<h1\b/);
+ const article=s.slice(Math.max(0,start)).split(/Šī informācija ir publisks paziņojums/)[0];
+ const heading=oneLine(article.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/)?.[1]);
+ const month=heading.match(new RegExp(MONTH_WORD+'\\s*$','i'))?.[1];
+ const listMonth=month?dayMonth(1,month,today):null;
+ const items=[];
+ let parish='Alūksne',sectionVenue=null,sport=false,books=false;
+ for(const block of article.matchAll(/<(h2|h3|p|li)\b[^>]*>([\s\S]*?)<\/\1>/g)){
+  const [,tag,inner]=block,line=oneLine(inner);
+  if(!line)continue;
+  if(tag==='h2'){
+   sport=/^sport/i.test(line);sectionVenue=null;books=false;
+   const p=line.match(/^(.+?)\s+pagastā$/i)?.[1];
+   parish=sport?null:p?upperFirst(p.toLowerCase())+' pagasts':/^alūksnē$/i.test(line)?'Alūksne':null;
+   continue;
+  }
+  if(tag==='h3'){sectionVenue=placeName(line);books=false;continue;}
+  // Bold text is where a paragraph gives its date and place; one paragraph can hold two events, each
+  // starting with a bold date.
+  const marked=inner.replace(/<(?!\/?(?:strong|b)\b)[^>]+>/g,' ');
+  const parts=marked.split(/(?=<(?:strong|b)\b[^>]*>\s*(?:(?:No|Līdz)\s+)?\d{1,2}\.(?!\d))/).filter(p=>oneLine(p));
+  const dated=parts.some(p=>readWhen(p,today));
+  if(!dated){if(/^literatūras izstādes\s*:?$/i.test(line))books=true;else if(/^pasākumi/i.test(line))books=false;continue;}
+  if(books)continue;
+  let carry='';
+  for(const part of parts){
+   // "1.–10." and "janvārī" in two bold pieces are one date.
+   const raw=carry+part;
+   const when=readWhen(raw,today,listMonth);
+   if(!when){carry=/^\s*<(?:strong|b)\b[^>]*>\s*(?:No\s+|Līdz\s+)?\d{1,2}\.[^<]*<\/(?:strong|b)>\s*$/.test(part)?raw:'';continue;}
+   carry='';
+   const lead=raw.match(/^(?:\s*<(?:strong|b)\b[^>]*>[\s\S]*?<\/(?:strong|b)>)+/)?.[0]||'';
+   const inLead=readWhen(lead,today,listMonth);
+   const bold=inLead?inLead.rest:'';
+   // In bold after the date comes the place ("Alsviķu kultūras namā"), if it starts like a name.
+   const isPlace=bold&&/^(?:pa\s)?[A-ZĀČĒĢĪĶĻŅŠŪŽ]/.test(bold)&&when.rest.startsWith(bold);
+   const venue=isPlace?placeName(bold.replace(/^pa\s+/,'')):sectionVenue;
+   const full=(isPlace?when.rest.slice(bold.length):when.rest).replace(/\s+([.,;:!?])/g,'$1').trim();
+   const title=titleFrom(withoutContacts(full)||full);
+   if(title.length<4||ALUKSNE_SKIP.test(full))continue;
+   const text_=withoutContacts(full);
+   const fee=sentences(text_).find(p=>/^(?:ieeja|dalības? maksa|dalība)(?=[\s:])/i.test(p)&&(MONEY.test(p)||/bez maksas/i.test(p)))?.replace(/\.$/,'');
+   const address=[...new Set([venue,parish,'Alūksnes novads'].filter(Boolean))].join(', ');
+   for(const [dateFrom,dateTo] of when.days){
+    const key='/aluksne/'+slug(venue||parish||'')+'/'+slug(title);
+    items.push({key,url,title,dateFrom,dateTo,timeFrom:when.timeFrom,timeTo:when.timeTo,venue:venue||parish||'Alūksnes novads',address,
+     description:shortText(upperFirst(text_),300),category:sport?'Sports':null,...(fee?priceOf(fee):{price_status:'unknown',price_text:null}),
+     ...(when.open?{importKey:key+':lidz:'+dateTo,running:true}:{})});
+   }
+  }
+ }
+ return items;
+}
+// "Līdz 20. janvārim" stands in two monthly lists with two first days: one event, from the earlier.
+export function mergeOpenRuns(items){
+ const out=new Map();
+ for(const item of [...items].sort((a,b)=>a.dateFrom.localeCompare(b.dateFrom))){
+  const k=item.importKey||item.key+'|'+item.dateFrom;
+  if(!out.has(k))out.set(k,item);
+ }
+ return [...out.values()];
+}
+
+// koncertzalelatvija.lv/lv/pasakumi: the nearest five events (more come only through a button), each
+// with "Sestdiena 09 Jan", "Sākums:18:00 | Lielā zāle", the title and "20.00 - 45.00 €". Read weekly,
+// every event is among the nearest five before its day. Season tickets and gift cards are no events.
+export function parseKoncertzale(html,today){
+ const items=[],s=String(html||'');
+ const links=[...s.matchAll(/<h2\b[^>]*>\s*<a\b[^>]*href="(https:\/\/www\.koncertzalelatvija\.lv\/lv\/pasakumi\/[^"?#]+)"[^>]*>([\s\S]*?)<\/a>\s*<\/h2>/g)];
+ let from=0;
+ links.forEach((m,i)=>{
+  const before=oneLine(s.slice(from,m.index)),after=oneLine(s.slice(m.index+m[0].length,links[i+1]?.index??s.length));
+  from=m.index+m[0].length;
+  const title=oneLine(m[2]);
+  // The day of this card is the last one before its title.
+  const day=[...before.matchAll(/(?:pirmdiena|otrdiena|trešdiena|ceturtdiena|piektdiena|sestdiena|svētdiena)\s+(\d{1,2})\s+([a-zāēīūš]{3,})/gi)].pop();
+  const date=day?dayMonth(day[1],day[2],today):null;
+  if(!title||!date||/abonement|dāvanu kart/i.test(title))return;
+  const info=before.slice(day.index);
+  const hall=info.match(/(lielā|mazā)\s+zāle/i)?.[0];
+  const price=after.match(/^\D{0,40}?(\d+[.,]\d{2})(?:\s*-\s*(\d+[.,]\d{2}))?\s*€/);
+  const euro=v=>v.replace('.',',').replace(/,00$/,'');
+  items.push({key:keyOf(m[1]),url:m[1],title,dateFrom:date,dateTo:date,timeFrom:hm(info.match(/Sākums:?\s*(\d{1,2}[:.]\d{2})/i)?.[1]),timeTo:null,
+   venue:'Koncertzāle "Latvija"',address:'Koncertzāle "Latvija", Ventspils',description:'',category:/ekskursij/i.test(title)?'Ekskursija':'Koncerts',hall:hall||null,
+   ...(price?{price_status:'paid',price_text:euro(price[1])+(price[2]?'–'+euro(price[2]):'')+' €'}:{price_status:'unknown',price_text:null})});
+ });
+ return items;
+}
+// An event page of the hall: the first paragraphs of the article.
+export function parseKoncertzaleDescription(html,max=300){
+ const body=String(html||'').split(/<h1\b/)[1];
+ if(!body)return '';
+ return shortText(withoutContacts([...body.split('</article>')[0].matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi)].map(m=>oneLine(m[1])).filter(Boolean).join(' ')),max);
+}
+
+// The same concert in the lists of the hall and of the town: most of the shorter title's words are in
+// the longer one.
+const titleWords=t=>new Set(plain(oneLine(t)).split(/[^a-z0-9]+/).filter(w=>w.length>=4&&!['koncerts','koncertuzvedums','izrade','izstade','ventspils','ventspili'].includes(w)));
+export function sameTitle(a,b){
+ const wa=titleWords(a),wb=titleWords(b),[small,big]=wa.size<=wb.size?[wa,wb]:[wb,wa];
+ if(!small.size)return false;
+ return [...small].filter(w=>big.has(w)).length/small.size>=0.6;
+}
+
 // What an event page adds to a list item: the page wins for place, kind, text and price, and
 // for the dates when it gives them (Ventspils); the hours only fill an item that has none.
 export function mergeDetail(item,detail){
@@ -365,7 +634,6 @@ export function mergeDetail(item,detail){
  return out;
 }
 
-const DAY_MS=86400000;
 // An exhibition or a simulator is listed once for every opening day. An event seen on at
 // least four days, on most days of its span, becomes one running item (first to last
 // day, key without a date); so does an event already stored as running (runningKeys),
@@ -448,5 +716,16 @@ export const SITES={
   // The list also has league games (Ventspils "Spars"), which the sports imports may bring; "Spars",
   // the home sports school, is in most of them, so only the other team tells two games apart.
   pages:n=>'https://www.ventspils.lv/notikumi/'+(n>1?'page/'+n+'/':'')+'?view=all',parse:parseVentspils,maxPages:20,detail:parseVentspilsEvent,
-  detailBatch:6,sportsTwins:true,homeWords:['ventspils','ventspilts','spars']}
+  detailBatch:6,sportsTwins:true,homeWords:['ventspils','ventspilts','spars'],titleTwins:true},
+ // The concert hall of Ventspils: its own list has concerts the town's list leaves out. What the
+ // town's list already has is not added again (titleTwins, both ways).
+ koncertzale:{domain:'koncertzalelatvija.lv',municipality:'Ventspils valstspilsēta',calendar:'https://www.koncertzalelatvija.lv/lv/pasakumi',
+  pages:n=>n===1?'https://www.koncertzalelatvija.lv/lv/pasakumi':null,parse:parseKoncertzale,maxPages:1,describe:parseKoncertzaleDescription,titleTwins:true},
+ // One page a month with every event of the municipality; every event page is read each run for its place.
+ madona:{domain:'madona.lv',municipality:'Madonas novads',calendar:'https://madona.lv/lat/pasakumi?fu=kal',
+  pages:madonaMonthPage,parse:parseMadona,allPages:true,maxPages:4,detail:parseMadonaEvent},
+ // Monthly lists of the municipality on lvportals.lv, found from its page there (index).
+ aluksne:{domain:'lvportals.lv',municipality:'Alūksnes novads',calendar:'https://lvportals.lv/iestade/1299-aluksnes-novada-pasvaldiba',
+  index:'https://lvportals.lv/iestade/1299-aluksnes-novada-pasvaldiba',indexPages:aluksneIndex,parse:parseAluksne,allPages:true,delayMs:1000,
+  group:mergeOpenRuns,sportsTwins:true,homeWords:['aluksne','aluksnes','mezusili']}
 };
