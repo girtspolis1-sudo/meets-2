@@ -8,7 +8,7 @@ import {SITE_URL,indexingAllowed} from '../lib/seo.js';
 export default function robots(){
  if(!indexingAllowed())return {rules:[{userAgent:'*',disallow:'/'}]};
  return {
-  rules:[{userAgent:'*',allow:'/',disallow:['/api/','/admin']}],
+  rules:[{userAgent:'*',allow:'/',disallow:['/api/','/admin','/pasakumi/novads/']}],
   sitemap:SITE_URL+'/sitemap.xml',
   host:SITE_URL
  };

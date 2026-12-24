@@ -3,11 +3,12 @@ import Icon from './components/line-icon.jsx';
 import Link from 'next/link';
 import {useEffect,useMemo,useState} from 'react';
 import {useEvents} from '../lib/use-events.js';
+import {HOME_WINDOW_DAYS} from '../lib/catalog-wire.js';
 import {useLocationChoice} from '../lib/location-store.js';
 import {eventPath} from '../lib/seo.js';
 import {cardDate,cardImage,cardLocation} from '../lib/discovery-card.js';
 import {rigaTodayIso} from '../lib/event-date.js';
-import {HOME_PERIODS,gameSports,homeGames,homeSelection} from '../lib/home-picks.js';
+import {HOME_PERIODS,emptyListText,gameSports,homeGames,homeSelection,lastDaysList} from '../lib/home-picks.js';
 import {HOME_CATEGORY_FILTERS,HOME_GROUP_KEYS} from '../lib/home-category-filters.js';
 import {catalogueHref,whereLabel} from '../lib/home-search.js';
 import {isPointChoice} from '../lib/location-choice.js';
@@ -26,13 +27,16 @@ function readFavorites(){const ids=readJson(FAVORITES,[]);return Array.isArray(i
 
 // The top of the home page (design B, 2026-12-02): the hero with one search bar
 // (Kur · Kad · Ko), the theme tiles, then on wider screens "Ko piedzīvot" with the
-// saved and followed cards beside it and "Spēles šonedēļ"; phones get HomePhone
+// saved and followed cards beside it and "Tuvākās spēles"; phones get HomePhone
 // under the tiles. Kur is the place for the whole site (lib/location-store.js):
 // nothing chosen = every country. initial* are the same lists rendered on the
 // server (no place, no period), shown until the catalogue loads here, so the page
-// does not jump and works without JavaScript.
-export default function HomeFeatured({initialPicks=[],initialGames=[],initialSports=[]}){
- const {data,loading,error,refresh}=useEvents();
+// does not jump and works without JavaScript. initialLastDays: "Pēdējās dienas
+// apskatīt" (exhibitions in their last week, kept out of the six cards).
+export default function HomeFeatured({initialPicks=[],initialLastDays=[],initialGames=[],initialSports=[]}){
+ // Only the coming 8 days (about a fifth of the catalogue): every list and count here
+ // reaches 7 days at most. Saved events further ahead are on /mani-pasakumi.
+ const {data,loading,error,refresh}=useEvents({days:HOME_WINDOW_DAYS});
  const {choice:stored,setChoice}=useLocationChoice();
  const choice=stored??null;
  const [period,setPeriod]=useState(''),[topic,setTopic]=useState(''),[sport,setSport]=useState('');
@@ -53,6 +57,7 @@ export default function HomeFeatured({initialPicks=[],initialGames=[],initialSpo
 
  const all=data?.events,today=rigaTodayIso();
  const selection=useMemo(()=>all?homeSelection(all,today,{choice,period,topic}):{events:initialPicks,radius:0},[all,today,choice,period,topic,initialPicks]);
+ const lastDays=useMemo(()=>all?lastDaysList(all,today,{choice,period,topic}):initialLastDays,[all,today,choice,period,topic,initialLastDays]);
  // A game already in "Tuvākajās dienās" is not repeated below.
  const listed=useMemo(()=>new Set(selection.events.map(e=>String(e.id))),[selection]);
  const games=useMemo(()=>all?homeGames(all,today,{choice,sport,exclude:listed})
@@ -83,7 +88,7 @@ export default function HomeFeatured({initialPicks=[],initialGames=[],initialSpo
     onClick={()=>setTopic(topic===k?'':k)}><CategoryIcon name={k}/><span>{HOME_CATEGORY_FILTERS[k].title}</span></button>)}</div>
   </section>
   {/* Phones get their own list (home-phone.jsx) with the place sheet; the rest is drawn for wider screens. */}
-  <HomePhone events={all} today={today} initialPicks={initialPicks} initialGames={initialGames} topic={topic}/>
+  <HomePhone events={all} today={today} initialPicks={initialPicks} initialLastDays={initialLastDays} initialGames={initialGames} topic={topic} onTopic={setTopic}/>
   <div className="desktop-only meets-home-desktop">
   <section className="meets-home-discovery" aria-labelledby="featured-events-title">
    <div className={'meets-home-featured-layout'+(side?'':' no-side')}>
@@ -94,9 +99,15 @@ export default function HomeFeatured({initialPicks=[],initialGames=[],initialSpo
      {error&&<p className="meets-discovery-error" role="alert">{error} <button type="button" onClick={refresh}>Mēģināt vēlreiz</button></p>}
      {loading&&!data&&!initialPicks.length?<div className="meets-home-loading" role="status">Ielādējam aktuālos pasākumus…</div>:
       selection.events.length?<div className="meets-discovery-grid">{selection.events.map(event=><DiscoveryEventCard key={event.id} event={event} actions/>)}</div>:
-      <div className="meets-home-empty"><strong>{periodLabel||topicLabel?'Šeit pagaidām nekā nav: '+[periodLabel,topicLabel].filter(Boolean).join(', ')+'.':'Tuvākajām dienām pasākumu pagaidām nav.'}</strong>
+      <div className="meets-home-empty"><strong>{emptyListText(period,topic)}</strong>
        <p>{periodLabel||topicLabel?'Pamēģini citu laiku, tēmu vai vietu.':'Apskati kartē, kas notiek tev tuvumā.'}</p>
-       {periodLabel||topicLabel?<button type="button" className="button" onClick={()=>{setPeriod('');setTopic('');}}>Rādīt visu tuvākajās dienās</button>:<Link className="button primary" href="/karte">Atvērt karti →</Link>}</div>}
+       {topic&&<button type="button" className="button" onClick={()=>setTopic('')}>Visas tēmas</button>}
+       {period&&<button type="button" className="button" onClick={()=>setPeriod('')}>Rādīt tuvākās dienas</button>}
+       {!periodLabel&&!topicLabel&&<Link className="button primary" href="/karte">Atvērt karti →</Link>}</div>}
+     {lastDays.length>0&&<section className="meets-home-lastdays" aria-labelledby="home-lastdays-title">
+      <h3 id="home-lastdays-title">Pēdējās dienas apskatīt</h3>
+      <div className="meets-discovery-grid">{lastDays.map(event=><DiscoveryEventCard key={event.id} event={event} actions/>)}</div>
+     </section>}
     </div>
     {side&&<aside className="meets-home-side" aria-label="Tavi pasākumi">
      {saved.length>0&&<div className="meets-home-side-card">
@@ -115,7 +126,7 @@ export default function HomeFeatured({initialPicks=[],initialGames=[],initialSpo
   </section>
 
   {(games.length>0||sport)&&<section className="meets-home-games" aria-labelledby="home-games-title">
-   <header className="meets-home-section-header"><div><p className="eyebrow">Sports</p><h2 id="home-games-title">Spēles šonedēļ</h2></div>
+   <header className="meets-home-section-header"><div><p className="eyebrow">Sports</p><h2 id="home-games-title">Tuvākās spēles</h2></div>
     <Link href={SPORTS_PATH}>Visas spēles <span aria-hidden="true">→</span></Link></header>
    {sports.length>1&&<div className="meets-home-chip-row" role="group" aria-label="Sporta veids">
     {chip(!sport,'Visi',()=>setSport(''))}

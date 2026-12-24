@@ -2,7 +2,9 @@ import Icon from '../../components/line-icon.jsx';
 import Link from 'next/link';
 import EventRow from '../../components/event-row.jsx';
 import EventListActions from '../../components/event-list-actions.jsx';
-import {nearbyMapPath} from '../../../lib/event-sharing.js';
+import PhoneMore from '../../components/phone-more.jsx';
+import {dayGroups,phoneSplit} from '../../../lib/phone-more.js';
+import {listActionEvent,nearbyMapPath} from '../../../lib/event-sharing.js';
 import {notFound,permanentRedirect} from 'next/navigation';
 import {publicOrganizer,validOrganizerId} from '../../../lib/public-organizers.js';
 import {organizerPath} from '../../../lib/organizer-path.js';
@@ -12,6 +14,19 @@ import ShareButton from '../../components/share-button.jsx';
 import {eventPath} from '../../../lib/seo.js';
 
 export const dynamic='force-dynamic';
+
+// The organizer's events; on phones the first days (about 30 rows), the rest under "Rādīt vēl N".
+function EventRows({events}){
+ const list=rows=><ul className="event-link-list elist">{rows.map(e=>{
+  const ev={...e,primary_category:e.primary_category||e.category,venue_name:e.venue_name||e.address};
+  const map=e.id?nearbyMapPath(ev):null;
+  return <EventRow key={e.submission_id||e.id} event={ev} href={e.id?undefined:false} actions={e.id?<>
+   {map&&<Link className="elist-map" href={map}><span>Kartē</span></Link>}
+   <EventListActions event={listActionEvent(ev)}/>
+  </>:null}/>;})}</ul>;
+ const {shown,rest,hidden}=phoneSplit(dayGroups(events));
+ return <>{list(shown.flatMap(g=>g.events))}{hidden>0&&<PhoneMore count={hidden}>{list(rest.flatMap(g=>g.events))}</PhoneMore>}</>;
+}
 // Link previews on Facebook, WhatsApp and others: name, description and logo.
 export async function generateMetadata({params}){
  const {id}=await params;const value=await publicOrganizer(id);const org=value?.organization;
@@ -77,13 +92,7 @@ export default async function OrganizerPublicPage({params}){
     <div><h2 id="org-events">Gaidāmie pasākumi</h2><p>Visi rīkotāja publicētie pasākumi vienuviet.</p></div>
    </div>
    {/* The shared event row (prompt_vienoti_pasakumi.md): the same tile, date chip and actions as the listing pages. */}
-   {events.length?<ul className="event-link-list elist">{events.map(e=>{
-    const ev={...e,primary_category:e.primary_category||e.category,venue_name:e.venue_name||e.address};
-    const map=e.id?nearbyMapPath(ev):null;
-    return <EventRow key={e.submission_id||e.id} event={ev} href={e.id?undefined:false} actions={e.id?<>
-     {map&&<Link className="elist-map" href={map}><span>Kartē</span></Link>}
-     <EventListActions event={ev}/>
-    </>:null}/>;})}</ul>
+   {events.length?<EventRows events={events}/>
    :<p className="org-empty">Šobrīd nav gaidāmu pasākumu. Seko rīkotājam — paziņosim, kad parādīsies jauni.</p>}
   </section>
 

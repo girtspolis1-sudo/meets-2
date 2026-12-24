@@ -53,6 +53,7 @@ test('place suggestions while typing', ()=>{
 test('the Filtri badge counts what differs from the defaults', ()=>{
  assert.equal(whatFilterCount({showLong:true}),0);
  assert.equal(whatFilterCount({category:'music',price:'free',onlineOnly:true,showLong:false,eventTypes:['lff']}),5);
+ assert.equal(whatFilterCount({highlightOnly:true}),1);
 });
 
 import {shortWhen} from '../lib/map-search.js';

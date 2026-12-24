@@ -115,3 +115,37 @@ test('weekend towns: indexable weekend pages, most events first',()=>{
  assert.match(towns[0].path,/^\/pasakumi\/[a-z-]+\/brivdienas$/);
  assert.equal(weekendTowns(all,'2026-11-18',1).length,1);
 });
+
+test('relatedEvents: the same municipality on the day, council sittings left out; ended: same interest first',async()=>{
+ const {relatedEvents}=await import('../lib/event-listings.js');
+ const ev=(id,o)=>({id,title:'P'+id,status:'published',municipality:'Siguldas novads',date_from:'2026-12-20',event_type:'concert',...o});
+ const event=ev('a',{});
+ const list=[event,ev('b',{}),ev('c',{event_type:'government'}),ev('d',{municipality:'Cēsu novads'}),ev('e',{date_from:'2026-12-21'}),ev('f',{date_from:'2026-12-18',date_to:'2026-12-25',event_type:'exhibition'})];
+ assert.deepEqual(relatedEvents(event,list,false,'2026-12-15').map(e=>e.id),['b','f']);
+ // Started events count from today.
+ assert.deepEqual(relatedEvents(ev('x',{date_from:'2026-12-10',date_to:'2026-12-30'}),list,false,'2026-12-21').map(e=>e.id),['e','f']);
+ // Ended: the same interest (music) first, then the rest of the municipality.
+ assert.deepEqual(relatedEvents(ev('z',{date_from:'2026-12-01'}),list,true,'2026-12-15').map(e=>e.id),['a','b','e','f']);
+});
+
+test('eventMoreLinks gives the same links from the indexable paths as from the events',async()=>{
+ const {eventMoreLinks,indexableListings}=await import('../lib/event-listings.js');
+ const events=Array.from({length:30},(_,i)=>({id:'e'+i,title:'Koncerts '+i,status:'published',date_from:'2026-12-2'+(i%9),
+  municipality:i%3?'Siguldas novads':'Cēsu novads',event_type:i%2?'concert':'sports_match',competition_name:i%2?null:'Optibet hokeja līga'}));
+ const paths=new Set(indexableListings(events,'2026-12-15').map(l=>l.path));
+ for(const event of events)
+  assert.deepEqual(eventMoreLinks(event,null,'2026-12-15',{indexable:(_p,path)=>paths.has(path)}),eventMoreLinks(event,events,'2026-12-15'));
+});
+
+test('topic, town and time pages say "Latvijā" and list Latvia only; league pages keep games abroad',()=>{
+ const list=[
+  ev('lv1','2026-12-26',{event_type:'performance',primary_category:'Teātris'}),
+  ev('ee1','2026-12-26',{event_type:'performance',primary_category:'Teātris',country_code:'EE',municipality:null}),
+  ev('lt1','2026-12-27',{event_type:'performance',primary_category:'Teātris',country_code:'LT',municipality:null}),
+  ev('g1','2026-12-27',{event_type:'sports_match',competition_name:'Baltijas līga',country_code:'EE',municipality:null}),
+  ev('g2','2026-12-28',{event_type:'sports_match',competition_name:'Baltijas līga'})
+ ];
+ assert.deepEqual(listing(list,{category:'stage'},'2026-12-24').events.map(e=>e.id),['lv1']);
+ assert.ok(listing(list,{time:'sonedel',municipality:'Rīgas valstspilsēta'},'2026-12-24').events.every(e=>!e.country_code||e.country_code==='LV'));
+ assert.deepEqual(listing(list,{league:'baltijas-liga'},'2026-12-24').events.map(e=>e.id),['g1','g2']);
+});

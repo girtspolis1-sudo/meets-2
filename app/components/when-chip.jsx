@@ -1,18 +1,20 @@
-import {liveBadge,shortDate,whenLabel} from '../../lib/map-nearby.js';
-import {rigaClockMinutes} from '../../lib/event-date.js';
-import {eventTerm} from '../../lib/event-term.js';
-import {isBackgroundLong,isLastDays} from '../../lib/event-duration.js';
+'use client';
+import {useSyncExternalStore} from 'react';
+import {rigaClockMinutes,rigaTodayIso} from '../../lib/event-date.js';
+import {whenChipView} from '../../lib/when-chip.js';
 
-// When the event is: "Šodien 18:00", "Rīt", "Apskatāms līdz 28. nov.", coloured
-// like the map pin (today, tomorrow, later, last days, long-running). No hooks,
-// so server pages and client lists both use it.
-export function whenTone(event,today){
- return isBackgroundLong(event,today)?'long':isLastDays(event,today)?'lastdays':eventTerm(event,today).tone;
+const unchanged=()=>()=>{};
+const serverToday=()=>null;
+// Today in Riga in the browser. Null on the server and while the page hydrates, so the
+// cached HTML is the same every day; React renders again with the date right after.
+export function useRigaToday(){
+ return useSyncExternalStore(unchanged,rigaTodayIso,serverToday);
 }
-export default function WhenChip({event,today,className=''}){
- const multiDay=event.date_to&&event.date_to>event.date_from&&String(event.date_from)>=String(today);
- const live=liveBadge(event,today,rigaClockMinutes());
- return <span className={'when-chip event-facts-when term-'+whenTone(event,today)+(className?' '+className:'')}>
-  {live==='now'?'Notiek tagad':whenLabel(event,today)}{multiDay?' – '+shortDate(event.date_to):''}
- </span>;
+
+// When the event is: "Šodien 18:00", "Rīt", "Apskatāms līdz 28. nov.", coloured like the
+// map pin. Server pages pass whenEvent(event) (lib/when-chip.js): only the date fields.
+export default function WhenChip({event,className=''}){
+ const today=useRigaToday();
+ const view=whenChipView(event,today,today?rigaClockMinutes():null);
+ return <span className={'when-chip event-facts-when term-'+view.tone+(className?' '+className:'')}>{view.label}</span>;
 }

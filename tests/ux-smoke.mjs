@@ -73,7 +73,9 @@ for(const width of cases){
   await prompt.waitFor({timeout:15000});
   if(!(await prompt.getByRole('button',{name:'Mana atrašanās vieta'}).count())){fails++;console.error('Location prompt lacks the locate button',width);}
   await prompt.getByRole('button',{name:'Rādīt visu Latviju'}).click();
-  if(!(await page.locator('.nearby-panel .erow').filter({hasText:mockEvent.title}).count())){fails++;console.error('Nearby list does not show the event',width);}
+  // The list fills once the catalogue has loaded.
+  await page.locator('.nearby-panel .erow').filter({hasText:mockEvent.title}).first().waitFor({state:'attached',timeout:15000})
+   .catch(()=>{fails++;console.error('Nearby list does not show the event',width);});
   await page.locator('.msearch-filters').click();
   await page.locator('.msearch-panel-what').waitFor();
   const panelBounds=await page.locator('.msearch-panel-what').boundingBox();
@@ -132,10 +134,14 @@ for(const width of cases){
   // Catalogue: the calendar opens first (a week on phones), its events listed as rows under it.
   await page.goto(base+'/pasakumi',{waitUntil:'domcontentloaded',timeout:45000});
   await page.locator('.catalog-search').waitFor({timeout:30000});
-  await page.locator('.event-calendar-grid').waitFor({timeout:10000});
-  const calendarDays=await page.locator('.event-calendar-day').count();
+  // The server first draws the calendar's outline (calendar-skeleton.jsx) with the same classes and
+  // 14 day cells, half of them hidden on phones: only the real calendar is measured.
+  const calendar=page.locator('.event-calendar:not(.is-skeleton)');
+  await calendar.locator('.event-calendar-grid').waitFor({timeout:15000});
+  const calendarDays=await calendar.locator('.event-calendar-day').count();
   if(calendarDays!==7){fails++;console.error('Calendar shows wrong number of days',width,calendarDays);}
-  if(!(await page.locator('.event-calendar-list .cev-row').filter({hasText:mockEvent.title}).count())){fails++;console.error('Calendar does not list the day\'s event',width);}
+  await calendar.locator('.event-calendar-list .cev-row').filter({hasText:mockEvent.title}).first().waitFor({timeout:10000})
+   .catch(()=>{fails++;console.error('Calendar does not list the day\'s event',width);});
   await assertLayout(page,'events-calendar',width);
   await page.screenshot({path:'ux-screenshots/'+width+'-events-calendar.png',fullPage:true});
   // The list: ?view=list, with the "Kad" chip and the day headings.
@@ -582,6 +588,57 @@ for(const width of [360,390]){
   fails++;console.error('Tournament wizard smoke failed',width,error.message);
   try{await p.screenshot({path:'ux-screenshots/'+width+'-tournament-failure.png',fullPage:true});}catch{}
  }
+ await p.close();
+}
+
+// UX audit 24.12. (round 2): the event page header keeps its chips clear of the category chip
+// and the heart with a long title; listing pages show their H1 on phones; the skip link and
+// every focused element are visible above the header and the bottom dock.
+for(const width of [360,390]){
+ const p=await browser.newPage({viewport:{width,height:844},isMobile:true,hasTouch:true,locale:'lv-LV',timezoneId:'Europe/Riga'});
+ await p.route('**/api/events*',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(mockedCatalog)}));
+ try{
+  // event-card.css comes with the map's event card; the header is built here as the event page renders it.
+  await p.goto(base+'/karte?period=week',{waitUntil:'domcontentloaded',timeout:45000});
+  await p.waitForFunction(()=>[...document.styleSheets].some(sheet=>{try{return [...sheet.cssRules].some(r=>String(r.selectorText||'').includes('ec-page-media'));}catch{return false;}}),{timeout:20000});
+  const header=await p.evaluate(()=>{
+   const host=document.createElement('div');host.style.cssText='position:fixed;inset:0;z-index:5000;background:#fff;padding:8px;overflow:auto';
+   host.innerHTML='<div class="ec-media ec-page-media"><div class="ec-fallback"></div><div class="ec-top"><span class="ec-category"><span>Mūzika un dejas</span></span>'
+    +'<button class="meets-card-favorite-button" style="width:40px;height:40px">♡</button></div><div class="ec-band"><div class="ec-chips"><span class="ec-when event-facts-when">C 25.12. 15:00</span>'
+    +'<span class="ec-price free">Bezmaksas</span></div><h1 class="ec-title">Ziemassvētku koncerts “Klusā nakts, svētā nakts” ar Latvijas Radio kori, Sinfonietta Rīga un viesmākslinieku no Lietuvas Kauņas Valsts filharmonijas</h1></div></div>';
+   document.body.appendChild(host);
+   const box=el=>el.getBoundingClientRect();
+   const top=[...host.querySelectorAll('.ec-category,.meets-card-favorite-button')].map(box);
+   const chips=[...host.querySelectorAll('.ec-chips>*')].map(box);
+   const hit=(a,b)=>a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom;
+   const title=host.querySelector('h1');
+   const r={overlap:chips.some(c=>top.some(t=>hit(c,t))),cut:title.scrollHeight>title.clientHeight+1};
+   host.remove();return r;
+  });
+  if(header.overlap||header.cut){fails++;console.error('Event page header: chips covered or title cut',width,header);}else console.log('PASS event page header',width);
+
+  await p.goto(base+'/pasakumi/sports',{waitUntil:'domcontentloaded',timeout:45000});
+  // The page streams (loading.jsx first): wait for the page itself.
+  await p.locator('.listing-page:not(.sports-loading)>h1').waitFor({timeout:20000}).catch(()=>{});
+  const h1=await p.locator('.listing-page:not(.sports-loading)>h1').boundingBox();
+  if(!h1||h1.width<=100){fails++;console.error('Listing page H1 not visible on a phone',width,h1);}else console.log('PASS listing H1',width,Math.round(h1.width));
+
+  await p.keyboard.press('Tab');
+  const skip=await p.evaluate(()=>{const el=document.activeElement;if(!el?.classList.contains('skip'))return {focused:el?.className||el?.tagName};
+   const r=el.getBoundingClientRect();const top=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return {ok:el===top||el.contains(top),y:Math.round(r.top)};});
+  if(!skip.ok){fails++;console.error('"Pāriet uz saturu" is covered or not first',width,skip);}else console.log('PASS skip link',width);
+  let covered=0,checked=0;
+  for(let i=0;i<40;i++){
+   await p.keyboard.press('Tab');await p.waitForTimeout(260);
+   const r=await p.evaluate(()=>{const el=document.activeElement;if(!el||el===document.body||!el.closest('main,footer'))return null;
+    const b=el.getBoundingClientRect();if(!b.width||!b.height||b.bottom<0||b.top>innerHeight)return null;
+    const x=Math.min(innerWidth-1,Math.max(0,b.left+b.width/2)),y=Math.min(innerHeight-1,Math.max(0,b.top+b.height/2));
+    const top=document.elementFromPoint(x,y);return {ok:!!top&&(el===top||el.contains(top)||top.contains(el)),name:(el.textContent||el.getAttribute('aria-label')||'').trim().slice(0,40),by:top?.className?.toString().slice(0,40)};});
+   if(!r)continue;checked++;
+   if(!r.ok){covered++;console.error('Focused element covered',width,r);}
+  }
+  if(covered){fails++;console.error('Covered focus steps',width,covered,'of',checked);}else console.log('PASS focus never covered',width,checked);
+ }catch(error){fails++;console.error('Round 2 checks failed',width,error.message);}
  await p.close();
 }
 

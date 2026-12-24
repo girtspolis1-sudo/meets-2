@@ -1,5 +1,6 @@
 'use client';
-import {PIN_HOVER_Z,pinStartKey as startKey,pinZOffsets as zOffsets} from '../../lib/map-pin-order.js';
+import {HIGHLIGHT_Z,PIN_HOVER_Z,pinStartKey as startKey,pinZOffsets as zOffsets} from '../../lib/map-pin-order.js';
+import {mapHighlight,strongestHighlight} from '../../lib/sport-highlight.js';
 import {track} from '../../lib/analytics.js';
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
@@ -20,7 +21,9 @@ import {CLUSTER_MAX_ZOOM,radiusForView} from '../../lib/map-cluster.js';
 import {useAdminSession} from '../use-admin-session.js';
 import {placeFromEvent} from '../../lib/location-follow.js';
 import {useSearchParams,useRouter,usePathname} from 'next/navigation';
-import {eventGroup,HOME_CATEGORY_FILTERS,HOME_GROUP_KEYS,AUDIENCE_FILTERS,audienceKey,matchesAudience,homeCategoryKey,matchesHomeCategory,sourceType,SOURCE_TYPES,SOURCE_TYPE_BODY,SOURCE_TYPE_LABELS,SPORT_TYPES} from '../../lib/home-category-filters.js';
+import {matchesPriceChoice,priceKind} from '../../lib/event-price.js';
+import {HOME_CATEGORY_FILTERS,HOME_GROUP_KEYS,AUDIENCE_FILTERS,audienceKey,matchesAudience,homeCategoryKey,sourceType,SOURCE_TYPES,SOURCE_TYPE_BODY,SOURCE_TYPE_LABELS,SPORT_TYPES} from '../../lib/home-category-filters.js';
+import {eventGroup,matchesHomeCategory} from '../../lib/event-group.js';
 import {useEvents} from '../../lib/use-events.js';
 import {eventDateState,hasEventEnded,rigaClockMinutes,rigaTodayIso} from '../../lib/event-date.js';
 import {addRasterLayer,enableMapLibre,hasWebGL,loadLeaflet,removeLayerSafe,requestedMapMode} from '../../lib/leaflet-runtime.js';
@@ -152,6 +155,8 @@ export default function OsmEventMap(){
  const [showLong,setShowLong]=useState(()=>searchParams.get('long')!=='0');
  // Only events that can be joined online (?online=1).
  const [onlineOnly,setOnlineOnly]=useState(()=>searchParams.get('online')==='1');
+ // "Izlase un fināli": only national teams' games and finals (lib/sport-highlight.js).
+ const [highlightOnly,setHighlightOnly]=useState(()=>searchParams.get('highlight')==='1');
  // Sports competition level (?level=all|youth); adults by default.
  const [level,setLevel]=useState(()=>levelKey(searchParams.get('level')));
  function setDiscoveryFilter(key,value){
@@ -184,7 +189,8 @@ export default function OsmEventMap(){
  useEffect(()=>{if(placeList.length!==1)setAreaFilter('');},[municipality]);
  const [mapZoom,setMapZoom]=useState(0);
  const hidePinsRef=useRef(false),areaLayerRef=useRef(null);
- const [country,setCountry]=useState(searchParams.get('country')||'');
+ // ?country=ALL ("Visas valstis" on the home page): every country, as without a filter.
+ const [country,setCountry]=useState(()=>{const c=String(searchParams.get('country')||'').toUpperCase();return c==='ALL'?'':c;});
  const [from,setFrom]=useState(searchParams.get('from')||'');
  const [to,setTo]=useState(searchParams.get('to')||'');
  // null until we know whether a place was chosen: then 30 km around it, otherwise all of Latvia.
@@ -252,6 +258,8 @@ export default function OsmEventMap(){
     known=true;wholeCountry=saved.source==='fallback';savedRadius=saved.radiusKm;
     setUserLocation(saved);setLocationQuery(wholeCountry?'':saved.label);
    }
+   // A country in the address (the home page's "Rādīt kartē"): the place is said, no question.
+   if(searchParams.has('country')){known=true;wholeCountry=true;savedRadius=0;}
    setRadiusKm(current=>current??(known&&!wholeCountry?savedRadius:0));
    // First visit: offer a place. If the browser already allows location, use it without asking.
    if(searchParams.has('org'))setRadiusKm(0);
@@ -320,7 +328,7 @@ export default function OsmEventMap(){
   const params=url.searchParams;
   const state={radius:radiusKm>0?String(radiusKm):radiusKm===0&&userLocation.source!=='fallback'?'0':'',period:periodMode===DEFAULT_PERIOD?'':periodMode,
    types:eventTypes.join(','),competition,subcategory:category,q:eventSearch,price,municipality,country,
-   from:periodMode==='manual'?from:'',to:periodMode==='manual'?to:'',style:mapStyle==='positron'?'':mapStyle,org:orgFilter,long:showLong?'':'0',online:onlineOnly?'1':'',area:areaFilter,level:level===DEFAULT_LEVEL?'':level};
+   from:periodMode==='manual'?from:'',to:periodMode==='manual'?to:'',style:mapStyle==='positron'?'':mapStyle,org:orgFilter,long:showLong?'':'0',online:onlineOnly?'1':'',highlight:highlightOnly?'1':'',area:areaFilter,level:level===DEFAULT_LEVEL?'':level};
   for(const [key,value] of Object.entries(state)){if(value)params.set(key,value);else params.delete(key);}
   if(['search','events','shared'].includes(userLocation?.source)&&insideBalticView(userLocation.lat,userLocation.lon)){
    params.set('lat',String(Number(userLocation.lat.toFixed(4))));
@@ -328,7 +336,7 @@ export default function OsmEventMap(){
   }else{params.delete('lat');params.delete('lon');}
   const next=url.pathname+(params.size?'?'+params.toString():'')+url.hash;
   if(next!==window.location.pathname+window.location.search+window.location.hash)window.history.replaceState(null,'',next);
- },[radiusKm,periodMode,eventTypes,competition,category,eventSearch,price,municipality,areaFilter,country,from,to,mapStyle,userLocation,orgFilter,showLong,onlineOnly,level]);
+ },[radiusKm,periodMode,eventTypes,competition,category,eventSearch,price,municipality,areaFilter,country,from,to,mapStyle,userLocation,orgFilter,showLong,onlineOnly,highlightOnly,level]);
 
 
  useEffect(()=>{
@@ -405,6 +413,7 @@ export default function OsmEventMap(){
 
  const matchesWith=useMemo(()=>(e,{radius=radiusKm,from:start=from,to:end=to,anyPrice=false,anyOnline=false,anyPlace=false,anyArea=false}={})=>{
   if(!matchesHomeCategory(e,homeCategory)||!matchesAudience(e,audience))return false;
+  if(highlightOnly&&!mapHighlight(e))return false;
   if(placeFilter&&placeFromEvent(e)?.key!==placeFilter)return false;
   if(orgFilter&&e.organization_id!==orgFilter)return false;
   if(!showLong&&isBackgroundLong(e,rigaTodayIso()))return false;
@@ -415,7 +424,7 @@ export default function OsmEventMap(){
   if(category&&e.primary_category!==category)return false;
   if(eventSearch&&!matchesText(e,eventSearch))return false;
   // The quick "Maksas" choice also covers partly paid events.
-  if(!anyPrice&&price&&e.price_status!==price&&!(price==='paid'&&e.price_status==='mixed'))return false;
+  if(!anyPrice&&price&&!matchesPriceChoice(e,price,{paidIncludesMixed:true}))return false;
   if(!anyPlace&&placeSet.size&&!placeSet.has(e.municipality))return false;
   if(!anyPlace&&!anyArea&&areaFilter&&(areaOf(e)||'Citur')!==areaFilter)return false;
   if(country&&e.country_code!==country)return false;
@@ -427,13 +436,13 @@ export default function OsmEventMap(){
    if(distanceKm(userLocation.lat,userLocation.lon,lat,lon)>radius)return false;
   }
   return true;
- },[homeCategory,audience,placeFilter,orgFilter,showLong,onlineOnly,eventTypeFilter,eventTypes,competition,category,eventSearch,price,municipality,areaFilter,country,from,to,userLocation,radiusKm]);
+ },[homeCategory,audience,placeFilter,orgFilter,showLong,onlineOnly,highlightOnly,eventTypeFilter,eventTypes,competition,category,eventSearch,price,municipality,areaFilter,country,from,to,userLocation,radiusKm]);
  const matchesEvent=useMemo(()=>e=>matchesWith(e),[matchesWith]);
  // How many events each price choice leaves; most sources do not state a price.
  const priceCounts=useMemo(()=>{
   const counts={'':0,free:0,paid:0};
   for(const e of events){if(!matchesWith(e,{anyPrice:true}))continue;counts['']++;
-   if(e.price_status==='free')counts.free++;else if(e.price_status==='paid'||e.price_status==='mixed')counts.paid++;}
+   const kind=priceKind(e);if(kind==='free')counts.free++;else if(kind==='paid')counts.paid++;}
   return counts;
  },[events,matchesWith]);
  const onlineCount=useMemo(()=>events.filter(e=>['online','hybrid'].includes(e.attendance_mode)&&matchesWith(e,{anyOnline:true})).length,[events,matchesWith]);
@@ -463,6 +472,12 @@ export default function OsmEventMap(){
  },[homeCategory,audience,level,placeFilter,eventTypeFilter,eventTypes,competition,category,eventSearch,price,municipality,country,radiusKm,periodMode,from,to,userLocation]);
  const activeEvents=useMemo(()=>events.filter(matchesEvent),[events,matchesEvent]);
  const activeIds=useMemo(()=>new Set(activeEvents.map(e=>e.id)),[activeEvents]);
+ // National teams' games and finals stay coloured pins outside the radius and the chosen local
+ // governments or parishes: only the chosen days (and the other filters, the country included)
+ // leave them grey (decided 24.12.2026). pinIds: the events drawn as pins, the place sheets' chosen ones.
+ const litIds=useMemo(()=>new Set(events.filter(e=>mapHighlight(e)&&matchesWith(e,{radius:0,anyPlace:true,anyArea:true})).map(e=>e.id)),[events,matchesWith]);
+ const pinIds=useMemo(()=>litIds.size?new Set([...activeIds,...litIds]):activeIds,[activeIds,litIds]);
+ const highlightCount=useMemo(()=>events.filter(e=>mapHighlight(e)&&matchesWith(e)).length,[events,matchesWith]);
  const mapEvents=useMemo(()=>events.filter(e=>matchesHomeCategory(e,homeCategory)&&matchesAudience(e,audience)&&(!placeFilter||placeFromEvent(e)?.key===placeFilter)&&Number.isFinite(Number(e.latitude))&&Number.isFinite(Number(e.longitude))&&isSupportedMapEvent(e)&&insideBalticView(Number(e.latitude),Number(e.longitude))),[events,homeCategory,audience,placeFilter]);
  const locationGroups=useMemo(()=>groupEvents(mapEvents),[mapEvents]);
  const openPlace=useMemo(()=>locationGroups.find(g=>g.key===placeKey)||null,[locationGroups,placeKey]);
@@ -644,12 +659,14 @@ export default function OsmEventMap(){
   const todayIso=rigaTodayIso(clockNow);
   for(const group of locationGroups){
    const [displayLat,displayLon]=groupPosition(group,indexByCoordinate);
-   const activeInGroup=group.events.filter(e=>activeIds.has(e.id));
+   const activeInGroup=group.events.filter(e=>pinIds.has(e.id));
    const isActive=activeInGroup.length>0;
    const chosenEvents=isActive?activeInGroup:group.events;
    // The day's own events lead the pin; a running exhibition only when nothing else is there.
    const foreground=chosenEvents.filter(e=>!isBackgroundLong(e,todayIso));
-   const nearest=closestFirst(foreground.length?foreground:chosenEvents)[0]||chosenEvents[0];
+   // A national team's game or a final at the place leads it and colours it (sport-highlight.js).
+   const hl=isActive?strongestHighlight(chosenEvents):{kind:'',event:null};
+   const nearest=hl.event||closestFirst(foreground.length?foreground:chosenEvents)[0]||chosenEvents[0];
    let sig,build;
    if(!isActive){
     // Outside the filters: a small grey dot on the shared canvas, still clickable.
@@ -660,8 +677,9 @@ export default function OsmEventMap(){
     const running=String(nearest.date_from||'')<todayIso&&durationKind(nearest)!=='short';
     const term=eventTerm(nearest,todayIso,clockNow);
     const shownCount=activeInGroup.length;
-    // More than 15 days ahead: kept in the background, faint and grey, so the near events stand out.
-    const far=term.days!=null&&term.days>FAR_DAYS;
+    // More than 15 days ahead: kept in the background, faint and grey, so the near events stand out
+    // (a national team's game or a final stays coloured).
+    const far=!hl.kind&&term.days!=null&&term.days>FAR_DAYS;
     const saved=group.events.some(e=>favorites.has(String(e.id)));
     const group0=eventGroup(nearest);
     // A pin whose events are all one sport shows that sport (⚽ 🏀 🏒 …).
@@ -675,16 +693,17 @@ export default function OsmEventMap(){
     const shapePath=longPin?'M9 6h26a6 6 0 0 1 6 6v24a6 6 0 0 1-6 6h-8l-5 10-5-10H9a6 6 0 0 1-6-6V12a6 6 0 0 1 6-6Z':'M22 54C22 54 4 35 4 21.5A18 18 0 1 1 40 21.5C40 35 22 54 22 54Z';
     // The shadow is a plain offset shape, not a CSS filter: a filter on hundreds of
     // pins is redrawn on every map move and keeps a phone's GPU busy.
-    const html='<span class="c3-pin tone-'+esc(term.tone)+(far?' far':'')+(longPin?' long':'')+'">'+
+    const html='<span class="c3-pin tone-'+esc(term.tone)+(far?' far':'')+(longPin?' long':'')+(hl.kind?' hl-'+hl.kind:'')+'">'+
       '<svg class="c3-pin-shade" width="44" height="56" viewBox="0 0 44 56" aria-hidden="true"><path d="'+shapePath+'"/></svg>'+
       '<svg class="c3-pin-shape" width="44" height="56" viewBox="0 0 44 56" aria-hidden="true"><path d="'+shapePath+'"/></svg>'+
+      (hl.kind==='lv'?'<span class="c3-pin-band" aria-hidden="true"></span>':'')+
       '<span class="c3-pin-icon">'+pinIcon+'</span>'+
       (badge!==null?badge:term.days===0?'<span class="c3-pin-days c3-pin-now'+(term.tone==='ended'?' ended':'')+'" aria-hidden="true"></span>':'<span class="c3-pin-days">'+esc(term.badge)+'</span>')+
       (saved?'<span class="c3-pin-saved" title="Saglabāts"><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.8a5.3 5.3 0 0 0-7.5 0L12 6.1l-1.3-1.3a5.3 5.3 0 0 0-7.5 7.5L12 21l8.8-8.7a5.3 5.3 0 0 0 0-7.5Z"/></svg></span>':'')+
       // Several events here: dots under the pin, one per event from the soonest, coloured like the legend.
       (shownCount>1?pinDots(chosenEvents,todayIso):'')+
     '</span>';
-    const label=nearest.title+', '+term.label+(shownCount>1?', šajā vietā '+shownCount+' pasākumi: '+scheduleText(chosenEvents,todayIso):'');
+    const label=(hl.kind==='lv'?'Latvijas izlase: ':hl.kind==='final'?'Fināls vai pusfināls: ':hl.kind==='national'?'Valstu izlases: ':'')+nearest.title+', '+term.label+(shownCount>1?', šajā vietā '+shownCount+' pasākumi: '+scheduleText(chosenEvents,todayIso):'');
     const pane=far||longPin?'farMarkers':'activeMarkers';
     let tooltip='';
     if(canHover){
@@ -727,6 +746,7 @@ export default function OsmEventMap(){
     store.set(group.key,item);
    }
    item.when=isActive?startKey(nearest,todayIso):null;
+   item.highlight=Boolean(hl.kind);
    for(const e of group.events)byEvent.set(String(e.id),item.marker);
   }
   // Places that are no longer in the catalogue.
@@ -734,12 +754,12 @@ export default function OsmEventMap(){
   // Stack the pins: sooner events in front of later ones.
   const pins=[...store.values()].filter(item=>item.when&&item.marker.setZIndexOffset);
   zOffsets(pins.map(item=>item.when)).forEach((z,i)=>{
-   const m=pins[i].marker;
-   if(m.options.zIndexOffset!==z)m.setZIndexOffset(z);
+   const m=pins[i].marker,offset=z+(pins[i].highlight?HIGHLIGHT_Z:0);
+   if(m.options.zIndexOffset!==offset)m.setZIndexOffset(offset);
   });
   markerByEventRef.current=byEvent;
   shownMarkerRef.current=byEvent;
- },[mapReady,locationGroups,activeIds,clockNow,favorites,canHover]);
+ },[mapReady,locationGroups,pinIds,clockNow,favorites,canHover]);
 
  useEffect(()=>{
   if(!mapReady||!mapRef.current)return;
@@ -780,6 +800,15 @@ export default function OsmEventMap(){
 
  // One chosen local government: its events grouped by town or parish.
  const novadsAreas=useMemo(()=>placeList.length===1?areaGroups(events.filter(e=>matchesWith(e,{anyArea:true}))):[],[placeList,events,matchesWith]);
+ // A town or parish with a national team's game or a final: a small flag or gold dot on its circle.
+ const areaHighlights=useMemo(()=>{
+  const out=new Map();
+  if(placeList.length!==1)return out;
+  const byArea=new Map();
+  for(const e of events){if(!mapHighlight(e)||!matchesWith(e,{anyArea:true}))continue;const a=areaOf(e)||'Citur';if(!byArea.has(a))byArea.set(a,[]);byArea.get(a).push(e);}
+  for(const [a,list] of byArea)out.set(a,strongestHighlight(list).kind);
+  return out;
+ },[placeList,events,matchesWith]);
  const AREA_ZOOM=12;
  const showAreas=placeList.length===1&&!areaFilter&&mapZoom>0&&mapZoom<AREA_ZOOM&&novadsAreas.filter(g=>g.lat!=null).length>1;
  hidePinsRef.current=showAreas;
@@ -814,11 +843,14 @@ export default function OsmEventMap(){
    if(g.lat==null)return;
    const size=Math.round(36+20*Math.sqrt(g.count/max));
    const name=g.name.replace(/ pagasts$/,' pag.');
-   const html='<span class="marea'+(i===0?' top':'')+'" style="width:'+size+'px;height:'+size+'px"><b>'+g.count+'</b><span class="marea-name">'+esc(name)+'</span></span>';
+   const hlKind=areaHighlights.get(g.name)||'';
+   const html='<span class="marea'+(i===0?' top':'')+'" style="width:'+size+'px;height:'+size+'px"><b>'+g.count+'</b><span class="marea-name">'+esc(name)+'</span>'+
+    (hlKind?'<i class="marea-hl hl-'+hlKind+'" aria-hidden="true"></i>':'')+'</span>';
    const icon=L.divIcon({className:'marea-wrap',html,iconSize:[size,size],iconAnchor:[size/2,size/2]});
-   L.marker([g.lat,g.lon],{icon,pane:'activeMarkers',title:g.name+', '+countLabel(g.count),alt:g.name,keyboard:true,riseOnHover:true}).on('click',()=>chooseArea(g.name)).addTo(layer);
+   const hlText=hlKind==='lv'?', Latvijas izlases spēle':hlKind==='final'?', fināls vai pusfināls':hlKind==='national'?', valstu izlašu spēle':'';
+   L.marker([g.lat,g.lon],{icon,pane:'activeMarkers',title:g.name+', '+countLabel(g.count)+hlText,alt:g.name,keyboard:true,riseOnHover:true}).on('click',()=>chooseArea(g.name)).addTo(layer);
   });
- },[mapReady,showAreas,novadsAreas]);
+ },[mapReady,showAreas,novadsAreas,areaHighlights]);
 
  useEffect(()=>{
   if(focusOpenedRef.current||!focusEventId||!mapReady||!mapRef.current)return;
@@ -836,7 +868,7 @@ export default function OsmEventMap(){
 
  // Radius, period, group and audience are visible outside the panel, so the badge skips them.
  // Everything inside "Vairāk filtru"; time, distance and the chip rows are visible outside it.
- const filterCount=whatFilterCount({category:homeCategory,audience,level,eventTypes,competition,subcategory:category,price,onlineOnly,showLong,country});
+ const filterCount=whatFilterCount({category:homeCategory,audience,level,eventTypes,competition,subcategory:category,price,onlineOnly,highlightOnly,showLong,country});
  const audienceOptions=Object.entries(AUDIENCE_FILTERS).filter(([key])=>key===audience||events.some(e=>matchesAudience(e,key)));
  const singleEventType=eventTypes.length===1?eventTypes[0]:'';
 
@@ -857,7 +889,7 @@ export default function OsmEventMap(){
  function resetFilters(){
   const params=new URLSearchParams(searchParams.toString());params.delete('category');params.delete('audience');params.delete('event_type');params.delete('place');
   router.push(pathname+(params.size?'?'+params.toString():''),{scroll:false});
-  setEventTypes([]);setCompetition('');setCategory('');setEventSearch('');setPrice('');setMunicipality('');setCountry('');setOrgFilter('');setShowLong(true);setOnlineOnly(false);setLevel(DEFAULT_LEVEL);setRadiusKm(userLocation.source==='fallback'?0:DEFAULT_RADIUS);setPeriodMode(DEFAULT_PERIOD);
+  setEventTypes([]);setCompetition('');setCategory('');setEventSearch('');setPrice('');setMunicipality('');setCountry('');setOrgFilter('');setShowLong(true);setOnlineOnly(false);setHighlightOnly(false);setLevel(DEFAULT_LEVEL);setRadiusKm(userLocation.source==='fallback'?0:DEFAULT_RADIUS);setPeriodMode(DEFAULT_PERIOD);
   {const filterToday=rigaTodayIso(clockNow);const next=periodDates(DEFAULT_PERIOD,filterToday,publicTo,'','');setFrom(next.from);setTo(next.to);}
  }
  function useCurrentLocation(){
@@ -1005,7 +1037,7 @@ export default function OsmEventMap(){
  function chooseDays(start,end){setPeriodMode('manual');setFrom(start);setTo(end);}
  const dayChart=stacked=><DayHistogram stacked={stacked} bars={dayBars} from={from} to={to}
   count={countLabel(placeScopeEvents.length)} onRange={chooseDays} period={periodMode} onQuick={changePeriod}
-  quick={[{key:'today',label:'Šodien'},{key:'weekend',label:'Brīvdienās'},{key:'7days',label:'7 d.'},{key:'30days',label:'30 d.'}]}/>;
+  quick={[{key:'today',label:'Šodien'},{key:'weekend',label:'Brīvdienās'},{key:'7days',label:'7 dienas',short:'7 d.'},{key:'30days',label:'30 dienas',short:'30 d.'}]}/>;
  // The local government the pointer is on in the desktop Kur panel; its card sits in the left column.
  const [heatFocus,setHeatFocus]=useState('');
  useEffect(()=>{if(panel==='where')setHeatFocus(placeList[0]||'');},[panel]);
@@ -1044,7 +1076,7 @@ export default function OsmEventMap(){
     <div className="nearby-empty-actions"><button type="button" className="button compact" onClick={refresh}>Mēģināt vēlreiz</button></div>
    </div>:null}
    favorites={favorites} highlightedId={highlightedId} onSelect={showOnMap} onHover={hoverEvent} onFavorite={toggleFavorite}
-   onCalendar={calendarDownload} empty={emptyState} listRef={listRef} activeIds={activeIds} distance={distanceFrom} isAdmin={isAdminSession}
+   onCalendar={calendarDownload} empty={emptyState} listRef={listRef} activeIds={pinIds} distance={distanceFrom} isAdmin={isAdminSession}
    place={!isPhone?openPlace:null} onClosePlace={()=>setPlaceKey('')} collapsed={locationPrompt}
    headLinks={isPhone?shareLinks:null}
    headExtra={<>{isPhone&&placeList.length===1&&<AreaChips areas={novadsAreas.filter(g=>g.name!=='Citur'||g.name===areaFilter).slice(0,8)} area={areaFilter} onArea={chooseArea}/>}
@@ -1068,12 +1100,12 @@ export default function OsmEventMap(){
      onArea={chooseArea} onBack={()=>setPanel('where')} onClear={()=>{touchPlace();setMunicipality('');}}/>}
 
     {panel==='what'&&onTop(<WhatPanel portal={isPhone} panelRef={whatPanelRef} onClose={()=>setPanel('')} count={countLabel(activeEvents.length)}
-     f={{category:homeCategory,audience,level,price,onlineOnly,showLong,eventTypes,competition,subcategory:category,country}}
-     set={{category:v=>setDiscoveryFilter('category',v),audience:v=>setDiscoveryFilter('audience',v),level:setLevel,price:setPrice,onlineOnly:setOnlineOnly,showLong:setShowLong,
+     f={{category:homeCategory,audience,level,price,onlineOnly,highlightOnly,showLong,eventTypes,competition,subcategory:category,country}}
+     set={{category:v=>setDiscoveryFilter('category',v),audience:v=>setDiscoveryFilter('audience',v),level:setLevel,price:setPrice,onlineOnly:setOnlineOnly,highlightOnly:setHighlightOnly,showLong:setShowLong,
       toggleType:toggleEventType,competition:v=>{setCompetition(v);setCategory('');},subcategory:setCategory,country:v=>{setCountry(v);setMunicipality('');}}}
      periodMode={periodMode} changePeriod={changePeriod} from={from} to={to} today={today} publicTo={publicTo} setFrom={setFrom} setTo={setTo} setPeriodMode={setPeriodMode}
      audienceOptions={audienceOptions} sportTypes={SPORT_TYPES} sourceCounts={sourceCounts} singleEventType={singleEventType} competitionOptions={competitionOptions}
-     categories={categories} countries={countries} countryLabel={countryLabel} onReset={resetFilters} onlineCount={onlineCount}/>)}
+     categories={categories} countries={countries} countryLabel={countryLabel} onReset={resetFilters} onlineCount={onlineCount} highlightCount={highlightCount}/>)}
 
     {panel==='where'&&onTop(<WherePanel portal={isPhone} panelRef={wherePanelRef} onClose={()=>setPanel('')} query={locationQuery} setQuery={v=>{setLocationQuery(v);setLocationResults([]);}}
      onSearch={searchLocation} searching={locationSearching} places={placeSuggestions(locationChoices,locationQuery)} results={locationResults}
@@ -1157,7 +1189,7 @@ export default function OsmEventMap(){
   </div>
   </div>
 
-  {isPhone&&openPlace&&<MobileEventSheet group={openPlace} activeIds={activeIds} favorites={favorites} onFavorite={toggleFavorite} onCalendar={calendarDownload}
+  {isPhone&&openPlace&&<MobileEventSheet group={openPlace} activeIds={pinIds} favorites={favorites} onFavorite={toggleFavorite} onCalendar={calendarDownload}
    onClose={()=>setPlaceKey('')} today={today} clock={rigaClockMinutes(clockNow)} distance={distanceFrom} isAdmin={isAdminSession} highlightedId={highlightedId}/>}
   {audience&&!loading&&!error&&activeEvents.length===0&&<p className="data-note" role="status">Izvēlētajai auditorijai šajā laikā un rādiusā nav pasākumu ar pārbaudītu piemērotību. Izvēlies citu auditoriju vai maini laiku un rādiusu.</p>}
   {homeCategory&&!audience&&!loading&&!error&&activeEvents.length===0&&<p className="data-note" role="status">

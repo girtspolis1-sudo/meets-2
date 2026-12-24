@@ -11,6 +11,11 @@
 .erow .erow-tile strong{font-family:var(--font-display,Unbounded,system-ui,sans-serif);font-weight:700;font-size:20px;line-height:1;color:white}
 .erow .erow-tile small{margin-top:3px;font-size:12px;font-weight:800;letter-spacing:.08em;color:var(--roza)}
 /* Card standard: every date tile is navy, whatever the theme (the theme is in the text line). */
+.erow-info>.erow-stage{justify-self:start}
+/* Latvia's national team (lib/sport-highlight.js): the tile is the flag (2 : 1 : 2), the day
+   on the upper red and the month on the lower one. */
+.erow-tile.is-latvia{justify-content:space-between;padding:2px 0 4px;box-sizing:border-box;background:linear-gradient(180deg,var(--karmins) 0 40%,white 40% 60%,var(--karmins) 60% 100%);box-shadow:inset 0 0 0 1px rgba(27,36,48,.12)}
+.erow .erow-tile.is-latvia small{margin-top:0;color:white}
 
 .erow-info{grid-column:2;grid-row:1;display:grid;gap:4px;min-width:0}
 .erow .erow-title{font-size:15px;line-height:1.35;font-weight:800;color:var(--tinte);text-decoration:none;overflow-wrap:anywhere;background:none;border:0;padding:0;text-align:left;font-family:inherit;cursor:pointer}
@@ -85,6 +90,16 @@
  .erow-footer{grid-column:1/-1}
  .erow-map .erow-info{grid-column:2}
  .erow-map .erow-actions{grid-column:3;grid-row:1}
+ /* Event lists (event-link-list): a short row as CompactEventRow, about 90px, with the
+    heart only (44 × 44). The map, calendar and share are on the event's page. */
+ .event-link-list li.erow{row-gap:0;padding:10px 12px}
+ .event-link-list .erow .erow-info{grid-column:2}
+ .event-link-list .erow .erow-title{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+ .event-link-list .erow .erow-facts{flex-wrap:nowrap}
+ .event-link-list .erow .erow-place{white-space:nowrap}
+ .event-link-list .erow :is(.erow-theme,.elist-map,.elist-icon){display:none}
+ .event-link-list .erow .elist-buttons{grid-column:3;grid-row:1}
+ .event-link-list .erow .elist-buttons .meets-card-favorite-button{width:44px;height:44px;border-radius:12px}
 }
 
 /* Admin (prompt_vienoti_pasakumi.md, step 5): the same tile, smaller, in the

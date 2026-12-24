@@ -1,14 +1,16 @@
-import { readEventsCached } from '../../../lib/events-server.js';
+import { peekEventsCached, readCatalogVersion } from '../../../lib/events-server.js';
 
 export const dynamic='force-dynamic';
 
 export async function GET() {
  try {
-  // The shared copy (refreshed once a minute): a stream of health checks must not
-  // run the whole catalogue query each time.
-  const data=await readEventsCached();
+  // The catalogue's build time is a few bytes: a stream of health checks, also on a
+  // fresh server instance, must not read the whole catalogue. The event count comes
+  // from the copy this instance already holds (none on a fresh one).
+  await readCatalogVersion();
+  const copy=peekEventsCached();
   return Response.json(
-   {application:'meets 2',status:'ok',database:'connected',events:data.total},
+   {application:'meets 2',status:'ok',database:'connected',...(copy?{events:copy.total}:{})},
    {headers:{'Cache-Control':'no-store'}}
   );
  } catch(error) {

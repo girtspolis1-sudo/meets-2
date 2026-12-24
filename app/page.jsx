@@ -11,9 +11,9 @@ import {CONTROLLER} from '../lib/legal.js';
 import {siteSocialLinks} from '../lib/site-social.js';
 import {pageMeta} from '../lib/page-meta.js';
 
-// Served from the CDN and rebuilt every five minutes.
+// Served from the CDN and rebuilt every hour (keeps ISR writes within the Vercel plan).
 export const dynamic='force-static';
-export const revalidate=300;
+export const revalidate=3600;
 
 const HOME_DESCRIPTION='Kas notiek tev blakus: šodien un brīvdienās. Koncerti, izrādes, izstādes un sporta spēles visā Latvijā.';
 export const metadata={
@@ -37,10 +37,10 @@ const GROUPS=HOME_GROUP_KEYS.map(key=>({key,...HOME_CATEGORY_FILTERS[key]}));
 // with saved and followed beside them, this week's games (HomeFeatured, client),
 // the weekend towns, and the server-rendered links for search engines.
 export default async function Home(){
- const {picks,games,sports,weekend,towns,leagues}=await nearestEvents(12);
+ const {picks,lastDays,games,sports,weekend,towns,leagues}=await nearestEvents(12);
  return <div className="meets-discovery-home">
   <script type="application/ld+json" dangerouslySetInnerHTML={{__html:jsonLdScript(siteJsonLd())}}/>
-  <HomeFeatured initialPicks={picks} initialGames={games} initialSports={sports}/>
+  <HomeFeatured initialPicks={picks} initialLastDays={lastDays} initialGames={games} initialSports={sports}/>
   {weekend.length>0&&<section className="meets-home-weekend" aria-labelledby="home-weekend-title">
    <header className="meets-home-section-header"><div><p className="eyebrow">Ceļojumam</p><h2 id="home-weekend-title">Brīvdienās Latvijā</h2></div>
     <Link href="/pasakumi?period=weekend">Visi brīvdienās <span aria-hidden="true">→</span></Link></header>

@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import EventRow from './event-row.jsx';
 import EventListActions from './event-list-actions.jsx';
-import {nearbyMapPath,NEARBY_MAP_RADIUS} from '../../lib/event-sharing.js';
+import {listActionEvent,nearbyMapPath,NEARBY_MAP_RADIUS} from '../../lib/event-sharing.js';
 
 // Event rows on the listing pages and in related lists: the shared EventRow with
 // the public actions at the end, the map link (the event's place in the centre,
@@ -19,7 +19,7 @@ export default function EventLinkList({events,className='',rowProps=null}){
      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></svg>
      <span>Kartē</span>
     </Link>}
-    <EventListActions event={event}/>
+    <EventListActions event={listActionEvent(event)}/>
    </>}/>;
   })}
  </ul>;

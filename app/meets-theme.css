@@ -18,6 +18,7 @@
  --karmins:#9e3039;
  --karmins-dark:#7a2029;
  --karmins-soft:#f6e8ea;
+ --karmins-videjs:#b24550;
  --priede:#2f5d50;
  --priede-soft:#eaf1ee;
  --dzintars:#e0a526;
@@ -148,6 +149,18 @@ footer .meets-wordmark{font-size:28px}
 .c3-pin.tone-ended .c3-pin-days{background:#eef1f4;color:#4a5565}
 .c3-pin.tone-ended .c3-pin-icon{color:#5b6675}
 .leaflet-marker-icon:hover .c3-pin,.leaflet-marker-icon:focus-visible .c3-pin{transform:scale(1.12)}
+/* National teams and finals (lib/sport-highlight.js, design B 24.12.2026): the pin itself in
+   the colour, a little larger, above the other pins. Latvia: karmīns with a white band, as the
+   flag; a final or a semi-final: Dzintars gold; two other countries: Tinte. */
+.c3-pin.hl-lv,.c3-pin.hl-final,.c3-pin.hl-national{transform:scale(1.18)}
+.leaflet-marker-icon:hover .c3-pin.hl-lv,.leaflet-marker-icon:hover .c3-pin.hl-final,.leaflet-marker-icon:hover .c3-pin.hl-national,
+.leaflet-marker-icon:focus-visible .c3-pin.hl-lv,.leaflet-marker-icon:focus-visible .c3-pin.hl-final,.leaflet-marker-icon:focus-visible .c3-pin.hl-national{transform:scale(1.3)}
+.c3-pin.hl-lv .c3-pin-shape path{fill:var(--karmins);stroke:#fff;stroke-width:2.4}
+.c3-pin.hl-final .c3-pin-shape path{fill:var(--dzintars);stroke:#fff;stroke-width:2.4}
+.c3-pin.hl-national .c3-pin-shape path{fill:var(--tinte);stroke:#fff;stroke-width:2.4}
+.c3-pin.hl-lv .c3-pin-icon,.c3-pin.hl-national .c3-pin-icon{color:#fff}
+.c3-pin.hl-final .c3-pin-icon{color:var(--tinte)}
+.c3-pin-band{position:absolute;left:5px;right:5px;top:36px;height:5px;border-radius:2px;background:#fff;z-index:1}
 .leaflet-marker-icon:hover .c3-pin-shape path,.leaflet-marker-icon:focus-visible .c3-pin-shape path{stroke-width:3.2}
 .leaflet-marker-icon.c3-pin-wrap:focus-visible{outline:none}
 .leaflet-marker-icon.c3-pin-wrap:focus-visible .c3-pin{outline:2px solid var(--tinte);outline-offset:3px;border-radius:12px}
@@ -277,7 +290,8 @@ footer .meets-wordmark{font-size:28px}
 @media (hover:hover){.chip-scroller.more-left .chip-scroller-arrow.left,.chip-scroller.more-right .chip-scroller-arrow.right{display:grid}}
 
 .map-controls-overlay{padding:6px}
-@media (max-width:1180px){
+/* "7 dienas", "30 dienas" in full on computers; "7 d." only on phones. */
+@media (max-width:760px){
  .map-segment-when .long{display:none}.map-segment-when .short{display:inline}
 }
 @media (max-width:760px){
@@ -305,11 +319,7 @@ footer .meets-wordmark{font-size:28px}
 
  .map-shell .map-controls-overlay .map-primary-manual-period{grid-column:1/-1}
 }
-/* Mid-size screens: the "when" names get short before the strip wraps. */
-@media (min-width:1101px) and (max-width:1500px){
- .map-segment-when .long{display:none}.map-segment-when .short{display:inline}
-}
-@media (min-width:1501px){.map-segment-when .long{display:inline}.map-segment-when .short{display:none}}
+/* Computers show "7 dienas", "30 dienas" in full (UX audit 24.12.); "7 d." only on phones. */
 
 /* Pins outside the filters are black and white throughout — the days badge, the
    today dot, the sport emoji and the count too — so colour belongs to the filtered events. */
@@ -453,6 +463,9 @@ body:not(.admin-environment) .meets-home-side-icon{color:var(--karmins)}
 .listing-chips a{padding:7px 12px;border:1px solid var(--migla);border-radius:999px;font-size:13px;font-weight:600;background:#fff}
 .listing-chips a[aria-current="page"]{background:var(--karmins);border-color:var(--karmins);color:#fff}
 .listing-day{margin-top:26px}
+/* The rest of a long first day, folded on phones (phone-more.jsx): no second heading. */
+.listing-day.is-continued{margin-top:0}
+.listing-day.is-continued>.event-link-list,.phone-more-body>.event-link-list{margin-top:8px}
 .listing-day h2{font-size:17px;margin:0;text-transform:none}
 .listing-more,.listing-actions{margin-top:22px}
 .listing-related{margin-top:40px;padding-top:22px;border-top:1px solid var(--migla);display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:20px}
@@ -479,6 +492,13 @@ body:not(.admin-environment) .meets-home-side-icon{color:var(--karmins)}
 
 /* «Jaunieši» next to the league line of a youth game (cards, rows, event page). */
 .sport-youth{flex:none;display:inline-flex;align-items:center;padding:0 7px;border-radius:999px;font-size:12px;line-height:18px;font-weight:700;letter-spacing:0;text-transform:none;color:var(--priede);background:var(--priede-soft)}
+/* National teams and finals (lib/sport-highlight.js, design 24.12.2026): the Latvian flag
+   (karmīns 2 : white 1 : karmīns 2) and the stage chip, on cards, rows and the sports pages. */
+.lv-flag{flex:none;display:inline-block;width:18px;height:12px;border-radius:2px;background:linear-gradient(180deg,var(--karmins) 0 40%,white 40% 60%,var(--karmins) 60% 100%);box-shadow:0 0 0 1px rgba(27,36,48,.22)}
+/* A final (Dzintars, gold) or a semi-final (the light gold), next to the date chip. */
+.sport-stage{flex:none;display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:999px;border:1px solid var(--dzintars);background:var(--dzintars-soft);color:var(--tinte);font-size:12px;line-height:16px;font-weight:800;letter-spacing:0;text-transform:none;white-space:nowrap}
+.sport-stage.is-final{background:var(--dzintars)}
+.sport-stage svg{flex:none}
 
 /* Home hero on its navy-toned photograph (accent colours: see the 60/30/10 block). */
 .meets-discovery-hero{background-color:var(--navy)}

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {categoryKeyFromSlug,eventPath,eventSlug,indexingAllowed,municipalityLocative,municipalitySlug,pageRobots,parseEventParam,siteRobots,slugify} from '../lib/seo.js';
+import {categoryKeyFromSlug,eventPath,eventSlug,indexingAllowed,municipalityLocative,municipalitySlug,MUNICIPALITY_PATH_PATTERN,pageRobots,parseEventParam,siteRobots,slugify,TIME_SLUGS} from '../lib/seo.js';
 import robots from '../app/robots.js';
 
 const ID='bbbc0627-fd81-489e-9fbc-909b74d32322';
@@ -24,7 +24,7 @@ test('robots.txt blocks everything without the switch and points to the sitemap 
   process.env.NEXT_PUBLIC_ALLOW_INDEXING='true';
   const on=robots();
   assert.equal(on.rules[0].allow,'/');
-  assert.deepEqual(on.rules[0].disallow,['/api/','/admin']);
+  assert.deepEqual(on.rules[0].disallow,['/api/','/admin','/pasakumi/novads/']);
   assert.match(on.sitemap,/\/sitemap\.xml$/);
  }finally{
   if(before===undefined)delete process.env.NEXT_PUBLIC_ALLOW_INDEXING;else process.env.NEXT_PUBLIC_ALLOW_INDEXING=before;
@@ -75,4 +75,15 @@ test('the 42 municipality addresses are unique',()=>{
  assert.equal(slugs.length,42);
  assert.equal(new Set(slugs).size,42);
  assert.ok(slugs.every(s=>/^[a-z0-9-]+$/.test(s)&&parseEventParam(s).kind==='other'));
+});
+
+test('the municipality rewrite matches every municipality page and nothing else under /pasakumi',()=>{
+ // The same pattern next.config.mjs puts in its rewrite source (one path segment).
+ const match=segment=>new RegExp('^(?:'+MUNICIPALITY_PATH_PATTERN+')$').test(segment);
+ for(const name of ['Rīgas valstspilsēta','Jūrmalas valstspilsēta','Daugavpils valstspilsēta','Rēzeknes valstspilsēta','Ventspils valstspilsēta',
+  'Cēsu novads','Ādažu novads','Augšdaugavas novads','Dienvidkurzemes novads','Mārupes novads','Ķekavas novads','Smiltenes novads'])
+  assert.ok(match(municipalitySlug(name)),name);
+ for(const event of [{id:'9847198c-66d5-4bd1-8f2e-3b2f3a86bb51',title:'Koncerts Cēsu novads'},{id:'0123abcd-0000-4000-8000-000000000000',title:'Rīga',municipality:'Rīgas valstspilsēta'}])
+  assert.ok(!match(eventPath(event).split('/').pop()),eventPath(event));
+ for(const other of ['sports','k','novads','','riga-ziemassvetki',...Object.keys(TIME_SLUGS)])assert.ok(!match(other),other);
 });

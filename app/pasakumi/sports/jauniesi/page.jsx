@@ -1,5 +1,8 @@
 import Link from 'next/link';
 import EventLinkList from '../../../components/event-link-list.jsx';
+import PhoneMore from '../../../components/phone-more.jsx';
+import SportHighlights from '../highlights.jsx';
+import {dayGroups,phoneSplit} from '../../../../lib/phone-more.js';
 import SportLevelLinks from '../level-links.jsx';
 import LeagueList from '../league-list.jsx';
 import YouthFilter from './youth-filter.jsx';
@@ -43,7 +46,7 @@ export async function generateMetadata(){
 // /pasakumi/sports/jauniesi — chosen on purpose, so youth games are shown here.
 // Times and places only: no results and no personal data.
 export default async function YouthSportsPage(){
- const {today,games:shown,total,leagues,sports,ages,failed}=await data();
+ const {today,games:shown,total,leagues,sports,ages,failed,highlights}=await data();
  const crumbs=[{name:'Sākums',path:'/'},{name:'Pasākumi',path:'/pasakumi'},{name:'Sports Latvijā',path:SPORTS_PATH},{name:TITLE,path:YOUTH_SPORTS_PATH}];
  return <section className="section catalog listing-page sports-page">
   <script type="application/ld+json" dangerouslySetInnerHTML={{__html:jsonLdScript(breadcrumbJsonLd(crumbs))}}/>
@@ -51,6 +54,7 @@ export default async function YouthSportsPage(){
   <h1>{TITLE}</h1>
   <p className="lead">{total?'Jaunatnes līgas un čempionāti: '+total+' '+(total%10===1&&total%100!==11?'spēle':'spēles')+' nākamajās divās nedēļās. Rādām laikus un vietas, bez rezultātiem.':failed?'Spēļu sarakstu šobrīd neizdevās ielādēt. Mēģini pēc brīža vai skaties spēles kartē.':'Nākamajās divās nedēļās jauniešu spēļu nav.'}</p>
   <SportLevelLinks current="youth" page/>
+  <SportHighlights highlights={highlights} idPrefix="youth"/>
   {leagues.length>0&&<section className="sport-section" aria-labelledby="youth-leagues-title">
    <h2 id="youth-leagues-title">Līgas un čempionāti</h2>
    <LeagueList leagues={leagues} today={today} label="Jauniešu līgas un čempionāti"/>
@@ -58,7 +62,13 @@ export default async function YouthSportsPage(){
   {shown.length>0&&<section className="sport-section" aria-labelledby="youth-games-title">
    <h2 id="youth-games-title">Tuvākās spēles</h2>
    <YouthFilter sports={sports} ages={ages} total={total}/>
-   <EventLinkList events={shown} className="youth-games" rowProps={e=>({'data-sport':sportIcon(e)?.label||'','data-age':gameAge(e)})}/>
+   {/* Phones: the first days (about 30 rows), the rest under "Rādīt vēl N"; a chosen
+       sport or age opens it all (youth-filter.jsx). */}
+   {(()=>{const days=phoneSplit(dayGroups(shown,today));const rows=e=>({'data-sport':sportIcon(e)?.label||'','data-age':gameAge(e)});
+    return <>
+     <EventLinkList events={days.shown.flatMap(g=>g.events)} className="youth-games" rowProps={rows}/>
+     {days.hidden>0&&<PhoneMore count={days.hidden}><EventLinkList events={days.rest.flatMap(g=>g.events)} className="youth-games" rowProps={rows}/></PhoneMore>}
+    </>;})()}
    {total>SHOWN&&<p className="listing-more">Rādītas tuvākās {SHOWN}. Pārējās atradīsi līgu lapās augstāk.</p>}
   </section>}
  </section>;

@@ -5,9 +5,11 @@ import {categoryKeyFromSlug} from '../../../../lib/seo.js';
 import ListingPage,{buildListing,listingMetadata} from '../../listing-page.jsx';
 
 // Rendered on first visit, then served from the CDN and rebuilt in the background every
-// five minutes. The catalogue read is not put into the data cache (it is over its 2 MB limit).
+// 6 hours: a listing page changes, and is stored again (an ISR write), whenever one of its
+// events changes, so an hourly rebuild stored the big pages many times a day. Event pages
+// stay hourly. The catalogue read is not put into the data cache (it is over its 2 MB limit).
 export const dynamic='force-static';
-export const revalidate=300;
+export const revalidate=21600;
 export async function generateStaticParams(){return [];}
 
 // /pasakumi/k/muzika — one discovery group across Latvia.
