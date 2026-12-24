@@ -144,7 +144,7 @@ test('"Tuvākajās dienās" reaches 14 days ahead; an empty list says when, in o
 // 5.2 (prompt_ux_audita_labojumi.md): on 24.12.2026 all six cards were exhibitions,
 // long ones in their last week counted as "today". The first 30 events of the home
 // list that day, in its order before the change (real titles, the fields the theme reads).
-import {HOME_LAST_DAYS_COUNT,HOME_THEME_MAX,lastDaysList,nearList,variedPick} from '../lib/home-picks.js';
+import {HOME_LAST_DAYS_COUNT,HOME_THEME_MAX,isExhibition,lastDaysList,nearList,variedPick} from '../lib/home-picks.js';
 import {eventGroup} from '../lib/event-group.js';
 import {isLastDays} from '../lib/event-duration.js';
 
@@ -195,10 +195,14 @@ test('24.12 sample: the six cards have at least three themes, two at most of one
  assert.equal(themes(SAMPLE_1224.slice(0,6)).size,1);
 });
 
-test('24.12 sample: the last-days row, soonest ending first, three at most',()=>{
+test('24.12 sample: the last-days row, exhibitions only, soonest ending first, three at most',()=>{
  const row=lastDaysList(SAMPLE_1224,DEC24);
  assert.equal(row.length,HOME_LAST_DAYS_COUNT);
- assert.ok(row.every(e=>isLastDays(e,DEC24)));
+ assert.ok(row.every(e=>isLastDays(e,DEC24)&&isExhibition(e)));
+ // A workshop and a Christmas house in their last week are not exhibitions (decided 24.12.).
+ const others=SAMPLE_1224.filter(e=>isLastDays(e,DEC24)&&!isExhibition(e));
+ assert.deepEqual(others.map(e=>e.title).sort(),['Foto sienas darbnīca, fotokonkursa sākums','Ziemassvētku Vecīša namiņš']);
+ assert.ok(row.every(e=>!others.includes(e)));
  assert.deepEqual(row.map(e=>e.date_to),[...row.map(e=>e.date_to)].sort());
  // Only when there is something to show.
  assert.deepEqual(lastDaysList(SAMPLE_1224.filter(e=>!isLastDays(e,DEC24)),DEC24),[]);
