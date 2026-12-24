@@ -90,7 +90,7 @@ function Pill({on,onClick,children,title}){
 // Maksa · Citi · Sporta veids, then "Vēl" (the map's selects, the catalogue's own
 // choices in `more`). Sections whose options are not passed are left out.
 export function WhatPanel({portal=false,panelRef,onClose,count,f,set,periods=PERIODS,periodMode,changePeriod,from,to,today,publicTo,setFrom,setTo,setPeriodMode,
- audienceOptions=[],sportTypes=[],sourceCounts={},singleEventType='',competitionOptions=[],categories=[],countries=[],countryLabel=code=>code,onReset,onlineCount=null,more=null,where=null}){
+ audienceOptions=[],sportTypes=[],sourceCounts={},singleEventType='',competitionOptions=[],categories=[],countries=[],countryLabel=code=>code,countryNone='Visas valstis',onReset,onlineCount=null,more=null,where=null}){
  const sports=sportTypes.filter(t=>(sourceCounts[t.value]||0)>0||f.eventTypes?.includes(t.value));
  const selects=(singleEventType&&competitionOptions.length>0)||categories.length>0||countries.length>1;
  return <div id="msearch-what-panel" ref={panelRef} className={'msearch-panel msearch-panel-what'+(portal?' msearch-portal':'')} role="dialog" aria-label="Filtri">
@@ -136,7 +136,7 @@ export function WhatPanel({portal=false,panelRef,onClose,count,f,set,periods=PER
       <option value="">Visas kategorijas</option>{categories.map(v=><option key={v}>{v}</option>)}
      </select></label>}
      {countries.length>1&&<label><span>Valsts</span><select value={f.country} onChange={e=>set.country(e.target.value)}>
-      <option value="">Visas valstis</option>{countries.map(code=><option key={code} value={code}>{countryLabel(code)}</option>)}
+      <option value="">{countryNone}</option>{countries.map(code=><option key={code} value={code}>{countryLabel(code)}</option>)}
      </select></label>}
      {more}
     </div>

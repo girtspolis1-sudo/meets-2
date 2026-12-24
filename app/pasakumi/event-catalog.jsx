@@ -22,7 +22,7 @@ import {whatFilterCount} from '../../lib/map-search.js';
 import {isOver,listDay,splitForList} from '../../lib/catalog-list.js';
 import {NEAR_PLACES,distanceKm,nearPlace,withinRadius} from '../../lib/event-calendar.js';
 import {eventPath} from '../../lib/seo.js';
-import {ALL_COUNTRIES,WHOLE_COUNTRY,choiceForMunicipality,eventDistanceKm,isCountryChoice,isNovadsChoice,isPointChoice,matchesChoice,resultPhrase} from '../../lib/location-choice.js';
+import {ALL_COUNTRIES,WHOLE_COUNTRY,choiceForCountry,choiceForMunicipality,countryOfEvent,eventDistanceKm,isCountryChoice,isNovadsChoice,isPointChoice,isWholeCountry,matchesChoice,resultPhrase} from '../../lib/location-choice.js';
 import LocationPicker from '../components/location-picker.jsx';
 import BottomSheet,{ChoiceSheet} from '../components/bottom-sheet.jsx';
 import CompactEventRow from '../components/compact-event-row.jsx';
@@ -116,7 +116,7 @@ export default function EventCatalog({fallback=null}){
   const urlPlace=p.has('radius')||p.has('municipality')||p.has('lat');
   const stored=urlPlace?null:readLocationChoice();
   if(isNovadsChoice(stored))filters.municipality=stored.municipality;
-  if(isCountryChoice(stored)&&stored.country!==ALL_COUNTRIES)filters.country_code=stored.country;
+  if(isCountryChoice(stored))filters.country_code=stored.country;
   for(const [from,to] of [['q','title'],['price','price_status'],['municipality','municipality'],['country','country_code'],['subcategory','primary_category'],['type','event_type']]){
    if(p.get(from))filters[to]=p.get(from);
   }
@@ -178,7 +178,7 @@ export default function EventCatalog({fallback=null}){
  const baseMatching=useMemo(()=>{
  const query=String(columnFilters.title||'').trim().toLocaleLowerCase('lv');
  const otherFilters={...columnFilters};
- delete otherFilters.title;delete otherFilters.municipality;delete otherFilters.price_status;
+ delete otherFilters.title;delete otherFilters.municipality;delete otherFilters.price_status;delete otherFilters.country_code;
  return filterEventsByColumns(rows,otherFilters).filter(event=>{
   if(query&&![event.title,event.venue_name,event.address_raw,event.settlement,event.municipality]
    .some(value=>String(value||'').toLocaleLowerCase('lv').includes(query)))return false;
@@ -197,12 +197,16 @@ export default function EventCatalog({fallback=null}){
   return true;
  });
  },[rows,columnFilters,shared.group,shared.audience,shared.types,shared.competition,shared.from,shared.to,placeFilter,onlineOnly]);
- // The place: a local government, or a radius around a point.
+ // The place: a local government, a radius around a point, or a country. With none of them
+ // the list is Latvia, as its line says ("… visā Latvijā"); "Visas valstis" is ?country=ALL.
  const inPlace=useMemo(()=>event=>{
+  const country=String(columnFilters.country_code||'').toUpperCase();
+  if(country&&country!==ALL_COUNTRIES&&countryOfEvent(event)!==country)return false;
   if(columnFilters.municipality&&String(event.municipality||'')!==String(columnFilters.municipality).trim())return false;
   if(shared.radius>0&&!withinRadius(event,sharedOrigin||nearPlace('riga'),shared.radius))return false;
+  if(!country&&!columnFilters.municipality&&!(shared.radius>0)&&countryOfEvent(event)!=='LV')return false;
   return true;
- },[columnFilters.municipality,shared.radius,sharedOrigin]);
+ },[columnFilters.country_code,columnFilters.municipality,shared.radius,sharedOrigin]);
  const matching=useMemo(()=>baseMatching.filter(inPlace),[baseMatching,inPlace]);
  const filtered=useMemo(()=>{
  return matching.filter(event=>{
@@ -252,7 +256,7 @@ export default function EventCatalog({fallback=null}){
    return <select {...common}><option value="">Visas</option>{options.municipalities.map(item=><option key={item} value={item}>{item}</option>)}</select>;
   }
   if(key==='country_code'){
-   return <select {...common}><option value="">Visas</option>{options.countries.map(item=><option key={item} value={item}>{display({country_code:item},'country_code')}</option>)}</select>;
+   return <select {...common}><option value="">Latvija</option><option value={ALL_COUNTRIES}>Visas valstis</option>{options.countries.filter(item=>item!=='LV').map(item=><option key={item} value={item}>{display({country_code:item},'country_code')}</option>)}</select>;
   }
   if(key==='price_status'){
    return <select {...common}><option value="">Visi</option>{options.prices.map(item=><option key={item} value={item}>{prices[item]||item}</option>)}</select>;
@@ -342,6 +346,8 @@ export default function EventCatalog({fallback=null}){
  }
  // A choice from the place sheet (phones) or the "Kur" select: shown here and kept for the other pages.
  function applyChoice(next){
+  const country=isCountryChoice(next)?next.country:'';
+  if(String(columnFilters.country_code||'')!==country)changeColumn('country_code',country);
   if(isNovadsChoice(next)){chooseNear(null,0,false);changeColumn('municipality',next.municipality);}
   else if(isPointChoice(next)&&next.radiusKm>0)chooseNear(next,next.radiusKm,false);
   else{chooseNear(null,0,false);changeColumn('municipality','');}
@@ -363,17 +369,20 @@ export default function EventCatalog({fallback=null}){
   if(place)chooseNear({lat:place.lat,lon:place.lon,label:place.label,source:'place'});
  }
  const currentChoice=useMemo(()=>{
+  if(columnFilters.country_code)return choiceForCountry(columnFilters.country_code);
   if(columnFilters.municipality)return choiceForMunicipality(columnFilters.municipality);
   if(shared.radius>0&&sharedOrigin){
    const town=sharedOrigin.label?null:NEAR_PLACES.find(place=>distanceKm(place,sharedOrigin)<1);
    return {...sharedOrigin,label:sharedOrigin.label||town?.label||'Izvēlētā vieta',source:sharedOrigin.source||'place',radiusKm:shared.radius};
   }
   return WHOLE_COUNTRY;
- },[columnFilters.municipality,shared.radius,sharedOrigin]);
+ },[columnFilters.country_code,columnFilters.municipality,shared.radius,sharedOrigin]);
  // How many events a place would show with the other filters as they are.
  const countForChoice=choice=>{
   const inPeriod=period==='all'?null:periodRange(period,today);
-  const list=baseMatching.filter(event=>matchesChoice(event,choice)&&(!inPeriod||(String(event.date_from||'')<=inPeriod.to&&String(event.date_to||event.date_from||'')>=inPeriod.from)));
+  // "Visa Latvija" counts Latvia, as the list does.
+  const inChoice=event=>isWholeCountry(choice)?countryOfEvent(event)==='LV':matchesChoice(event,choice);
+  const list=baseMatching.filter(event=>inChoice(event)&&(!inPeriod||(String(event.date_from||'')<=inPeriod.to&&String(event.date_to||event.date_from||'')>=inPeriod.from)));
   return splitForList(list,today,clock).current.length;
  };
  const resetPage=()=>{setPage(0);setShown(CARD_PAGE);};
@@ -425,7 +434,7 @@ export default function EventCatalog({fallback=null}){
    subcategory:v=>changeColumn('primary_category',v),country:v=>changeColumn('country_code',v)}}
   periods={PERIOD_CHIPS.map(([key,label])=>({key,label}))} periodMode={period} changePeriod={v=>{setPeriod(v);resetPage();}}
   audienceOptions={audienceOptions} sportTypes={SPORT_TYPES} sourceCounts={sourceCounts} singleEventType={singleType} competitionOptions={competitionOptions}
-  categories={subcategories} countries={options.countries} countryLabel={code=>display({country_code:code},'country_code')} onReset={resetAll} onlineCount={onlineCount}
+  categories={subcategories} countries={[ALL_COUNTRIES,...options.countries.filter(code=>code!=='LV')]} countryNone="Latvija" countryLabel={code=>code===ALL_COUNTRIES?'Visas valstis':display({country_code:code},'country_code')} onReset={resetAll} onlineCount={onlineCount}
   where={isPhone?<LocationPicker choice={currentChoice} onChange={applyChoice} events={rows} countFor={countForChoice}/>:null}
   more={<>
    <label><span>Pašvaldība</span>{filterControl('municipality','Pašvaldība')}</label>

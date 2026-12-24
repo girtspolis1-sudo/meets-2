@@ -186,7 +186,8 @@ export default function OsmEventMap(){
  useEffect(()=>{if(placeList.length!==1)setAreaFilter('');},[municipality]);
  const [mapZoom,setMapZoom]=useState(0);
  const hidePinsRef=useRef(false),areaLayerRef=useRef(null);
- const [country,setCountry]=useState(searchParams.get('country')||'');
+ // ?country=ALL ("Visas valstis" on the home page): every country, as without a filter.
+ const [country,setCountry]=useState(()=>{const c=String(searchParams.get('country')||'').toUpperCase();return c==='ALL'?'':c;});
  const [from,setFrom]=useState(searchParams.get('from')||'');
  const [to,setTo]=useState(searchParams.get('to')||'');
  // null until we know whether a place was chosen: then 30 km around it, otherwise all of Latvia.
@@ -254,6 +255,8 @@ export default function OsmEventMap(){
     known=true;wholeCountry=saved.source==='fallback';savedRadius=saved.radiusKm;
     setUserLocation(saved);setLocationQuery(wholeCountry?'':saved.label);
    }
+   // A country in the address (the home page's "Rādīt kartē"): the place is said, no question.
+   if(searchParams.has('country')){known=true;wholeCountry=true;savedRadius=0;}
    setRadiusKm(current=>current??(known&&!wholeCountry?savedRadius:0));
    // First visit: offer a place. If the browser already allows location, use it without asking.
    if(searchParams.has('org'))setRadiusKm(0);

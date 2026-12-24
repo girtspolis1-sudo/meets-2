@@ -60,14 +60,15 @@ test('counts: the events the map shows by place, days (7 by default) and theme',
 
 test('"Rādīt" opens the map with the search, the list link the same days; the own position never goes in the address',()=>{
  assert.equal(mapHref({choice:choiceForCountry('EE'),period:'weekend',topic:'music'}),'/karte?country=EE&period=weekend&category=music');
- assert.equal(mapHref({choice:null}),'/karte');
+ // "Visas valstis" (nothing chosen) is said, so the map does not ask for a place again.
+ assert.equal(mapHref({choice:null}),'/karte?country=ALL');
  assert.equal(mapHref({choice:WHOLE_COUNTRY}),'/karte?country=LV');
  assert.equal(mapHref({choice:townChoice(tartu)}),'/karte?lat=58.378&lon=26.729&radius=30');
  assert.equal(mapHref({choice:{lat:57.1,lon:24.2,source:'browser',label:'Mana atrašanās vieta',radiusKm:30},period:'today'}),'/karte?period=today');
- assert.equal(mapHref({choice:choiceForCountry(ALL_COUNTRIES)}),'/karte');
- assert.equal(catalogueHref({choice:null}),'/pasakumi?period=7days&view=list');
+ assert.equal(mapHref({choice:choiceForCountry(ALL_COUNTRIES)}),'/karte?country=ALL');
+ assert.equal(catalogueHref({choice:null}),'/pasakumi?country=ALL&period=7days&view=list');
  assert.equal(catalogueHref({choice:choiceForCountry('EE'),period:'weekend',topic:'music'}),'/pasakumi?country=EE&period=weekend&category=music&view=list');
- assert.equal(catalogueHref({choice:null,period:'nonsense',topic:'nonsense'}),'/pasakumi?period=7days&view=list');
+ assert.equal(catalogueHref({choice:null,period:'nonsense',topic:'nonsense'}),'/pasakumi?country=ALL&period=7days&view=list');
 });
 
 test('the home lists follow the country and the theme',()=>{
@@ -79,4 +80,11 @@ test('the home lists follow the country and the theme',()=>{
  assert.equal(homeSelection(events,today,{choice:townChoice(tartu)}).events[0].id,'tartu');
  assert.deepEqual(nearList(events,today,{choice:choiceForCountry('LT')}).events.map(e=>e.id),['vilnius']);
  assert.deepEqual(nearList(events,today,{choice:null,topic:'music'}).events.map(e=>e.id),['riga'],'phones: nothing chosen is Latvia');
+});
+
+test('the "Rādīt kartē" count is the map\'s: council meetings are not counted without a theme',()=>{
+ const day='2026-12-24';
+ const list=[{id:'k',title:'Koncerts',date_from:day,date_to:day,primary_category:'Koncerts'},{id:'d',title:'Domes kārtējā sēde',date_from:day,date_to:day,event_type:'government'}];
+ assert.equal(searchCount(list,day,{choice:null}),1);
+ assert.equal(searchCount(list,day,{choice:null,topic:'civic'}),1);
 });
