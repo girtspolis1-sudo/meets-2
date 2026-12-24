@@ -238,7 +238,16 @@ test('discovery separates event kind, audience and civic content; audience is ne
  assert.equal(eventGroup({primary_category:'Balle'}),'music');
  assert.equal(eventGroup({primary_category:'Erudīcijas spēle'}),'learning');
  assert(matchesAudience({primary_category:'Senioriem'},'seniors'));
+ assert(matchesAudience({primary_category:'Senioru pasākums'},'seniors'));
  assert(!matchesAudience({title:'Visai ģimenei',event_type:'concert'},'family'));
+ // The family audience: the category or a tag the source gave, in any letter case.
+ for(const label of ['Ģimenēm ar bērniem','Ģimenēm un bērniem','Ģimenei un bērniem','Ģimenēm','Bērniem','Pasākums bērniem','Pasākumi bērniem','Bērnu ballīte','ĢIMENĒM AR BĒRNIEM ']){
+  assert(matchesAudience({primary_category:label},'family'),label);
+  assert(matchesHomeCategory({primary_category:label},'family'),label);
+ }
+ assert(matchesAudience({primary_category:'Kultūra',tags:['Bērniem']},'family'));
+ for(const label of ['Jauniešiem','Senioriem','Izglītība','',null])assert(!matchesAudience({primary_category:label},'family'),String(label));
+ assert(!matchesAudience({primary_category:'Ģimenēm ar bērniem'},'adults'));
  assert(!matchesAudience({event_type:'sports_match',age_group:'40+'},'adults'));
  assert(!matchesHomeCategory({event_type:'government'},''));
  assert(matchesHomeCategory({event_type:'government'},'civic'));
