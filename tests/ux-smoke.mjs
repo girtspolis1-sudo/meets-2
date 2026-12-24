@@ -73,7 +73,9 @@ for(const width of cases){
   await prompt.waitFor({timeout:15000});
   if(!(await prompt.getByRole('button',{name:'Mana atrašanās vieta'}).count())){fails++;console.error('Location prompt lacks the locate button',width);}
   await prompt.getByRole('button',{name:'Rādīt visu Latviju'}).click();
-  if(!(await page.locator('.nearby-panel .erow').filter({hasText:mockEvent.title}).count())){fails++;console.error('Nearby list does not show the event',width);}
+  // The list fills once the catalogue has loaded.
+  await page.locator('.nearby-panel .erow').filter({hasText:mockEvent.title}).first().waitFor({state:'attached',timeout:15000})
+   .catch(()=>{fails++;console.error('Nearby list does not show the event',width);});
   await page.locator('.msearch-filters').click();
   await page.locator('.msearch-panel-what').waitFor();
   const panelBounds=await page.locator('.msearch-panel-what').boundingBox();
@@ -132,10 +134,14 @@ for(const width of cases){
   // Catalogue: the calendar opens first (a week on phones), its events listed as rows under it.
   await page.goto(base+'/pasakumi',{waitUntil:'domcontentloaded',timeout:45000});
   await page.locator('.catalog-search').waitFor({timeout:30000});
-  await page.locator('.event-calendar-grid').waitFor({timeout:10000});
-  const calendarDays=await page.locator('.event-calendar-day').count();
+  // The server first draws the calendar's outline (calendar-skeleton.jsx) with the same classes and
+  // 14 day cells, half of them hidden on phones: only the real calendar is measured.
+  const calendar=page.locator('.event-calendar:not(.is-skeleton)');
+  await calendar.locator('.event-calendar-grid').waitFor({timeout:15000});
+  const calendarDays=await calendar.locator('.event-calendar-day').count();
   if(calendarDays!==7){fails++;console.error('Calendar shows wrong number of days',width,calendarDays);}
-  if(!(await page.locator('.event-calendar-list .cev-row').filter({hasText:mockEvent.title}).count())){fails++;console.error('Calendar does not list the day\'s event',width);}
+  await calendar.locator('.event-calendar-list .cev-row').filter({hasText:mockEvent.title}).first().waitFor({timeout:10000})
+   .catch(()=>{fails++;console.error('Calendar does not list the day\'s event',width);});
   await assertLayout(page,'events-calendar',width);
   await page.screenshot({path:'ux-screenshots/'+width+'-events-calendar.png',fullPage:true});
   // The list: ?view=list, with the "Kad" chip and the day headings.
