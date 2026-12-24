@@ -28,6 +28,7 @@ import {breadcrumbJsonLd,eventCrumbs} from '../../../lib/breadcrumbs.js';
 import {pageMeta} from '../../../lib/page-meta.js';
 import ListingPage,{buildListing,listingMetadata} from '../listing-page.jsx';
 import {FRAMES,coverFit,coverSize} from '../../../lib/cover-fit.js';
+import {clientEvent} from '../../../lib/client-event.js';
 
 // Rendered on first visit, then served from the CDN and rebuilt in the background every
 // hour, to keep ISR writes within the Vercel plan. The catalogue read is not put into the data cache (it is over its 2 MB limit).
@@ -89,6 +90,9 @@ export default async function EventPage({params}){
  if(found.redirect)permanentRedirect(found.canonical);
  const {event,ended}=found;
  const image=cardImage(event),description=cardDescription(event),official=officialEventUrl(event);
+ // Client components get the record without the fields they never read (updated_at changes
+ // with every write): one object, so React writes it into the page once.
+ const shown=clientEvent(event);
  const today=rigaTodayIso();
  // Same day, same municipality (or the same interest when the event has ended), the teams'
  // games and the listing pages it belongs to: lib/event-listings.js. The linked tournaments
@@ -112,12 +116,12 @@ export default async function EventPage({params}){
   {ended&&<p className="meets-event-ended" role="status"><strong>Pasākums ir beidzies.</strong> Zemāk ir citi pasākumi {townSlug?municipalityLocative(event.municipality):'tuvumā'}.</p>}
   {/* The same picture top as the cards: the event's image or its theme picture,
       with the theme, the heart, the date chip and the title. */}
-  <EventCardMedia event={event} title={event.title} heading="h1" className="ec-page-media" fullDate={fullDateLine(event,today)} sport={!game} pictureBelow/>
+  <EventCardMedia event={shown} title={event.title} heading="h1" className="ec-page-media" fullDate={fullDateLine(event,today)} sport={!game} pictureBelow/>
   <div className="meets-detail-body">
    {/* The same facts as on the map card; the date chip and the full date are in the picture band. */}
    <div className="meets-detail-key-facts event-facts-page">
     <EventFacts event={event} today={today} clock={rigaClockMinutes()} hideWhen/>
-    <EventVenueFavorite event={event} compact fullLabel pin/>
+    <EventVenueFavorite event={shown} compact fullLabel pin/>
    </div>
    {game&&<section className="meets-detail-game" aria-labelledby="game-title">
     <h2 id="game-title">Spēle</h2>
@@ -131,10 +135,10 @@ export default async function EventPage({params}){
     {league&&<p className="game-league"><Icon name="trophy" size={16}/><span>{league}</span>{isYouthSport(event)&&<span className="sport-youth">Jaunieši</span>}</p>}
     {leaguePath&&<Link className="game-league-link" href={leaguePath}>Visas sacensību spēles →</Link>}
    </section>}
-   <OnlineJoin event={event}/>
+   <OnlineJoin event={shown}/>
    {description&&<section className="meets-detail-description"><h2>Par pasākumu</h2><p>{description}</p></section>}
    {/* A poster or a square: whole here, not cut in the low top strip. */}
-   <EventPicture event={event}/>
+   <EventPicture event={shown}/>
    <EventTournamentList list={tournaments}/>
    {event.organizer_name&&event.organization_id&&<p className="meets-detail-organizer">Organizē <Link href={'/organizatori/'+encodeURIComponent(event.organization_id)}>{event.organizer_name}</Link></p>}
    {/* One row of actions: the map and the organizer's page, then calendar, directions
@@ -143,7 +147,7 @@ export default async function EventPage({params}){
     {!ended&&event.latitude!=null&&event.longitude!=null&&<Link className="button primary" href={'/karte?event='+encodeURIComponent(event.id)}>Atvērt kartē →</Link>}
     {official&&<a className="button" href={official} target="_blank" rel="noopener noreferrer">Rīkotāja lapa ↗</a>}
    </div>
-   {!ended&&<div className="meets-detail-quick"><EventQuickActions event={event} noFavorite noOfficial/></div>}
+   {!ended&&<div className="meets-detail-quick"><EventQuickActions event={shown} noFavorite noOfficial/></div>}
    {/* A match: the teams' other games come before the rest of the day. */}
    {games.length>0&&<section className="meets-detail-related" aria-labelledby="team-games-title">
     <h2 id="team-games-title">Citas {[event.home_team,event.away_team].filter(Boolean).join(' un ')} spēles</h2>

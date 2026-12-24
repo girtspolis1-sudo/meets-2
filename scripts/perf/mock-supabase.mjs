@@ -130,6 +130,14 @@ http.createServer((req,res)=>{
     await db.exec(`insert into meets_private.public_catalog_changes default values; select meets_private.refresh_public_catalog();`);
     return send(res,200,JSON.stringify({version:await current()}));
    }
+   // /__bump: only updated_at of every current event changes (what an import that rewrites
+   // unchanged rows did): a catalogue version whose visible content is the same.
+   if(url.pathname==='/__bump'){
+    await db.query(`update meets_private.public_catalog_events set event=jsonb_set(event,'{updated_at}',to_jsonb(to_char(now() at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"+00:00"')))
+      where end_date >= (now() at time zone 'Europe/Riga')::date`);
+    await db.exec(`insert into meets_private.public_catalog_changes default values; select meets_private.refresh_public_catalog();`);
+    return send(res,200,JSON.stringify({version:await current()}));
+   }
    // A stand-in for the CDN in front of the site's /api/site-index (cached for an hour in
    // production): /__site-index?from=<app> reads it once from a warm app, then
    // GET /api/site-index serves that copy. Counted apart from Supabase as "cdn:".
