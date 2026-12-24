@@ -139,6 +139,13 @@ export async function POST(request){
    return NextResponse.json({ok:true});
   }
 
+  // Links the tournament to an event of the same organizer without saving the tournament again.
+  if(action==='linkEvent'){
+   if(!UUID.test(data.submission_id||''))return fail('Nederīgs pasākums.');
+   await rpc('meets_tournament_link_event',token,{p_tournament:data.id,p_submission:data.submission_id});
+   return NextResponse.json({ok:true});
+  }
+
   if(action==='scorerLink'){
    const court=String(data.court||'').trim();
    if(!court||court.length>40)return fail('Izvēlies laukumu.');
