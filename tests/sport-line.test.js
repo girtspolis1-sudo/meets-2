@@ -24,8 +24,9 @@ test('youth leagues name the federation and the age group',()=>{
  assert.equal(sportLine(game('U16 Puiši, Superlīga',{governing_body:'LBS / LJBL',sport_level:'youth',age_group:'U16'})),'LJBL · U16 puiši, Superlīga');
  assert.equal(sportLine(game('U12 Puiši',{governing_body:'LBS / LJBL',age_group:'U12'})),'LJBL · U12 puiši');
  assert.equal(sportLine(game('Latvijas Bērnu un Jaunatnes čempionāts hokejā (U11)',{governing_body:'LHF',age_group:'U11'})),'LHF jaunatne · U11');
- // Two LHF leagues of one age: the source's group code keeps them apart (UX audit 24.12.).
- assert.equal(sportLine(game('Latvijas Bērnu un Jaunatnes čempionāts hokejā (U18M)',{age_group:'U18'})),'LHF jaunatne · U18M');
+ // Two LHF leagues of one age: the source's group code keeps them apart (UX audit 24.12.);
+ // M is the men's group.
+ assert.equal(sportLine(game('Latvijas Bērnu un Jaunatnes čempionāts hokejā (U18M)',{age_group:'U18'})),'LHF jaunatne · U18 vīrieši');
  assert.equal(sportLine(game('Latvijas Bērnu un Jaunatnes čempionāts hokejā (U18)',{age_group:'U18'})),'LHF jaunatne · U18');
  assert.equal(sportLine(game('Jaunatnes čempionāts telpu futbolā: U-15 čempionāts 2026/27',{age_group:'U15',governing_body:'LFF'})),'LFF jaunatne · U15 telpu futbols');
  assert.equal(sportLine(game('Kausa izcīņa U14 M',{governing_body:'LVF',age_group:'U14 zēni'})),'Kausa izcīņa · U14 zēni');
