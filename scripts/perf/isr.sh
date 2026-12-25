@@ -19,7 +19,7 @@ for p in 54330 54331; do for i in $(seq 1 120); do curl -s -o /dev/null "http://
 COPY=$DIR-isr; rm -rf "$COPY"; mkdir -p "$COPY"
 (cd "$DIR" && tar --exclude=./node_modules --exclude=./.git --exclude=./scripts/perf/node_modules -cf - .) | (cd "$COPY" && tar -xf -)
 ln -s "$DIR/node_modules" "$COPY/node_modules"
-for d in "$DIR" "$COPY"; do rm -rf "$d/.next/cache" "$d"/.next/server/app/pasakumi/*.html "$d"/.next/server/app/pasakumi/*.rsc; done
+for d in "$DIR" "$COPY"; do rm -rf "$d/.next/cache" "$d/.next/server/route-cache" "$d"/.next/server/app/pasakumi/*.html "$d"/.next/server/app/pasakumi/*.rsc; done
 (cd "$DIR" && SUPABASE_URL=http://127.0.0.1:54330 nohup npx next start -p 3010 > "$LOG/isr-$LABEL-a.log" 2>&1 &)
 (cd "$COPY" && SUPABASE_URL=http://127.0.0.1:54331 CLOCK_SHIFT_MS=${SHIFT_MS:-3660000} NODE_OPTIONS="--import $HERE/clock-shift.mjs" nohup npx next start -p 3011 > "$LOG/isr-$LABEL-b.log" 2>&1 &)
 for p in 3010 3011; do for i in $(seq 1 60); do curl -s -o /dev/null "http://127.0.0.1:$p/robots.txt" && break; sleep 1; done; done
