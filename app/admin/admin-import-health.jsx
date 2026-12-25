@@ -53,7 +53,7 @@ export default function AdminImportHealth({health}){
   {!showAll&&!problemSports.length&&!staleMunicipalities.length&&<p className="admin-empty-inline">Visi avoti ielādējas kārtībā.</p>}
   <div className="import-health-grid">
    <div>
-    <h4>Automatizētie sporta avoti</h4>
+    <h4>Sports, teātri, koncerti un ārzemju kalendāri</h4>
     <div className="import-health-list">
      {shownSports.map(item=><article key={item.key}>
       <div><strong>{item.label}</strong><span>{item.cron_active?'Cron aktīvs':'Cron nav aktīvs'}{item.schedule?' · '+item.schedule:''}</span></div>
