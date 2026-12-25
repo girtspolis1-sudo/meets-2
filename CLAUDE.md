@@ -31,6 +31,10 @@ Next.js 16 App Router + React 19 (plain JavaScript), Supabase (project `MEETS 2`
 - Every English word is in `lib/en/texts.js`, dates and prices in `lib/en/format.js`, the choice of events in `lib/en/events.js` (Latvia, no council meetings, of sport only national teams and finals). Event names and descriptions are not translated; text with Latvian letters is marked `lang="lv"`.
 - `<html lang>` is `lv` in the layout; the header, footer, phone menu and cookie question choose their language from the address (`isEnPath`). A page with a pair gets hreflang from `pageMeta` (`languageAlternates`).
 
+## Claiming imported events
+
+- "Tas ir mans pasākums" (`/organizators/pieteikt?event=<id>`, `meets_claim_event`): one imported event, approved by an admin (`meets_admin_decide_event_claim`). The catalogue names an organizer only while its profile is public, so a claim from a non-public organizer carries `publish_profile` (the person's consent) and approving makes the profile public. What can be claimed: `meets_private.event_claimable`. The plan for claiming a whole venue is in the project doc `claude/plan_pieteikums_vietai.md`.
+
 ## Tournaments and team roles
 
 - Sports tournaments: tables `meets_tournaments`, `meets_tournament_teams`, `meets_tournament_games`, `meets_tournament_scorers`. The rules (formats, schedule, tables, places, checks) are pure functions in `lib/tournament.js`, shared by `/api/tournaments`, the wizard `/registre-turnira`, the public page and the print sheets. Save a whole tournament only through `meets_tournament_save` (it keeps results of unchanged games). Formats: `round_robin` (Grupu turnīrs), `groups_places`, `groups_final` (final group, stage `final`, places `Z1…` in `settings.places`), `groups_knockout`, `knockout`, `custom` (own stages after the groups in `settings.stages`: final group, knockout or games for places, each taking a run of group places); every group format is built from `planStages()`. The wizard starts with the format.
