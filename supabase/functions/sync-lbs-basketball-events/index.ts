@@ -1,4 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import {STORED,changedGames,inferPlace} from "../_shared/basketball.js";
 
 const SUPABASE_URL=Deno.env.get("SUPABASE_URL")!;
 const SERVICE_KEY=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -24,63 +25,6 @@ function addMonthsIso(iso:string,months:number){
  const max=new Date(Date.UTC(target.getUTCFullYear(),target.getUTCMonth()+1,0,12)).getUTCDate();
  target.setUTCDate(Math.min(d,max));
  return target.toISOString().slice(0,10);
-}
-function norm(v:string){
- return String(v||"").toLocaleLowerCase("lv").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g," ").trim();
-}
-type Place={country_code:string,locality_text:string,fallback_lat:number,fallback_lon:number};
-
-const places:Array<[RegExp,Place]>=[
- [/druskin/i,{country_code:"LT",locality_text:"Druskininkai",fallback_lat:54.0151,fallback_lon:23.9870}],
- [/zalgir|kaunas/i,{country_code:"LT",locality_text:"Kaunas",fallback_lat:54.8985,fallback_lon:23.9036}],
- [/savanoiriu|mykolas romeris|vilniaus|vilnius/i,{country_code:"LT",locality_text:"Vilnius",fallback_lat:54.6872,fallback_lon:25.2797}],
- [/tartu/i,{country_code:"EE",locality_text:"Tartu",fallback_lat:58.3776,fallback_lon:26.7290}],
- [/tallin|audentes|kristiine/i,{country_code:"EE",locality_text:"Tallinn",fallback_lat:59.4370,fallback_lon:24.7536}],
- [/ventspil/i,{country_code:"LV",locality_text:"Ventspils",fallback_lat:57.390392,fallback_lon:21.563599}],
- [/liepaj/i,{country_code:"LV",locality_text:"Liepāja",fallback_lat:56.504740,fallback_lon:21.010850}],
- [/valmier/i,{country_code:"LV",locality_text:"Valmiera",fallback_lat:57.5387,fallback_lon:25.4261}],
- [/jelgav|lbtu/i,{country_code:"LV",locality_text:"Jelgava",fallback_lat:56.652206,fallback_lon:23.729200}],
- [/salaspil/i,{country_code:"LV",locality_text:"Salaspils",fallback_lat:56.8609,fallback_lon:24.3498}],
- [/kandav/i,{country_code:"LV",locality_text:"Kandava",fallback_lat:57.0400,fallback_lon:22.7747}],
- [/limbaz/i,{country_code:"LV",locality_text:"Limbaži",fallback_lat:57.5129,fallback_lon:24.7194}],
- [/saldus/i,{country_code:"LV",locality_text:"Saldus",fallback_lat:56.6636,fallback_lon:22.4881}],
- [/tukum/i,{country_code:"LV",locality_text:"Tukums",fallback_lat:56.966982,fallback_lon:23.152453}],
- [/bausk|memele/i,{country_code:"LV",locality_text:"Bauska",fallback_lat:56.4079,fallback_lon:24.1944}],
- [/grobin/i,{country_code:"LV",locality_text:"Grobiņa",fallback_lat:56.5350,fallback_lon:21.1670}],
- [/gulben/i,{country_code:"LV",locality_text:"Gulbene",fallback_lat:57.1770,fallback_lon:26.7520}],
- [/jekabpil/i,{country_code:"LV",locality_text:"Jēkabpils",fallback_lat:56.4990,fallback_lon:25.8780}],
- [/kekav/i,{country_code:"LV",locality_text:"Ķekava",fallback_lat:56.8266,fallback_lon:24.2300}],
- [/ogre/i,{country_code:"LV",locality_text:"Ogre",fallback_lat:56.819205,fallback_lon:24.607439}],
- [/tals/i,{country_code:"LV",locality_text:"Talsi",fallback_lat:57.2456,fallback_lon:22.5814}],
- [/marup/i,{country_code:"LV",locality_text:"Mārupe",fallback_lat:56.904882,fallback_lon:24.043818}],
- [/jurmal/i,{country_code:"LV",locality_text:"Jūrmala",fallback_lat:56.972716,fallback_lon:23.788698}],
- [/adaz/i,{country_code:"LV",locality_text:"Ādaži",fallback_lat:57.0750,fallback_lon:24.3210}],
- [/aizkrauk/i,{country_code:"LV",locality_text:"Aizkraukle",fallback_lat:56.6048,fallback_lon:25.2550}],
- [/aluksn/i,{country_code:"LV",locality_text:"Alūksne",fallback_lat:57.4216,fallback_lon:27.0466}],
- [/ces/i,{country_code:"LV",locality_text:"Cēsis",fallback_lat:57.3119,fallback_lon:25.2746}],
- [/daugavpil/i,{country_code:"LV",locality_text:"Daugavpils",fallback_lat:55.871227,fallback_lon:26.515934}],
- [/jaunpil/i,{country_code:"LV",locality_text:"Jaunpils",fallback_lat:56.7310,fallback_lon:23.0120}],
- [/livan/i,{country_code:"LV",locality_text:"Līvāni",fallback_lat:56.3532,fallback_lon:26.1768}],
- [/madon/i,{country_code:"LV",locality_text:"Madona",fallback_lat:56.8530,fallback_lon:26.2160}],
- [/nica/i,{country_code:"LV",locality_text:"Nīca",fallback_lat:56.3460,fallback_lon:21.0640}],
- [/ozolniek/i,{country_code:"LV",locality_text:"Ozolnieki",fallback_lat:56.6890,fallback_lon:23.7870}],
- [/rezekn/i,{country_code:"LV",locality_text:"Rēzekne",fallback_lat:56.5099,fallback_lon:27.3331}],
- [/rujien/i,{country_code:"LV",locality_text:"Rūjiena",fallback_lat:57.8970,fallback_lon:25.3310}],
- [/salacgriv/i,{country_code:"LV",locality_text:"Salacgrīva",fallback_lat:57.7530,fallback_lon:24.3590}],
- [/saulkrast/i,{country_code:"LV",locality_text:"Saulkrasti",fallback_lat:57.2630,fallback_lon:24.4180}],
- [/siguld/i,{country_code:"LV",locality_text:"Sigulda",fallback_lat:57.1530,fallback_lon:24.8520}],
- [/kraslav/i,{country_code:"LV",locality_text:"Krāslava",fallback_lat:55.8950,fallback_lon:27.1670}],
- [/valka/i,{country_code:"LV",locality_text:"Valka",fallback_lat:57.7760,fallback_lon:26.0110}],
- [/priekul/i,{country_code:"LV",locality_text:"Priekule",fallback_lat:56.4450,fallback_lon:21.5890}],
- [/rigas|riga |kssh|dsn|rsu|hanzas|ridzene|kalpaka|komandas sporta/i,{country_code:"LV",locality_text:"Rīga",fallback_lat:56.949398,fallback_lon:24.105185}]
-];
-
-function inferPlace(venue:string,home:string,timezone:string):Place|null{
- const hay=norm(venue+" "+home);
- for(const [re,place] of places) if(re.test(hay)) return place;
- if(timezone==="Europe/Tallinn") return {country_code:"EE",locality_text:"Tallinn",fallback_lat:59.4370,fallback_lon:24.7536};
- if(timezone==="Europe/Vilnius") return {country_code:"LT",locality_text:"Vilnius",fallback_lat:54.6872,fallback_lon:25.2797};
- return null;
 }
 function sourceUrl(base:string,link:string|null){
  if(!link)return base;
@@ -174,6 +118,19 @@ async function registerCompetitions(list:{key:string,name:string,season:string,u
  await rest("sports_competitions?on_conflict=competition_key",{method:"POST",headers:{Prefer:"resolution=merge-duplicates"},
   body:JSON.stringify(list.map(c=>({governing_body:"LBS",competition_key:c.key,name:c.name,season:c.season||null,
    competition_type:"regional",sport_format:"basketball",source_url:c.url,active:true})))});
+}
+
+// What is stored of these games; only new and changed ones are sent to the import. The
+// whole LJBL season (about 820 games) in one call took up to eight seconds of the database.
+async function storedGames(items:any[]){
+ const out:any[]=[];
+ for(let i=0;i<items.length;i+=80)out.push(...await rest("events?import_key=in.("+encodeURIComponent(items.slice(i,i+80).map(x=>'"'+x.import_key+'"').join(","))+")&select="+STORED));
+ return out;
+}
+async function importChanged(items:any[],commit?:string){
+ const todo=changedGames(items,await storedGames(items));
+ // An empty list is sent too: it leaves the run that the import health list looks for.
+ return {...await rpc(todo,commit),unchanged:items.length-todo.length};
 }
 
 async function rpc(items:any[],commit="lbs-sportradar-v1-3month"){
@@ -329,12 +286,15 @@ Deno.serve(async(req)=>{
   const adult=dedup.filter(i=>!i.ljbl).map(({ljbl,...i})=>i);
   const ljblStats={feeds:ljbl.length,read:ljblFetched.length,failed:ljblFailed,games:youth.length,
    no_venue:youth.filter(i=>!i.venue_name).length,no_place:youth.filter(i=>!i.locality_text).length};
-  if(dry)return Response.json({ok:true,dry:true,window_from:today,window_to:windowTo,found:dedup.length,ljbl:ljblStats,stats,
-   sample:youth.slice(0,5)});
+  if(dry){
+   const changed=changedGames([...adult,...youth],await storedGames([...adult,...youth]));
+   return Response.json({ok:true,dry:true,window_from:today,window_to:windowTo,found:dedup.length,ljbl:ljblStats,stats,
+    changed:changed.length,sample:changed.slice(0,20)});
+  }
   // LJBL is its own import run ("Basketbols (LJBL)" in the import health list).
   const reconcile=ljblFetched.length?await reconcileLjbl(ljblFetched,today):null;
-  const result=adult.length?await rpc(adult):null;
-  const youthResult=youth.length?await rpc(youth,"ljbl-sportradar-v1-3month"):null;
+  const result=adult.length?await importChanged(adult):null;
+  const youthResult=youth.length?await importChanged(youth,"ljbl-sportradar-v1-3month"):null;
   return Response.json({ok:true,window_from:today,window_to:windowTo,found:dedup.length,
    ljbl:{...ljblStats,reconcile,result:youthResult},
    regional:{feeds:regional.length,with_games:regionalCompetitions.length,failed:regionalFailed},
