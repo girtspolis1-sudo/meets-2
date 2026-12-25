@@ -713,13 +713,14 @@ export function uniqueItems(items){
  return [...seen.values()];
 }
 
+// delayMs: the Crawl-delay of the site's robots.txt, kept between any two requests (_shared/paced.js).
 export const SITES={
  daugavpils:{domain:'daugavpils.lv',municipality:'Daugavpils valstspilsēta',calendar:'https://www.daugavpils.lv/afisa/',
-  pages:n=>'https://www.daugavpils.lv/afisa/'+(n>1?'?page='+n:''),parse:parseDaugavpils,maxPages:15},
+  pages:n=>'https://www.daugavpils.lv/afisa/'+(n>1?'?page='+n:''),parse:parseDaugavpils,maxPages:9,delayMs:10000},
  jelgava:{domain:'jelgava.lv',municipality:'Jelgavas valstspilsēta',calendar:'https://www.jelgava.lv/pasakumi/',
   pages:n=>'https://www.jelgava.lv/pasakumi/'+(n>1?'page/'+n+'/':''),parse:parseJelgava,maxPages:15,
   // Each event page is read once, while the event has no description yet.
-  describe:parseJelgavaDescription},
+  describe:parseJelgavaDescription,delayMs:5000},
  valmiera:{domain:'valmierasnovads.lv',municipality:'Valmieras novads',calendar:'https://www.valmierasnovads.lv/aktualitates/norisu-kalendars/',
   pages:n=>n===1?'https://www.valmierasnovads.lv/wp-json/valmiera/events':null,parse:parseValmiera,json:true,maxPages:1},
  cesis:{domain:'pasakumi.cesis.lv',municipality:'Cēsu novads',calendar:'https://pasakumi.cesis.lv/',
@@ -738,7 +739,7 @@ export const SITES={
  // ~75 upcoming cards; the list ends with the last event the parishes have entered.
  rezekne:{domain:'rezeknesnovads.lv',municipality:'Rēzeknes novads',calendar:'https://rezeknesnovads.lv/iedzivotajiem/kalendars/',
   pages:n=>'https://rezeknesnovads.lv/iedzivotajiem/kalendars/'+(n>1?'?pno='+n:''),parse:parseRezekne,maxPages:20,
-  describe:parseRezekneEvent},
+  describe:parseRezekneEvent,delayMs:2000},
  // Four month grids (~35 events a month); every event page is read each run for its hour and
  // place (detail), so an exhibition seen on every day becomes one running item.
  olaine:{domain:'olaine.lv',municipality:'Olaines novads',calendar:'https://www.olaine.lv/lv/pasakumi',
