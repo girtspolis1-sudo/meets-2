@@ -4,13 +4,15 @@ import Link from 'next/link';
 import {Suspense,useEffect,useMemo,useRef,useState} from 'react';
 import {useSearchParams} from 'next/navigation';
 import ProfileShell from '../components/profile-shell.jsx';
-import {accountRequest,useAccountSession} from '../../lib/account-store.js';
+import {accountRequest,currentSession,useAccountSession} from '../../lib/account-store.js';
 import {trackStep} from '../../lib/analytics.js';
 import {rigaDate} from '../../lib/meets-personal.js';
 import {canWriteOrganization,eventReach,eventStatusMark,submissionDateLabel} from '../../lib/organizer-workspace.js';
 import {DEFAULT_STAGES,FORMATS,GROUP_KEYS,SPORTS,STAGE_TYPES,advanceOf,breakStarts,buildGames,dayPlan,placeGame,shiftGame,toTime,cleanStages,planStages,cleanTournament,estimateEnd,formatProblem,groupsOf,hasScore,newTeamKey,parseTeamLines,schedule,scheduleProblems,snakeGroups,sportOf,toMin,usesGroups} from '../../lib/tournament.js';
 import FormatDiagram from '../turniri/format-diagrams.jsx';
 import DayPlan,{sideText} from './day-plan.jsx';
+import {ChooseDraftStep,OrganizerStep,SignInStep} from './account-steps.jsx';
+import {clearTournamentDraft,hasTournamentContent,moveDraftToAccount,readTournamentDraft,writeTournamentDraft} from '../../lib/tournament-draft.js';
 import {qrPath} from '../../lib/qr-path.js';
 import {GroupTables,Places,contextOf,stageLabel} from '../turniri/tournament-views.jsx';
 import {ScoreEntry} from '../turniri/score-entry.jsx';
@@ -20,10 +22,10 @@ const EMPTY={id:'',organization_id:'',title:'',sport:'basket3x3',format:'round_r
  settings:{courts:['A','B'],start:'10:00',slot:15,rest:15,blocks:[],third:true,advance:2,rest_places:true}};
 // Usual numbers going on: the group winners to a final group, two per group to a bracket.
 const ADVANCE={groups_final:1,groups_knockout:2};
-const DRAFT=userId=>'meets_tournament_draft_v1:'+(userId||'guest');
 const API='/api/tournaments';
+// Reading localStorage itself can throw (blocked site data); the draft functions take null.
+function device(){try{return window.localStorage;}catch{return null;}}
 
-function readDraft(userId){try{return JSON.parse(localStorage.getItem(DRAFT(userId))||'null');}catch{return null;}}
 function snapshot(t,teams,games){
  const {share_token,...rest}=t;
  return JSON.stringify([rest,teams,games.map(({home_score,away_score,details,...g})=>g)]);
@@ -79,10 +81,20 @@ function Wizard(){
  const [courtFilter,setCourtFilter]=useState('');
  const [invite,setInvite]=useState('');
  const loadedOnce=useRef(false);
+ // Without an account the wizard works the same; saving asks to sign in on this page.
+ // stage: edit, auth (sign in), choose (two unsaved tournaments), organizer (whose it is).
+ const [stage,setStage]=useState('edit');
+ const [older,setOlder]=useState(null);
+ const [stored,setStored]=useState(true);
+ const [blocked,setBlocked]=useState(false);
+ const opened=useRef(false),account=useRef(null),saveNext=useRef(false);
+ // Whose draft key the wizard writes: '' for a guest, null while it must not write.
+ const owner=useRef(null);
+ const guest=!session,userId=session?.user?.id||'';
 
  const writable=orgs.filter(o=>canWriteOrganization(o.role));
  const org=orgs.find(o=>o.id===t.organization_id)||null;
- const canSave=t.id?rights.edit:Boolean(org&&canWriteOrganization(org.role));
+ const canSave=t.id?rights.edit:true;
  const dirty=snapshot(t,teams,games)!==saved;
  const ctx={teams,games,sport:t.sport,places:t.settings.places||[]};
  const sport=sportOf(t.sport);
@@ -140,52 +152,124 @@ function Wizard(){
   setGroupCount(Math.max(1,Object.keys(groupsOf(got.teams||[])).length)||4);
   setSaved(snapshot(next,got.teams||[],got.games||[]));
  }
+ // A draft in the wizard. Its organizer and event are kept only when they come from this account.
+ function show(draft,organizationId=''){
+  const next={...EMPTY,...draft?.t,id:'',status:'draft',share_token:'',organization_id:organizationId,settings:{...EMPTY.settings,...draft?.t?.settings}};
+  if(draft&&draft.t.organization_id!==organizationId)next.submission_id='';
+  setT(next);setTeams(draft?.teams||[]);setGames(draft?.games||[]);
+  setCourtsInput(courtsText(next.settings.courts));
+  setGroupCount(Math.max(1,Object.keys(groupsOf(draft?.teams||[])).length)||4);
+  setSaved(snapshot({...EMPTY,organization_id:organizationId},[],[]));
+ }
+ async function readAccount(){
+  const list=await accountRequest('/api/organizer','list'),organizations=list.organizations||[];
+  setOrgs(organizations);setEvents(list.submissions||[]);
+  const choices=organizations.filter(o=>canWriteOrganization(o.role)),requested=params.get('org');
+  return {list,organizations,choices,organizationId:choices.some(o=>o.id===requested)?requested:choices.length===1?choices[0].id:''};
+ }
+ function openGuest(){
+  opened.current=true;owner.current='';
+  const draft=readTournamentDraft(device(),'');
+  show(draft);
+  if(draft)setNotice('Atjaunots nesaglabātais turnīrs šajā ierīcē.');
+ }
+ async function openAccount(){
+  opened.current=true;setStage('edit');setError('');
+  try{
+   const {list,organizations,choices,organizationId}=await readAccount();
+   account.current=userId;
+   const id=params.get('id');
+   if(id){
+    apply(await accountRequest(API,'get',{id}));
+    // A link may open one step, e.g. ?solis=rezultati from the tournament list.
+    const wanted=params.get('solis');if(STEPS.some(([key])=>key===wanted))setStep(wanted);
+    return;
+   }
+   const requested=params.get('org');
+   const mine=readTournamentDraft(device(),userId),guestDraft=readTournamentDraft(device(),'');
+   setBlocked(organizations.length>0&&!choices.length&&!mine&&!guestDraft);
+   // Started from an event (?event=…): its name, day and place, linked to it.
+   const fromEvent=(list.submissions||[]).find(e=>e.id===params.get('event')&&e.organization_id===organizationId);
+   if(fromEvent){
+    show({t:{organization_id:organizationId,submission_id:fromEvent.id,title:fromEvent.title||'',play_date:fromEvent.date_from||'',venue:fromEvent.venue_name||''}},organizationId);
+    owner.current=userId;
+    setNotice('Turnīrs būs piesaistīts pasākumam “'+(fromEvent.title||'')+'”: pasākuma lapā parādīsies saite uz grafiku un rezultātiem.');
+   }else if(guestDraft&&mine){
+    show(guestDraft,organizationId);setOlder(mine);setStage('choose');
+   }else if(guestDraft){
+    show(guestDraft,organizationId);
+    owner.current=moveDraftToAccount(device(),userId,guestDraft)?userId:'';
+    setNotice('Atjaunots nesaglabātais turnīrs šajā ierīcē.');
+   }else{
+    const usable=mine&&(!requested||mine.t.organization_id===requested);
+    openMine(usable?mine:null,choices,organizationId);
+    if(usable)setNotice('Atjaunots nesaglabātais turnīra melnraksts šajā ierīcē.');
+   }
+  }catch(e){setError(e.message);}
+ }
+ function openMine(draft,choices,organizationId){
+  show(draft,choices.some(o=>o.id===draft?.t.organization_id)?draft.t.organization_id:organizationId);
+  owner.current=userId;
+ }
+ // Signed in while a tournament is open here: it goes to the account and nothing is lost.
+ async function adopt(){
+  if(!hasTournamentContent({t,teams})){saveNext.current=false;await openAccount();return;}
+  setBusy(true);setError('');
+  try{
+   const {organizations,organizationId}=await readAccount();
+   account.current=userId;
+   const mine=readTournamentDraft(device(),userId),draft={t:{...t,organization_id:organizationId,submission_id:''},teams,games};
+   setT(draft.t);
+   if(mine){writeTournamentDraft(device(),'',draft);owner.current=null;setOlder(mine);setStage('choose');return;}
+   owner.current=moveDraftToAccount(device(),userId,draft)?userId:'';
+   const saving=saveNext.current;
+   await resume(organizations,organizationId);
+   if(!saving)setNotice('Pieslēgšanās veiksmīga. Turnīru vari turpināt un saglabāt.');
+  }catch(e){setStage('edit');setError(e.message);}
+  finally{setBusy(false);}
+ }
+ // Goes on with what signing in interrupted.
+ async function resume(list=orgs,organizationId=t.organization_id){
+  setStage('edit');
+  if(saveNext.current){saveNext.current=false;await save('',{list,organizationId});}
+ }
+ async function keepCurrent(){
+  owner.current=moveDraftToAccount(device(),userId,{t,teams,games})?userId:'';
+  setOlder(null);await resume();
+ }
+ function openOlder(){
+  saveNext.current=false;
+  openMine(older,writable,t.organization_id);
+  setOlder(null);setStage('edit');setStep('formats');
+  setNotice('Atvērts iepriekšējais turnīrs. Otrs paliek šajā ierīcē: to atvērsi, veidojot jaunu turnīru.');
+ }
+
  useEffect(()=>{
   if(!ready||loadedOnce.current)return;loadedOnce.current=true;
-  if(!session){setLoaded(true);return;}
-  (async()=>{
-   try{
-    const list=await accountRequest('/api/organizer','list');
-    setOrgs(list.organizations||[]);setEvents(list.submissions||[]);
-    const id=params.get('id');
-    if(id){
-     apply(await accountRequest(API,'get',{id}));
-     // A link may open one step, e.g. ?solis=rezultati from the tournament list.
-     const wanted=params.get('solis');if(STEPS.some(([key])=>key===wanted))setStep(wanted);
-    }
-    else{
-     const choices=(list.organizations||[]).filter(o=>canWriteOrganization(o.role));
-     const requested=params.get('org');
-     const orgId=choices.some(o=>o.id===requested)?requested:choices.length===1?choices[0].id:'';
-     const draft=readDraft(session.user?.id);
-     // Started from an event (?event=…): its name, day and place, linked to it.
-     const fromEvent=(list.submissions||[]).find(e=>e.id===params.get('event')&&e.organization_id===orgId);
-     if(fromEvent){
-      setT({...EMPTY,organization_id:orgId,submission_id:fromEvent.id,title:fromEvent.title||'',play_date:fromEvent.date_from||'',venue:fromEvent.venue_name||''});
-      setNotice('Turnīrs būs piesaistīts pasākumam “'+(fromEvent.title||'')+'”: pasākuma lapā parādīsies saite uz grafiku un rezultātiem.');
-     }else if(draft?.t&&(!requested||draft.t.organization_id===requested)){
-      setT({...EMPTY,...draft.t,id:'',organization_id:draft.t.organization_id||orgId});setTeams(draft.teams||[]);setGames(draft.games||[]);
-      setCourtsInput(courtsText(draft.t.settings?.courts||EMPTY.settings.courts));
-      setNotice('Atjaunots nesaglabātais turnīra melnraksts šajā ierīcē.');
-     }else setT({...EMPTY,organization_id:orgId});
-     setSaved(snapshot({...EMPTY,organization_id:orgId},[],[]));
-    }
-   }catch(e){setError(e.message);}
-   finally{setLoaded(true);}
-  })();
+  // A saved tournament and an event belong to an account: signing in comes first.
+  if(session)openAccount().finally(()=>setLoaded(true));
+  else{if(params.get('id')||params.get('event'))setStage('auth');else openGuest();setLoaded(true);}
  },[ready,session]);
+ // Signing in: here, or in another tab from the confirmation e-mail.
+ useEffect(()=>{
+  if(!loaded||!userId)return;
+  if(!opened.current){setLoaded(false);openAccount().finally(()=>setLoaded(true));}
+  else if(account.current===userId||t.id){account.current=userId;if(stage==='auth')resume();}
+  else adopt();
+ },[loaded,userId]);
 
  // A new tournament is kept on this device until it is saved.
  useEffect(()=>{
-  if(!loaded||t.id||!session)return;
-  const timer=setTimeout(()=>{try{if(t.title||teams.length)localStorage.setItem(DRAFT(session.user?.id),JSON.stringify({t,teams,games}));}catch{}},500);
+  if(!loaded||t.id||owner.current===null)return;
+  const timer=setTimeout(()=>{if(owner.current!==null)setStored(writeTournamentDraft(device(),owner.current,{t,teams,games}));},500);
   return()=>clearTimeout(timer);
  },[t,teams,games,loaded]);
  useEffect(()=>{
-  const warn=e=>{if(dirty&&canSave){e.preventDefault();e.returnValue='';}};
+  // A guest's tournament is kept in this browser, so leaving loses nothing.
+  const warn=e=>{if(dirty&&(guest?!stored:canSave)){e.preventDefault();e.returnValue='';}};
   window.addEventListener('beforeunload',warn);
   return()=>window.removeEventListener('beforeunload',warn);
- },[dirty,canSave]);
+ },[dirty,canSave,guest,stored]);
 
  const set=(key,value)=>setT(v=>({...v,[key]:value}));
  const setSetting=(key,value)=>setT(v=>({...v,settings:{...v.settings,[key]:value}}));
@@ -291,20 +375,52 @@ function Wizard(){
  }
 
  // Saving
- async function save(status){
-  setBusy(true);setError('');setNotice('');
+ function askSignIn(){
+  saveNext.current=true;
+  if(!t.id&&owner.current!==null)setStored(writeTournamentDraft(device(),owner.current,{t,teams,games}));
+  setStage('auth');
+ }
+ // list and organizationId: just read or made, not yet in the state of this render.
+ async function save(status,{list=orgs,organizationId=t.organization_id}={}){
+  setError('');setNotice('');
+  // An event belongs to its organizer.
+  const next={...t,organization_id:organizationId,submission_id:organizationId===t.organization_id?t.submission_id:'',status:status||t.status};
+  try{cleanTournament({...next,teams,games});}
+  catch(e){setStage('edit');setError(e.message);if(String(t.title).trim().length<3)setStep('pamati');return;}
+  const signedIn=currentSession()?.user?.id;
+  if(!signedIn){askSignIn();return;}
+  if(!t.id){
+   if(account.current!==signedIn){saveNext.current=true;await adopt();return;}
+   if(!list.some(o=>o.id===organizationId&&canWriteOrganization(o.role))){setStage('organizer');return;}
+  }
+  setBusy(true);
   try{
-   const next={...t,status:status||t.status};
-   cleanTournament({...next,teams,games});
    const r=await accountRequest(API,'save',{tournament:next,teams,games});
    trackStep('tournament_save',{first:!t.id});
    if(next.status==='published'&&t.status!=='published')trackStep('tournament_publish');
    if(!t.id){
-    try{localStorage.removeItem(DRAFT(session?.user?.id));}catch{}
+    if(owner.current!==null)clearTournamentDraft(device(),owner.current);
+    owner.current=null;
     window.history.replaceState(null,'','/registre-turnira?id='+r.id);
+    setT(v=>({...v,id:r.id}));
    }
    apply(await accountRequest(API,'get',{id:r.id}));
+   setStage('edit');
    setNotice(status==='published'?'Turnīrs publicēts. Saite un QR kods ir gatavi.':status==='draft'&&t.status==='published'?'Turnīrs vairs nav publisks.':'Saglabāts.');
+  }catch(e){if(e.status===401){askSignIn();return;}setStage('edit');setError(e.message);}
+  finally{setBusy(false);}
+ }
+ function chooseOrganizer(organizationId){set('organization_id',organizationId);save('',{organizationId});}
+ // The first organizer: only its name is asked, the profile can be filled in later.
+ async function createOrganizer(name){
+  setBusy(true);setError('');
+  try{
+   const {item}=await accountRequest('/api/organizer','createOrganization',{name,kind:'organizer'});
+   if(!item?.id)throw Error('Rīkotāju neizdevās izveidot.');
+   trackStep('org_create',{from:'tournament'});
+   const list=[...orgs,item];
+   setOrgs(list);set('organization_id',item.id);
+   await save('',{list,organizationId:item.id});
   }catch(e){setError(e.message);}
   finally{setBusy(false);}
  }
@@ -349,11 +465,19 @@ function Wizard(){
   catch(e){setError(e.message);setBusy(false);}
  }
 
- if(!loaded)return <ProfileShell mode="organizer"><div className="org-skeleton" role="status" aria-label="Ielādē turnīru"><span className="org-skeleton-line wide"/><span className="org-skeleton-block"/></div></ProfileShell>;
- if(!session)return <ProfileShell mode="organizer"><section className="org-workspace"><div className="org-empty-state"><h1>Turnīrs</h1><p>Lai veidotu turnīru, pieslēdzies meets.lv kontam.</p><Link className="button primary" href="/profils">Pieslēgties →</Link></div></section></ProfileShell>;
- if(!t.id&&!writable.length)return <ProfileShell mode="organizer"><section className="org-workspace"><div className="org-empty-state"><h1>Jauns turnīrs</h1>
-  <p>{orgs.length?'Turnīrus veido rīkotāja komanda ar lomu “Rīkotājs” vai augstāku. Tev uzticētos turnīrus atradīsi rīkotāja pārskatā.':'Turnīru veido rīkotājs. Vispirms izveido rīkotāja profilu.'}</p>
-  <Link className="button primary" href={orgs.length?'/organizators':'/organizators?new=1'}>{orgs.length?'Uz rīkotāja pārskatu':'Izveidot rīkotāju'}</Link></div></section></ProfileShell>;
+ // Signed in, the wizard is part of the organizer's area; without an account it is a page of its own.
+ const frame=content=>session!==null?<ProfileShell mode="organizer" activeOrganization={org} compact>{content}</ProfileShell>:content;
+ if(!loaded)return frame(<div className="org-skeleton" role="status" aria-label="Ielādē turnīru"><span className="org-skeleton-line wide"/><span className="org-skeleton-block"/></div>);
+ if(stage==='auth'||guest&&t.id){
+  const back=opened.current&&!t.id?()=>{saveNext.current=false;setStage('edit');}:null;
+  return <SignInStep title={back?'Pieslēdzies, lai saglabātu':'Pieslēdzies, lai turpinātu'} onBack={back}
+   intro={back?(stored?'Turnīrs paliek šajā ierīcē, un pēc pieslēgšanās to saglabāsim tavā kontā.':'Neaizver šo lapu: pārlūks turnīru šajā ierīcē neglabā.'):dirty&&t.id?'Nesaglabātās izmaiņas paliek šajā lapā.':'Saglabātie turnīri ir tavā kontā.'}/>;
+ }
+ if(stage==='choose'&&older)return frame(<ChooseDraftStep current={{t,teams,games}} older={older} onKeep={keepCurrent} onOpenOlder={openOlder}/>);
+ if(stage==='organizer')return frame(<OrganizerStep choices={writable} member={orgs.length>0} busy={busy} error={error} onChoose={chooseOrganizer} onCreate={createOrganizer} onBack={()=>{setError('');setStage('edit');}}/>);
+ if(!t.id&&blocked)return <ProfileShell mode="organizer"><section className="org-workspace"><div className="org-empty-state"><h1>Jauns turnīrs</h1>
+  <p>Turnīrus veido rīkotāja komanda ar lomu “Rīkotājs” vai augstāku. Tev uzticētos turnīrus atradīsi rīkotāja pārskatā.</p>
+  <Link className="button primary" href="/organizators">Uz rīkotāja pārskatu</Link></div></section></ProfileShell>;
 
  const stepIndex=STEPS.findIndex(([k])=>k===step);
  const needsSaved=key=>['rezultati','saites'].includes(key)&&!t.id;
@@ -361,13 +485,13 @@ function Wizard(){
  const publicLink=origin+'/turniri/'+t.share_token;
  const courts=t.settings.courts;
  const readOnly=!canSave;
- const backHref='/organizators?'+(t.organization_id?'org='+t.organization_id+'&':'')+'panel=tournaments';
+ const backHref=guest?'/turniri':'/organizators?'+(t.organization_id?'org='+t.organization_id+'&':'')+'panel=tournaments';
 
- return <ProfileShell mode="organizer" activeOrganization={org} compact><section className="org-workspace tn-wizard">
+ return frame(<section className="org-workspace tn-wizard">
   <header className="ev-head tn-wizard-head">
    <Link className="ev-back" href={backHref}>← Turnīri</Link>
    <h1>{t.id?t.title||'Turnīrs':'Jauns turnīrs'}</h1>
-   <span className={'tn-save-state'+(dirty&&canSave?' is-dirty':'')} role="status">{readOnly?'Tikai skatīšanai':busy?'Saglabā…':dirty?'Nesaglabātas izmaiņas':t.id?(t.status==='published'?'Publicēts':'Melnraksts · saglabāts'):''}</span>
+   <span className={'tn-save-state'+(dirty&&canSave&&!(guest&&stored)?' is-dirty':'')} role="status">{readOnly?'Tikai skatīšanai':busy?'Saglabā…':guest?(!hasTournamentContent({t,teams})?'':stored?'Glabājas šajā ierīcē':'Nav saglabāts'):dirty?'Nesaglabātas izmaiņas':t.id?(t.status==='published'?'Publicēts':'Melnraksts · saglabāts'):''}</span>
   </header>
 
   <nav className="tn-steps" aria-label="Turnīra soļi"><ol>{STEPS.map(([key,label],i)=><li key={key}>
@@ -377,6 +501,7 @@ function Wizard(){
 
   {error&&<p className="meets-inline-error" role="alert">{error}</p>}
   {notice&&<p className="meets-organizer-success" role="status">{notice}</p>}
+  {guest&&step==='formats'&&<p className="tn-guest-note">{stored?'Sāc bez konta. Turnīrs glabājas šajā ierīcē, un kontu prasīsim, kad gribēsi to saglabāt.':'Pārlūks šo turnīru neglabā. Saglabā to kontā, pirms aizver lapu.'}</p>}
   {readOnly&&t.id&&<p className="tn-note">Tev ir tiesības šo turnīru skatīt, bet ne labot.</p>}
 
   <fieldset className="tn-step-body" disabled={readOnly&&!['rezultati','saites'].includes(step)}>
@@ -433,17 +558,17 @@ function Wizard(){
     <label>Datums<input type="date" value={t.play_date} onChange={e=>set('play_date',e.target.value)}/></label>
     <label>Norises vieta<input value={t.venue} maxLength={200} placeholder="Piem., Mārupes sporta komplekss" onChange={e=>set('venue',e.target.value)}/></label>
    </div>
-   <label>Saistītais pasākums <small>(neobligāti — turnīra lapā būs saite uz pasākumu, pasākuma lapā uz turnīru)</small><select value={t.submission_id} onChange={e=>set('submission_id',e.target.value)}>
+   {!guest&&<label>Saistītais pasākums <small>(neobligāti — turnīra lapā būs saite uz pasākumu, pasākuma lapā uz turnīru)</small><select value={t.submission_id} onChange={e=>set('submission_id',e.target.value)}>
     <option value="">Nav saistīts</option>
     {events.filter(e=>e.organization_id===t.organization_id&&!['cancelled','declined'].includes(e.status)).map(e=><option key={e.id} value={e.id}>{e.title} · {submissionDateLabel(e)}</option>)}
-   </select></label>
+   </select></label>}
    <label className="org-public-choice"><input type="checkbox" checked={t.youth} onChange={e=>set('youth',e.target.checked)}/><span><strong>Bērnu turnīrs</strong>
     <small>{t.youth?'Publiskajā lapā redzams tikai grafiks. Rezultātus un tabulas redz rīkotājs un laukumu sekretāri.':'Rezultāti un tabulas būs redzami publiski. Ieslēdz, ja jaunāko grupu rezultātus nepublicē.'}</small></span></label>
   </div>}
 
   {step==='komandas'&&<div className="org-panel tn-form">
    <div className="tn-paste">
-    <label>Ielīmē komandas<textarea rows={4} value={paste} onChange={e=>setPaste(e.target.value)} placeholder={'RBS Centrs 1, Jānis Melngailis\nVentspils Spars, Ričards Vitoļskis\nOgres Lāči'}/></label>
+    <label>Ielīmē komandas<textarea rows={4} value={paste} onChange={e=>setPaste(e.target.value)} placeholder={'Lūši, Anna Kalniņa\nVilki, Jānis Ozols\nLāči'}/></label>
     <small>Katra komanda savā rindā. Treneri var ierakstīt aiz komata — viena trenera komandām spēles neliks vienā laikā.</small>
     <button type="button" className="button compact" onClick={addPasted} disabled={!paste.trim()}>Pievienot sarakstam</button>
    </div>
@@ -601,7 +726,7 @@ function Wizard(){
    {canSave&&<button type="button" className={'button'+(dirty?' primary':'')} disabled={busy||!dirty&&Boolean(t.id)} onClick={()=>save()}>{busy?'Saglabā…':'Saglabāt'}</button>}
    {stepIndex<STEPS.length-1&&<button type="button" className="button" disabled={needsSaved(STEPS[stepIndex+1][0])} title={needsSaved(STEPS[stepIndex+1][0])?'Vispirms saglabā':undefined} onClick={()=>{setStep(STEPS[stepIndex+1][0]);window.scrollTo({top:0});}}><span className="tn-wide">{STEPS[stepIndex+1][1]}</span><span className="tn-narrow">Tālāk</span> →</button>}
   </div>
- </section></ProfileShell>;
+ </section>);
 }
 
 // The event that shows the tournament on the map: where it is now and what is still missing.

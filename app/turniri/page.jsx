@@ -29,6 +29,7 @@ export default function TournamentsDoor(){
  return <DoorPage door="turniri" eyebrow="Turnīriem" title={['Tavs turnīrs','visiem telefonā']}
   lead="Ieraksti komandas, un spēļu grafiks sastādās pats. Tabulas mainās, tiklīdz ievadi rezultātu."
   actions={<DoorActions door="turniri" href="/registre-turnira" label="Izveidot turnīru" secondHref="/turniri/paraugs" secondLabel="Apskatīt paraugu"/>}
+  note="Sāc bez konta. To prasīsim, kad gribēsi turnīru saglabāt."
   plate={<div className="tn-page door-tournament">
    <PlateHead title={data.title} text="Basketbols 3x3 · 8 komandas"/>
    <h2>Notiek tagad</h2>

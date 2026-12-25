@@ -43,6 +43,9 @@ Next.js 16 App Router + React 19 (plain JavaScript), Supabase (project `MEETS 2`
 - They are fully static (no ISR). The tournaments on `/turniri` are read in the browser from `/api/tournament-events` (the CDN keeps it six hours; `lib/tournament-list.js`: Latvia, no youth, hidden under three).
 - `/turniri` is indexed, everything below it is not: `noindexSource` (lib/seo.js) makes the header rule `/turniri/:path+`. The sample `/turniri/paraugs` and the plates use invented data (`lib/tournament-demo.js`, `lib/venue-demo.js`), never a real venue or team.
 
+- The tournament wizard `/registre-turnira` works without an account. The unsaved tournament is kept in the browser (`lib/tournament-draft.js`: a guest key and one per account); "Saglabāt" signs in on the same page, asks only for the organizer's name when there is none, and then saves through `meets_tournament_save`. An account's own unsaved draft is never replaced without asking. `/profils` shows "Turpināt turnīru" while a draft waits (the confirmation e-mail and Google lead there). Publishing, court links and invitations need a saved tournament.
+- The public tournament page ends with links to the map around the linked event's place (`nearbyMapHref`) and to `/turniri`; links only, also for youth tournaments.
+
 ## Venue class schedule
 
 - "Nodarbību grafiks" of a venue (`/vietas/[id]`, first tab when published) is one document per venue in `meets_venue_schedules`: `draft` (the organizer's team) and `published` (visitors). Its shape and all rules are pure functions in `lib/venue-schedule.js`, shared by the editor `/registre-vietu/grafiks?venue=<id>`, `/api/venue-schedule` and the page. Classes are not events: never in the catalogue, on the map or in the sitemap.
