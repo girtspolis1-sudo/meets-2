@@ -11,18 +11,18 @@
 import {dayMonth,nearTime,placeName,sameTitle,sentences,text,withoutContacts} from './city-events.js';
 import {hiddenByImport,missingEvents} from './fienta.js';
 
-const oneLine=v=>text(v).replace(/\s+/g,' ').trim();
+export const oneLine=v=>text(v).replace(/\s+/g,' ').trim();
 const plain=v=>oneLine(v).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 const slug=v=>plain(v).replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
-const pad=n=>String(n).padStart(2,'0');
-const minutes=t=>Number(t.slice(0,2))*60+Number(t.slice(3,5));
+export const pad=n=>String(n).padStart(2,'0');
+export const minutes=t=>Number(t.slice(0,2))*60+Number(t.slice(3,5));
 const RIGA='Rīgas valstspilsēta';
 // The audience "Ģimenēm ar bērniem" reads this label (lib/home-category-filters.js).
 export const FAMILY_TAG='Pasākums bērniem';
-const SOLD_OUT=/izpārdot/i;
-const CANCELLED=/(?<!\p{L})(?:atcelt|pārcelt)(?:s|a|i|as)?(?!\p{L})/iu;
+export const SOLD_OUT=/izpārdot/i;
+export const CANCELLED=/(?<!\p{L})(?:atcelt|pārcelt)(?:s|a|i|as)?(?!\p{L})/iu;
 
-const clocks=value=>[...oneLine(value).matchAll(/(?<!\d)(\d{1,2}):(\d{2})(?!\d)/g)].filter(m=>Number(m[1])<24).map(m=>pad(m[1])+':'+m[2]);
+export const clocks=value=>[...oneLine(value).matchAll(/(?<!\d)(\d{1,2}):(\d{2})(?!\d)/g)].filter(m=>Number(m[1])<24).map(m=>pad(m[1])+':'+m[2]);
 // "2h 45min", "1h", "1 h 15" or "50min" after 13:00 -> 15:45; nothing when the show would end after midnight.
 export function endTime(start,length){
  const v=String(length||''),h=Number(v.match(/(\d+)\s*h/)?.[1]||0),m=Number(v.match(/(\d+)\s*min/)?.[1]||v.match(/\d\s*h\s*(\d{1,2})(?!\d)/)?.[1]||0);
@@ -33,7 +33,7 @@ export function endTime(start,length){
 
 const NO_PRICE={price_status:'unknown',price_text:null,price_min:null,price_max:null};
 const TICKETS={...NO_PRICE,price_status:'paid'}; // tickets are sold, the list gives no amount
-const FREE={...NO_PRICE,price_status:'free',price_text:'Bezmaksas'};
+export const FREE={...NO_PRICE,price_status:'free',price_text:'Bezmaksas'};
 function amounts(list){
  const n=list.filter(v=>v>0);
  if(!n.length)return NO_PRICE;
@@ -45,7 +45,7 @@ export const priceRange=value=>amounts([...oneLine(value).matchAll(/\d+(?:[.,]\d
 
 // path: the page of the show, which with the day makes the import key. about: what the list itself says of
 // the show, for the summary. page: whether the address is the show's own page.
-const entry=({path,dateTo,...o})=>({key:path.replace(/\/+$/,'')+(dateTo&&dateTo>o.dateFrom?'':':'+o.dateFrom),dateTo:dateTo||o.dateFrom,timeFrom:null,timeTo:null,
+export const entry=({path,dateTo,...o})=>({key:path.replace(/\/+$/,'')+(dateTo&&dateTo>o.dateFrom?'':':'+o.dateFrom),dateTo:dateTo||o.dateFrom,timeFrom:null,timeTo:null,
  category:'Teātris',tags:[],about:'',page:true,...NO_PRICE,soldOut:false,cancelled:false,municipality:null,...o});
 const kindOf=title=>/koncert/i.test(title)?'Koncerts':/ekskursij/i.test(title)?'Ekskursija':'Teātris';
 
@@ -429,8 +429,8 @@ export function placeAt(town,name,street=null){
 
 // The text of a show's page as a short summary (with a link to the page): whole sentences, without credits,
 // headings, contacts and the quotation (of the book or of a review) many Dailes pages begin with.
-const paragraphs=html=>[...String(html||'').matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi)].map(m=>oneLine(m[1])).filter(Boolean);
-function between(html,from,to){
+export const paragraphs=html=>[...String(html||'').matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi)].map(m=>oneLine(m[1])).filter(Boolean);
+export function between(html,from,to){
  const s=String(html||'').replace(/<(script|style|svg)[\s\S]*?<\/\1>/gi,' '),a=s.search(from);
  if(a<0)return '';
  const rest=s.slice(a),b=rest.slice(1).search(to);
@@ -449,7 +449,7 @@ function cut(value,max){
  if(value.length<=max)return value;
  return out.length>=max/2?out:value.slice(0,max).replace(/\s+\S*$/,'').replace(/[\s,;:–—-]+$/,'')+'…';
 }
-function shorten(paragraphs,max){
+export function shorten(paragraphs,max){
  const kept=[];
  let quoted=false;
  for(const p of paragraphs){
@@ -594,7 +594,10 @@ export const showOf=(importKey,domain)=>String(importKey||'').slice(domain.lengt
 // The same performance from another source: that day at one of its hours (an hour apart at most), most words
 // of the titles and a word of the place. "Riekstkodis" at the opera and in VEF Kultūras pils are two, and so
 // are the premiere and a company's evening around it ("Theatre Night at Dailes Theatre: …").
-const PLACE_NOISE=new Set(['teatris','teatra','kulturas','muzikas','nams','pils','centrs','zale','liela','maza','jauna','riga','rigas','latvijas','iela','bulvaris','gatve','baznica','koncertzale','krisjana']);
+const PLACE_NOISE=new Set(['teatris','teatra','kulturas','muzikas','nams','pils','centrs','zale','liela','maza','jauna','riga','rigas','latvijas','iela','bulvaris','gatve','baznica','koncertzale','krisjana',
+ // In Estonian and Lithuanian.
+ 'rahvamaja','kultuurimaja','kultuurikeskus','kogukonnamaja','kontserdimaja','teatrimaja','muusika','kirik','klubi','kool','muuseum','raamatukogu','keskraamatukogu','spordihall','spordihoone','vald','linn','kula','mnt',
+ 'kulturos','centras','namai','bendruomenes','biblioteka','muziejus','miesto','aikste','baznycia','teatras']);
 const wordsOf=(v,min)=>new Set(plain(v).split(/[^a-z0-9]+/).filter(w=>w.length>=min));
 function sameShow(a,b){
  const x=wordsOf(a,4),y=wordsOf(b,4),shared=[...x].filter(w=>y.has(w)).length;

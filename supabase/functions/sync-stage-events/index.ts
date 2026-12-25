@@ -1,6 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import {addMonthsIso,fetchText,inBatches,q,rigaToday,wantsDry} from "../_shared/sports-import.ts";
 import {HIDE_FLAGS} from "../_shared/fienta.js";
+import {ABROAD_SITES} from "../_shared/abroad-events.js";
 import {FAMILY_TAG,STAGE_SITES,aboutShow,brokenMonth,keysOf,placeDiffers,placeOf,planRun,sameLetters,showOf,spelledTitle,twinOf,withHours,withoutHours} from "../_shared/stage-events.js";
 
 // Programmes of theatres, concert halls and concert organisers from their own sites (_shared/stage-events.js), one
@@ -13,6 +14,7 @@ import {FAMILY_TAG,STAGE_SITES,aboutShow,brokenMonth,keysOf,placeDiffers,placeOf
 const COMMIT="stage-events-v1-3month";
 const WRITE_LIMIT=150,PAGE_LIMIT=50,CHUNK=50;
 const NOTE={sold:"izpārdots",gone:"vairs nav repertuārā",cancelled:"atcelts",back:"biļetes atkal pieejamas"};
+const SITES:Record<string,any>={...STAGE_SITES,...ABROAD_SITES};
 const enc=encodeURIComponent;
 const addDays=(iso:string,n:number)=>new Date(Date.parse(iso+"T12:00:00Z")+n*86400000).toISOString().slice(0,10);
 const pause=(ms:number)=>new Promise(done=>setTimeout(done,ms));
@@ -40,7 +42,7 @@ async function readList(site:any,today:string,windowTo:string){
   if(!found.length&&r.month)emptyMonths.push(r.month);
   items.push(...found);
   // A list in pages names the next one; it is read only from the same site.
-  const next=site.next?.(body);
+  const next=site.next?.(body,r.url);
   if(next&&new URL(next).host===new URL(r.url).host)requests.push({url:next});
  }
  if(!items.length)throw new Error(site.domain+": sarakstā nav neviena ieraksta");
@@ -64,14 +66,15 @@ const SELECT="id,import_key,status,title,description,date_from,date_to,time_from
  +"price_status,price_text,quality_flags,event_locations(venue_name,address_raw,verified_at,location_source)";
 const storedEvents=(prefix:string,today:string)=>q("events?import_key=like."+enc(prefix+":*")+"&date_to=gte."+today+"&select="+SELECT+"&order=date_from&limit=1000");
 
-// Events of other sources on the days of the new ones, in the same municipalities.
-async function otherEvents(prefix:string,items:any[],townOf:(i:any)=>number|null){
+// Events of other sources on the days of the new ones, in the same municipalities or the same country abroad.
+async function otherEvents(prefix:string,items:any[],townOf:(i:any)=>number|null,country?:string){
  const dates=[...new Set(items.map(i=>i.dateFrom))].sort(),towns=[...new Set(items.map(townOf).filter(Boolean))],out:any[]=[];
- for(let n=0;towns.length&&n<dates.length;n+=10){
+ for(let n=0;(country||towns.length)&&n<dates.length;n+=10){
   // Those that begin on one of the days, and those of a few days that began a little earlier.
   const days=dates.slice(n,n+10),early=addDays(days[0],-14);
   const rows=await q("events?or=(date_from.in.("+days.join(",")+"),and(date_from.gte."+early+",date_from.lt."+days[days.length-1]+",date_to.gte."+days[0]+",schedule_type.neq.single_day))"
-   +"&status=neq.archived&import_key=not.like."+enc(prefix+":*")+"&select=id,title,date_from,date_to,time_from,time_text_raw,event_locations!inner(venue_name)&event_locations.municipality_id=in.("+towns.join(",")+")&limit=1000");
+   +"&status=neq.archived&import_key=not.like."+enc(prefix+":*")+"&select=id,title,date_from,date_to,time_from,time_text_raw,event_locations!inner(venue_name)&event_locations."
+   +(country?"country_code=eq."+country:"municipality_id=in.("+towns.join(",")+")")+"&limit=1000");
   out.push(...rows.map((r:any)=>({...r,venue_name:placeOf(r)?.venue_name||null})));
  }
  return out;
@@ -121,11 +124,11 @@ async function run(name:string,site:any,today:string,windowTo:string,dry:boolean
   if(broken)throw new Error(site.domain+": "+broken+" saraksts ir tukšs, bet šī mēneša pasākumi ir saglabāti");
   const plan:any=planRun(items,stored,{domain:keys,today,windowTo});
   const byKey=new Map<string,any>(stored.map((s:any)=>[s.import_key,s])),storedOf=(i:any)=>byKey.get(keys+":"+i.key);
-  const names=[...new Set([site.municipality,...items.map(i=>i.municipality).filter(Boolean)])];
-  const ids=new Map<string,number>((await q("municipalities?name=in.("+names.map(n=>enc('"'+n+'"')).join(",")+")&select=id,name")).map((m:any)=>[m.name,m.id]));
+  const names=[...new Set([site.municipality,...items.map(i=>i.municipality)].filter(Boolean))];
+  const ids=new Map<string,number>(!names.length?[]:(await q("municipalities?name=in.("+names.map(n=>enc('"'+n+'"')).join(",")+")&select=id,name")).map((m:any)=>[m.name,m.id]));
   // A town that is not on the parser's list may be abroad: its municipality is left to the review.
-  const townOf=(i:any)=>i.elsewhere?null:ids.get(i.municipality||site.municipality)??null;
-  const others=await otherEvents(keys,plan.create,townOf);
+  const townOf=(i:any)=>i.elsewhere||site.country?null:ids.get(i.municipality||site.municipality)??null;
+  const others=await otherEvents(keys,plan.create,townOf,site.country);
   const twins=plan.create.map((i:any)=>[i,twinOf(i,others)]).filter((t:any)=>t[1]),twin=new Set(twins.map((t:any)=>t[0]));
   const fresh=plan.create.filter((i:any)=>!twin.has(i)),changed=[...plan.restore,...plan.update];
   const counts={listed:plan.listed,new:fresh.length,changed:plan.update.length,back:plan.restore.length,unchanged:plan.unchanged.length,kept:plan.kept.length,unread:plan.unread.length,
@@ -143,8 +146,8 @@ async function run(name:string,site:any,today:string,windowTo:string,dry:boolean
   await q("import_runs?id=eq."+rid,{method:"PATCH",body:JSON.stringify({expected_count:plan.listed})});
   const retitled=changed.filter((i:any)=>!sameLetters(storedOf(i).title,i.title));
   const shows=await readShows(site,[...retitled,...fresh],stored,PAGE_LIMIT);
-  const place=(i:any)=>({venue_name:(i.venue||site.domain).slice(0,250),address_raw:i.address,country_code:i.elsewhere?null:"LV",municipality_id:townOf(i),
-   source_municipality_id:townOf(i),location_basis:site.domain+" repertuārs",location_source:i.url});
+  const place=(i:any)=>({venue_name:(i.venue||site.domain).slice(0,250),address_raw:i.address,country_code:i.elsewhere?null:site.country||"LV",municipality_id:townOf(i),
+   source_municipality_id:townOf(i),location_basis:site.domain+(site.country?" kalendārs":" repertuārs"),location_source:i.url});
   const link=(id:string,i:any)=>({event_id:id,source_id:source.id,source_url:i.url,retrieved_on:today,details_checked:true});
 
   // Changed events and those with tickets again.
@@ -181,7 +184,7 @@ async function run(name:string,site:any,today:string,windowTo:string,dry:boolean
    if(family)await upsert("event_categories?on_conflict=event_id,category_id",rows.filter(([,i]:any)=>i.tags.includes(FAMILY_TAG)).map(([id]:any)=>({event_id:id,category_id:family})),"ignore-duplicates");
    // The place last: with a known address it gives the event its point at once.
    await upsert("event_locations?on_conflict=event_id",rows.map(([id,i]:any)=>({event_id:id,...place(i),location_precision:"unresolved",
-    location_note:"Pasākums no teātra vai koncertu rīkotāja vietnes; kartes punkts jāapstiprina."})));
+    location_note:site.country?"Pasākums no ārzemju kalendāra; kartes punkts jāapstiprina.":"Pasākums no teātra vai koncertu rīkotāja vietnes; kartes punkts jāapstiprina."})));
    created+=added.length;
   }
 
@@ -208,7 +211,7 @@ async function run(name:string,site:any,today:string,windowTo:string,dry:boolean
 
 Deno.serve(async(req)=>{
  const body=await req.json().catch(()=>({})),dry=wantsDry(req)||body?.dryRun===true;
- const name=String(body?.site||""),site=Object.hasOwn(STAGE_SITES,name)?(STAGE_SITES as any)[name]:null;
+ const name=String(body?.site||""),site=Object.hasOwn(SITES,name)?SITES[name]:null;
  const today=rigaToday(),windowTo=addMonthsIso(today,3);
  if(dry&&body?.raw===true&&(site||Object.hasOwn(RAW_ONLY,name))){
   try{
@@ -216,7 +219,7 @@ Deno.serve(async(req)=>{
    return Response.json({site:name,ok:true,dryRun:true,length:text.length,raw:text.slice(from,from+20000)});
   }catch(e){return Response.json({site:name,ok:false,dryRun:true,error:String(e)},{status:500});}
  }
- if(!site)return Response.json({ok:false,error:"Norādi vietni (site): "+Object.keys(STAGE_SITES).join(", ")},{status:400});
+ if(!site)return Response.json({ok:false,error:"Norādi vietni (site): "+Object.keys(SITES).join(", ")},{status:400});
  const result=await run(name,site,today,windowTo,dry);
  return Response.json(result,{status:result.ok?200:500});
 });
