@@ -125,15 +125,15 @@
 @media(max-height:760px) and (min-width:601px){.meets-profile-auth>h1{font-size:34px;margin-bottom:8px}}
 @media(max-height:760px) and (min-width:601px){.meets-profile-auth>.meets-auth-intro{margin-bottom:11px}}
 
-.meets-profile-auth .meets-auth-google-area{display:grid;gap:8px}
-.meets-profile-auth .meets-auth-google{display:flex;align-items:center;justify-content:center;gap:10px;min-height:48px;border-radius:11px;border:1px solid var(--migla);background:white;color:var(--tinte);font:inherit;font-size:15px;font-weight:650;cursor:pointer;width:100%;padding:8px 12px}
-.meets-profile-auth .meets-auth-google:hover{background:var(--sniegs);border-color:var(--beidzies)}
-.meets-profile-auth .meets-auth-google:focus-visible{outline:3px solid var(--tinte);outline-offset:2px}
-.meets-profile-auth .meets-auth-google:disabled{cursor:progress;opacity:.75}
-.meets-profile-auth .meets-google-mark{flex:none}
+:is(.meets-profile-auth,.quick-flow-auth) .meets-auth-google-area{display:grid;gap:8px}
+:is(.meets-profile-auth,.quick-flow-auth) .meets-auth-google{display:flex;align-items:center;justify-content:center;gap:10px;min-height:48px;border-radius:11px;border:1px solid var(--migla);background:white;color:var(--tinte);font:inherit;font-size:15px;font-weight:650;cursor:pointer;width:100%;padding:8px 12px}
+:is(.meets-profile-auth,.quick-flow-auth) .meets-auth-google:hover{background:var(--sniegs);border-color:var(--beidzies)}
+:is(.meets-profile-auth,.quick-flow-auth) .meets-auth-google:focus-visible{outline:3px solid var(--tinte);outline-offset:2px}
+:is(.meets-profile-auth,.quick-flow-auth) .meets-auth-google:disabled{cursor:progress;opacity:.75}
+:is(.meets-profile-auth,.quick-flow-auth) .meets-google-mark{flex:none}
 
-.meets-profile-auth .meets-auth-divider{display:flex;align-items:center;gap:12px;color:var(--teksts-2);font-size:12px;margin:4px 0}
-.meets-profile-auth .meets-auth-divider:before,.meets-profile-auth .meets-auth-divider:after{content:"";height:1px;background:var(--migla);flex:1}
+:is(.meets-profile-auth,.quick-flow-auth) .meets-auth-divider{display:flex;align-items:center;gap:12px;color:var(--teksts-2);font-size:12px;margin:4px 0}
+:is(.meets-profile-auth,.quick-flow-auth) .meets-auth-divider:before,:is(.meets-profile-auth,.quick-flow-auth) .meets-auth-divider:after{content:"";height:1px;background:var(--migla);flex:1}
 @media(max-height:760px) and (min-width:601px){.meets-profile-auth .meets-auth-google-area{gap:4px}}
 @media(max-height:760px) and (min-width:601px){.meets-profile-auth .meets-auth-google{min-height:42px}}
 body:has(.meets-profile-auth:not(.meets-guest-auth)) footer{display:none}
@@ -318,3 +318,11 @@ body:has(.meets-profile-auth:not(.meets-guest-auth)) .meets-auth-inline-alert{ma
 /* /sekosana "Komandas": each team with its next games under it. */
 .following-team{flex-wrap:wrap}
 .following-team>.following-team-games{flex:1 1 100%;margin:8px 0 0}
+
+/* "Turpināt turnīru" on /profils: a tournament made here before signing in. */
+.meets-draft-card{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px;margin:0 0 16px;padding:16px 18px;border:1px solid var(--migla);border-radius:16px;background:white}
+.meets-draft-card div{display:grid;gap:2px;min-width:0}
+.meets-draft-card strong{font-size:17px;overflow-wrap:anywhere}
+.meets-draft-card span{font-size:14px;color:var(--teksts-2)}
+.meets-auth-demo{margin:14px 0 0;font-size:14px;color:var(--teksts-2)}
+.meets-auth-demo a{color:var(--karmins);font-weight:700;text-decoration:underline;text-underline-offset:3px}

@@ -591,6 +591,29 @@ for(const width of [360,390]){
  await p.close();
 }
 
+// The wizard without an account: kept in the browser, and saving asks to sign in on the page.
+{
+ const p=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});
+ const errors=[];p.on('pageerror',e=>errors.push(String(e)));
+ try{
+  await p.goto(base+'/registre-turnira',{waitUntil:'domcontentloaded',timeout:45000});
+  await p.locator('.tn-steps button',{hasText:'Pamati'}).click();
+  await p.getByLabel('Turnīra nosaukums').fill('Pagalma kauss');
+  await p.locator('.tn-steps button',{hasText:'Komandas'}).click();
+  await p.getByLabel('Ielīmē komandas').fill('Lūši\nVilki\nĒrgļi\nBebri');
+  await p.getByRole('button',{name:'Pievienot sarakstam'}).click();
+  await p.locator('.tn-wizard-foot').getByRole('button',{name:'Saglabāt'}).click();
+  await p.getByRole('heading',{name:'Pieslēdzies, lai saglabātu'}).waitFor({timeout:10000});
+  await assertLayout(p,'tournament-guest-sign-in',390);
+  await p.reload({waitUntil:'domcontentloaded'});
+  await p.locator('.tn-steps button',{hasText:'Komandas'}).click();
+  const kept=await p.locator('.tn-team-row[data-team-key]').count();
+  if(kept!==4){fails++;console.error('Guest tournament kept',kept,'teams instead of 4');}
+  if(errors.length){fails++;console.error('Guest wizard JS errors',errors.slice(0,3));}
+ }catch(error){fails++;console.error('Guest wizard smoke failed',error.message);try{await p.screenshot({path:'ux-screenshots/390-guest-wizard-failure.png',fullPage:true});}catch{}}
+ await p.close();
+}
+
 // Pages shown in an iframe on other websites: no menu over the content and no question about
 // statistics (the address alone decides, so an unknown id is enough here).
 for(const width of [390,860]){

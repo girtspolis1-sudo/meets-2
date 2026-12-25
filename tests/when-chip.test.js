@@ -25,7 +25,8 @@ const clocks=[null,7*60,9*60+30,18*60+15,23*60];
 function before(event,today,clock){
  const multiDay=event.date_to&&event.date_to>event.date_from&&String(event.date_from)>=String(today);
  const live=clock==null?'':liveBadge(event,today,clock);
- const tone=isBackgroundLong(event,today)?'long':isLastDays(event,today)?'lastdays':eventTerm(event,today).tone;
+ const over=String(event.date_to||event.date_from)<today;
+ const tone=over?'ended':isBackgroundLong(event,today)?'long':isLastDays(event,today)?'lastdays':eventTerm(event,today).tone;
  return {label:(live==='now'?'Notiek tagad':whenLabel(event,today))+(multiDay?' – '+shortDate(event.date_to):''),tone};
 }
 
