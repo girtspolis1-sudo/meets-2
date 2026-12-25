@@ -9,15 +9,15 @@
 import {CANCELLED,FAMILY_TAG,FREE,SOLD_OUT,between,clocks,entry,minutes,oneLine,pad,paragraphs,priceRange,shorten,tribeNext,tribeUrl} from './stage-events.js';
 
 // Councils, committees and plans on display are not events for visitors.
-const MEETING=/volikog|vallavalits|istung|eelnõu|jäätmekava|planeering|avalik arutelu|koosolek|posėd|taryb|komitet|viešas svarstym/i;
+export const MEETING=/volikog|vallavalits|istung|eelnõu|jäätmekava|planeering|avalik arutelu|koosolek|posėd|taryb|komitet|viešas svarstym/i;
 const KINDS=[
  [/film(?!imuusika)|kino(?!teater)|kinas/i,'Kino'],[/stand-?\s?up|humoro/i,'Stāvizrāde'],[/näitus|parod/i,'Izstāde'],[/kontsert|koncert|muusika(?!-)|muzik|\bdainos\b|albumo|dainomis|kapel/i,'Koncerts'],
  [/etendus|teat(?:er|ri(?!maj)|ro)|komöödia|spektakl|komedij|miuzikl|playback/i,'Teātris'],[/jumalateenistus|pamald|\bmiša|mišios/i,'Dievkalpojums'],[/mälestus|aktus|lipuheisk|minėjim|gynėj|atmint/i,'Piemiņas pasākums'],
  [/õpituba|töötuba|käsitöö|edukac|dirbtuv|mokym/i,'Radošās darbnīcas'],[/pidu|peoõhtu|disko|šoki/i,'Balle'],[/matk|spor[dt]|krepšin|batuudi|sörk/i,'Sports'],[/mälumäng|viktorin|protmūš/i,'Viktorīna'],[/kohtu|dialoog|susitikim/i,'Tikšanās']
 ];
 export const kindAbroad=(title,kinds='')=>(KINDS.find(([word])=>word.test(title))||KINDS.find(([word])=>word.test(kinds)))?.[1]||null;
-const CHILDREN=/^(?!.*N-?1[368]).*(?:laste|vaikams|vaikų|mažiesiems|šeimai|kakė makė|perele)/i;
-const tidy=title=>oneLine(title).replace(/,,|„„/g,'„').replace(/[‘’']{2}/g,'“').replace(/\s*[.–-]?\s*info tulekul!?$/i,'').replace(/\s+([.,!?])/g,'$1').trim();
+export const CHILDREN=/^(?!.*N-?1[368]).*(?:laste|vaikams|vaikų|mažiesiems|šeimai|kakė makė|perele)/i;
+export const tidy=title=>oneLine(title).replace(/,,|„„/g,'„').replace(/[‘’']{2}/g,'“').replace(/\s*[.–-]?\s*info tulekul!?$/i,'').replace(/\s+([.,!?])/g,'$1').trim();
 
 // "kell 19.00", "kell 19", "18 val.", "16:00 val.": the hour in the text of an event entered as a whole day.
 export function hourInText(text){

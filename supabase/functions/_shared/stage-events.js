@@ -336,7 +336,7 @@ export function parseHanza(html){
  return [...items.values()];
 }
 // "no 25 EUR": the lowest price only.
-const from=(price,least)=>least&&price.price_text?{...price,price_text:'no '+price.price_text}:price;
+export const from=(price,least)=>least&&price.price_text?{...price,price_text:'no '+price.price_text}:price;
 
 // The Events Calendar (WordPress) gives its events as JSON: /wp-json/tribe/events/v1/events. Dzintari enters
 // each concert in Latvian and in English (categories LV and ENG), and season tickets as events; the ends of

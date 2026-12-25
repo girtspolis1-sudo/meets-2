@@ -3,6 +3,7 @@ import {addMonthsIso,fetchText,inBatches,q,rigaToday,wantsDry} from "../_shared/
 import {HIDE_FLAGS} from "../_shared/fienta.js";
 import {paced} from "../_shared/paced.js";
 import {ABROAD_SITES} from "../_shared/abroad-events.js";
+import {LITHUANIA_SITES} from "../_shared/lithuania-events.js";
 import {FAMILY_TAG,STAGE_SITES,aboutShow,brokenMonth,keysOf,placeDiffers,placeOf,planRun,sameLetters,showOf,spelledTitle,twinOf,withHours,withoutHours} from "../_shared/stage-events.js";
 
 // Programmes of theatres, concert halls and concert organisers from their own sites (_shared/stage-events.js), one
@@ -15,7 +16,7 @@ import {FAMILY_TAG,STAGE_SITES,aboutShow,brokenMonth,keysOf,placeDiffers,placeOf
 const COMMIT="stage-events-v1-3month";
 const WRITE_LIMIT=150,PAGE_LIMIT=50,CHUNK=50;
 const NOTE={sold:"izpārdots",gone:"vairs nav repertuārā",cancelled:"atcelts",back:"biļetes atkal pieejamas"};
-const SITES:Record<string,any>={...STAGE_SITES,...ABROAD_SITES};
+const SITES:Record<string,any>={...STAGE_SITES,...ABROAD_SITES,...LITHUANIA_SITES};
 const enc=encodeURIComponent;
 // Asks one site for a page; with delayMs (its robots.txt) one page at a time, that far apart.
 type Ask=(url:string,init?:RequestInit)=>Promise<string>;
