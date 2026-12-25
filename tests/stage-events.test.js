@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {FAMILY_TAG,STAGE_SITES,aboutShow,brokenMonth,describeDailes,describeOpera,differs,endTime,monthly,parseDailes,parseJrt,parseKoncerti,parseLelles,parseMct,
- parseOpera,parseVef,parseValmiera,valmieraRequests,parseGertrude,parseDirty,parseHanza,parseDzintari,parseCirks,parseArena,arenaDetail,tribeNext,keysOf,placeAt,planRun,priceRange,showDays,showOf,spelledTitle,twinOf,vefRequests,withHours,withoutHours} from '../supabase/functions/_shared/stage-events.js';
+import {FAMILY_TAG,STAGE_SITES,aboutShow,brokenMonth,describeDailes,describeOpera,differs,endTime,monthly,parseDailes,parseJrt,parseKoncerti,parseLelles,parseMct,parseOpera,parseVef,parseValmiera,valmieraRequests,parseGertrude,parseDirty,parseHanza,parseDzintari,parseCirks,parseArena,arenaDetail,tribeNext,keysOf,placeAt,planRun,priceRange,showDays,showOf,spelledTitle,twinOf,vefRequests,withHours,withoutHours,parseGors,gorsNext,parseLnmm,lnmmNext,describeLnmm,priceLnmm} from '../supabase/functions/_shared/stage-events.js';
 
 const TODAY='2026-12-25',TO='2027-03-25';
 
@@ -349,11 +348,54 @@ test('a tournament of another source spans its days',()=>{
  assert.equal(twinOf(day('2027-01-24'),cup),null);
 });
 
+test('GORS: the day of the week gives the year, a guest theatre is the show itself',()=>{
+ const card=(path,title,lead,day,month,time,button='Iegādāties biļeti')=>'<div><a href="'+path+'"><picture></picture></a><div class="wrapper"> <a href="'+path+'">'+title+'</a> <div class="field-body">'+lead+'</div>'
+  +'<a href="https://www.bilesuparadize.lv/lv/event/1" class="event-ticket-buy">'+button+'</a><a href="'+path+'">Vairāk</a><div class="event-block-date"><span class="event-block-date">'+day+'.</span> <span class="event-block-month">'+month+'</span></div>'
+  +'<div class="event-block-time"><span class="event-block-time"> '+time+'</span></div></div></div>';
+ const html='<div class="view view-events view-id-events view-display-id-page">'+card('/lv/apburta-princese','APBURTĀ PRINCESE. Sofia Festival Ballet','Klasiskā baleta “Apburtā princese” izrāde.','27','Dec','18:00, svētdiena')
+  +card('/lv/kritiens-augsup','KRITIENS AUGŠUP. Jaunā Rīgas teātra viesizrāde','Joahims Meierhofs ir aktieris.','24','Jan','16:00, svētdiena')
+  +card('/lv/chanel','CHANEL NR. 1. Teātra izrāde','Izrāde par modi.','23','Apr','19:00, piektdiena','Izpārdots')
+  +card('/lv/balle','SNIEGA ROŽU BALLE','Norisināsies Sniega rožu balle.','30','Jan','18:00, sestdiena')
+  +card('/lv/balets','GRUZIJAS BALETS','Gruzijas balets viesojas.','05','Dec','18:00, svētdiena')+'<ul><li class="next"><a href="/lv/notikumi?page=2">&gt;</a></li></ul></div>';
+ const list=parseGors(html,'2026-12-25');
+ assert.deepEqual(list.map(i=>[i.title,i.dateFrom,i.timeFrom,i.category,i.soldOut]),[
+  ['Apburtā princese. Sofia Festival Ballet','2026-12-27','18:00','Izrāde',false],['KRITIENS AUGŠUP','2027-01-24','16:00','Teātris',false],['CHANEL NR. 1','2027-04-23','19:00','Teātris',true],
+  ['Sniega rožu balle','2027-01-30','18:00','Balle',false],['Gruzijas balets','2027-12-05','18:00','Izrāde',false]]);
+ assert.deepEqual([list[1].about,list[2].about],['Jaunā Rīgas teātra viesizrāde. Joahims Meierhofs ir aktieris.','Izrāde par modi.']);
+ assert.deepEqual([list[0].venue,list[0].address,list[0].municipality,list[0].price_status],['Latgales vēstniecība GORS','Latgales vēstniecība GORS, Pils iela 4, Rēzekne','Rēzeknes valstspilsēta','paid']);
+ assert.ok(twinOf(showDays([list[1]])[0],[{title:'Kritiens augšup',date_from:'2027-01-24',date_to:'2027-01-24',time_from:'16:00:00',venue_name:'Latgales vēstniecība GORS'}]),'the theatre lists its tour itself');
+ assert.equal(gorsNext(html),'https://latgalesgors.lv/lv/notikumi?page=2');
+ assert.equal(gorsNext('<li class="next"></li>'),null);
+});
+
+test('Art museums: houses with their addresses, the fee and the length from the page',()=>{
+ const card=(path,house,name,when,title)=>'<div class="col-12 col-md-6 item"><a href="'+path+'" class="image"></a><div class="datetime"><span>'+when[0]+'</span><span class="icon icon-clock"></span><span>'+when[1]+'</span></div>'
+  +'<a href="/'+house+'" class="museums">'+name+'</a><h2> <a href="'+path+'">'+title+'</a></h2></div>';
+ const lnmm='latvijas-nacionalais-makslas-muzejs',html=card('/'+lnmm+'/pasakumi/notikumi/x-1953',lnmm,'Latvijas Nacionālais mākslas muzejs',['26.12.2026.','12.00'],'Es un māksla I (bērniem):<br/><strong>Ziemas pasaka</strong>')
+  +card('/makslas-muzejs-rigas-birza/pasakumi/notikumi/y-1939','makslas-muzejs-rigas-birza','Mākslas muzejs RĪGAS BIRŽA',['03.01.2027.','14.00'],'Buto performance:<br/><strong>Tukšuma pārpilnība</strong>')
+  +'<a href="?action=load_events&p=2&museums_id=0" class="load-more-events">Skatīt vairāk</a>';
+ const list=parseLnmm(html);
+ assert.deepEqual(list.map(i=>[i.key,i.title,i.timeFrom,i.address,i.category,i.tags.length]),[
+  ['/'+lnmm+'/pasakumi/notikumi/x-1953:2026-12-26','Es un māksla I (bērniem): Ziemas pasaka','12:00','Latvijas Nacionālais mākslas muzejs, Jaņa Rozentāla laukums 1, Rīga','Radošās darbnīcas',1],
+  ['/makslas-muzejs-rigas-birza/pasakumi/notikumi/y-1939:2027-01-03','Buto performance: Tukšuma pārpilnība','14:00','Mākslas muzejs RĪGAS BIRŽA, Doma laukums 6, Rīga','Izrāde',0]]);
+ assert.equal(lnmmNext(html),'https://lnmm.gov.lv/pasakumi?action=load_events&p=2&museums_id=0');
+ assert.equal(lnmmNext('<p></p>'),null);
+ const page=(fee,sign)=>'<p class="intro">Aicinām uz radošu darbošanos.</p><h2>Norises ilgums</h2><div class="content"><div>90 minūtes</div></div><h2>Dalības maksa </h2><div class="content"><div>'+fee+'</div></div><h2>Pieteikšanās</h2><div class="content"><div>'+sign+'</div></div>';
+ assert.equal(describeLnmm(page('','Iepriekšēja pieteikšanās nav nepieciešama')),'Aicinām uz radošu darbošanos. Ilgums: 90 minūtes.');
+ assert.equal(describeLnmm(page('','Nepieciešama iepriekšēja pieteikšanās')),'Aicinām uz radošu darbošanos. Ilgums: 90 minūtes. Iepriekš jāpiesakās.');
+ assert.equal(priceLnmm(page('9,00 EUR pieaugušajiem<br />7,00 EUR bērniem līdz 18 gadu vecumam','')).price_text,'7–9 €');
+ assert.deepEqual([page('Ieejas biļete saskaņā ar cenrādi. Gada kartes īpašniekiem bez maksas',''),page('Bez maksas',''),page('','')].map(p=>priceLnmm(p).price_status),['paid','free','unknown']);
+});
+
+test('robots.txt pauses: GORS ten seconds, the museums five',()=>{
+ assert.deepEqual([STAGE_SITES.gors.delayMs,STAGE_SITES.muzejs.delayMs],[10000,5000]);
+});
+
 test('every site has a domain of its own, a list and a parser',()=>{
  const sites=Object.values(STAGE_SITES);
  assert.equal(new Set(sites.map(s=>s.domain)).size,sites.length);
  for(const s of sites){
-  assert.ok(s.calendar.includes(s.domain)&&s.municipality&&typeof s.parse==='function'&&(typeof s.describe==='function'||['dzintari','cirks','arena'].some(k=>STAGE_SITES[k]===s)),'its text comes from the page of the show or, for three, from the list');
+  assert.ok(s.calendar.includes(s.domain)&&s.municipality&&typeof s.parse==='function'&&(typeof s.describe==='function'||['dzintari','cirks','arena','gors'].some(k=>STAGE_SITES[k]===s)),'its text comes from the page of the show or, for four, from the list');
   const asked=s.requests(TODAY,TO,s===STAGE_SITES.valmiera?'{"1":0}':'php_vars = {"nonce":"a1"}');
   assert.ok(asked.length&&asked.every(r=>r.url.startsWith('https://')&&r.url.includes(s.domain)));
   assert.deepEqual(s.parse('<html></html>',TODAY,'https://opera.lv/lv/kalendars/2027/1/0/list'),[]);

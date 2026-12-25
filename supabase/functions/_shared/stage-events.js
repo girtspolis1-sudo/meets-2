@@ -1,7 +1,7 @@
 // Programmes of theatres, concert halls and concert organisers from their own sites: Dailes teātris, the
 // National Opera, Jaunais Rīgas teātris, the Čehova theatre, the puppet theatre, VEF Kultūras pils, VSIA
 // "Latvijas Koncerti", the Valmiera theatre, Ģertrūdes ielas teātris, Dirty Deal Teatro, Hanzas perons, the
-// Dzintari concert hall, Rīgas cirks and Xiaomi Arēna. Each parser turns one fetched page into plain items, one a performance;
+// Dzintari concert hall, Rīgas cirks, Xiaomi Arēna, the Latgale concert hall GORS and the state art museums. Each parser turns one fetched page into plain items, one a performance;
 // sync-stage-events writes only what is new or changed. Pure functions, tested in tests/stage-events.test.js.
 //
 // As with Fienta (decisions of 30.11.2026): the window is three months, the performances of one show on one
@@ -407,6 +407,70 @@ export function arenaDetail(item,html){
   category:item.category==='Sports'?ARENA_SPORTS.find(([word])=>word.test(item.title))?.[1]||ARENA_SPORTS.find(([word])=>word.test(words.join(' ')))?.[1]||'Sports':item.category};
 }
 
+// latgalesgors.lv/lv/notikumi: ten events a page, with the first lines of the text and "05. Feb", "19:00,
+// piektdiena": the day of the week says the year. The titles are in capitals with what it is after them:
+// "KRITIENS AUGŠUP. Jaunā Rīgas teātra viesizrāde" is the show "Kritiens augšup", as the theatre has it.
+const GORS='https://latgalesgors.lv';
+const GORS_KINDS=[[/sporta dej|čempionāt/i,'Sports'],[/koncert|dziesm|mūzik|orķestr|(?<!\p{L})trio(?!\p{L})/iu,'Koncerts'],[/oper[aā](?!\p{L})|operet|balet|ballet|kabarē/iu,'Izrāde'],
+ [/izrād|teātr/i,'Teātris'],[/(?<!\p{L})balle(?!\p{L})/iu,'Balle'],[/šovs|komēdij/i,'Izklaide']];
+const WEEKDAYS=['svetdiena','pirmdiena','otrdiena','tresdiena','ceturtdiena','piektdiena','sestdiena'];
+export function parseGors(html,today){
+ const items=[],list=String(html||'').split(/view-id-events view-display-id-page/)[1]||'';
+ for(const part of list.split(/<div class="wrapper">/).slice(1)){
+  const link=part.match(/^\s*<a href="(\/lv\/[^"]+)">([\s\S]*?)<\/a>/),full=oneLine(link?.[2]);
+  const near=dayMonth(oneLine(part.match(/<span class="event-block-date">([^<]*)/)?.[1]).replace('.',''),oneLine(part.match(/event-block-month">([^<]*)/)?.[1]),today);
+  const time=oneLine(part.match(/<span class="event-block-time">([^<]*)/)?.[1]);
+  if(!full||!near)continue;
+  const day=WEEKDAYS.indexOf(plain(time.split(',')[1]));
+  const date=[0,1].map(n=>Number(near.slice(0,4))+n+near.slice(4)).find(d=>new Date(d+'T12:00:00Z').getUTCDay()===day)||near;
+  const lead=oneLine(part.match(/<div class="field-body">([\s\S]*?)<\/div>/)?.[1]).replace(/\u200b/g,'');
+  const guest=full.match(/^(.+)\.\s+((?:[^.]*\s)?teātra (?:vies)?izrāde)$/iu),named=guest?guest[1]:full,buttons=oneLine(part.split('</div>').slice(1).join(' '));
+  const kind=v=>GORS_KINDS.find(([word])=>word.test(v))?.[1];
+  items.push(entry({...placeAt('Rēzekne','Latgales vēstniecība GORS','Pils iela 4'),path:link[1],url:GORS+link[1],title:spelledTitle(named,lead),dateFrom:date,timeFrom:clocks(time)[0]||null,
+   category:guest?'Teātris':kind(full)||kind(lead)||null,tags:/(?<!\p{L})(?:bērn|ģimen|lācēn)/iu.test(full+' '+lead)?[FAMILY_TAG]:[],page:false,
+   about:shorten([guest&&!/^teātra/i.test(guest[2])?guest[2]+'.':'',lead].filter(Boolean),300),...(/Iegādāties biļeti/i.test(buttons)?TICKETS:{}),
+   soldOut:SOLD_OUT.test(buttons),cancelled:CANCELLED.test(full)||CANCELLED.test(buttons)}));
+ }
+ return items;
+}
+export const gorsNext=body=>{const path=String(body||'').match(/<li class="next"><a href="(\/lv\/notikumi\?page=\d+)"/)?.[1];return path?GORS+path:null;};
+
+// lnmm.gov.lv/pasakumi: the Latvian National Museum of Art and its other houses, six events a page
+// ("26.12.2026.", "11.30", the house, "Es un māksla I (bērniem): Ziemas pasaka"). The page of an event has
+// its text and a table: the length, the fee ("9,00 EUR pieaugušajiem"), whether one has to sign up.
+const LNMM='https://lnmm.gov.lv';
+const HOUSES={'latvijas-nacionalais-makslas-muzejs':['Latvijas Nacionālais mākslas muzejs','Jaņa Rozentāla laukums 1'],'makslas-muzejs-rigas-birza':['Mākslas muzejs RĪGAS BIRŽA','Doma laukums 6'],
+ 'dekorativas-makslas-un-dizaina-muzejs':['Dekoratīvās mākslas un dizaina muzejs','Skārņu iela 10'],'romana-sutas-un-aleksandras-belcovas-muzejs':['Romana Sutas un Aleksandras Beļcovas muzejs','Elizabetes iela 57A'],
+ 'muzeju-kratuve-un-skulpturu-mezs':['Muzeju krātuve un SKULPTŪRU MEŽS','Pulka iela 8'],'makslas-muzejs-arsenals':['Mākslas muzejs ARSENĀLS','Torņa iela 1']};
+const LNMM_KINDS=[[/koncert/i,'Koncerts'],[/performanc/i,'Izrāde'],[/ekskursij/i,'Ekskursija'],[/es un māksla|darbnīc|nodarbīb/i,'Radošās darbnīcas'],[/sarunas|lekcij|senioru rīts/i,'Lekcija']];
+export function parseLnmm(html){
+ const items=[];
+ for(const part of String(html||'').split('<div class="col-12 col-md-6 item">').slice(1)){
+  const when=oneLine(part.match(/<div class="datetime">([\s\S]*?)<\/div>/)?.[1]),d=[...when.matchAll(/(\d{2})\.(\d{2})\.(\d{4})/g)].map(m=>m[3]+'-'+m[2]+'-'+m[1]);
+  const link=part.match(/<h2>\s*<a href="(\/([^/"]+)\/pasakumi\/[^"]+)">([\s\S]*?)<\/a>/),title=oneLine(link?.[3]);
+  if(!d.length||!title)continue;
+  const name=oneLine(part.match(/class="museums">([\s\S]*?)<\/a>/)?.[1]),house=HOUSES[link[2]]||Object.values(HOUSES).find(h=>sameLetters(h[0],name));
+  items.push(entry({...placeAt('Rīga',house?.[0]||name,house?.[1]),path:link[1],url:LNMM+link[1],title,dateFrom:d[0],dateTo:d[1],
+   timeFrom:clocks(when.replace(/\d{2}\.\d{2}\.\d{4}\.?/g,' ').replace(/(\d{1,2})\.(\d{2})/g,'$1:$2'))[0]||null,category:LNMM_KINDS.find(([word])=>word.test(title))?.[1]||(/\/darbnicas\//.test(link[1])?'Radošās darbnīcas':'Kultūra un māksla'),
+   tags:/bērn|ģimen|no \d{1,2} gad/i.test(title)?[FAMILY_TAG]:[],soldOut:SOLD_OUT.test(title),cancelled:CANCELLED.test(title)}));
+ }
+ return items;
+}
+export const lnmmNext=body=>{const query=String(body||'').match(/href="(\?action=load_events[^"]+)"/)?.[1];return query?LNMM+'/pasakumi'+query.replace(/&amp;/g,'&'):null;};
+const lnmmFacts=html=>new Map([...String(html||'').matchAll(/<h2>([^<]+)<\/h2>\s*<div class="content">([\s\S]*?)<\/div>/g)].map(m=>[plain(m[1]),oneLine(m[2])]));
+export function describeLnmm(html,max=300){
+ const facts=lnmmFacts(html),length=facts.get('norises ilgums'),sign=facts.get('pieteiksanas')||'';
+ const notes=[/^\d+(?:\s*[–-]\s*\d+)? (?:minūt|stund)\p{L}*$/u.test(length||'')?'Ilgums: '+length+'.':'',/nepieciešam|obligāt|jāpiesak/i.test(sign)&&!/nav nepieciešam/i.test(sign)?'Iepriekš jāpiesakās.':''].filter(Boolean).join(' ');
+ return [shorten([oneLine(String(html||'').match(/<p class="intro">([\s\S]*?)<\/p>/)?.[1])].filter(Boolean),max-notes.length-1),notes].filter(Boolean).join(' ');
+}
+// The fee, read once with the text. "Gada kartes īpašniekiem … bez maksas" is not a free event.
+export function priceLnmm(html){
+ const fee=lnmmFacts(html).get('dalibas maksa')||'';
+ if(/^(?:(?:dalība|ieeja|pasākums)\s+(?:ir\s+)?)?(?:bez maksas|bezmaksas)/i.test(fee))return FREE;
+ const sums=[...fee.matchAll(/(\d+(?:[.,]\d{1,2})?)\s*(?:EUR|€|eiro)/gi)].map(m=>Number(m[1].replace(',','.')));
+ return sums.length?amounts(sums):/biļet|cenrād/i.test(fee)?TICKETS:NO_PRICE;
+}
+
 // Towns as the lists name them ("Rīgā", "Rēzekne"), with the municipality the map knows.
 const TOWNS=[['Rīga','Rīgā',RIGA],['Rēzekne','Rēzeknē','Rēzeknes valstspilsēta'],['Liepāja','Liepājā','Liepājas valstspilsēta'],
  ['Ventspils','Ventspilī','Ventspils valstspilsēta'],['Daugavpils','Daugavpilī','Daugavpils valstspilsēta'],['Jelgava','Jelgavā','Jelgavas valstspilsēta'],
@@ -614,7 +678,8 @@ export function twinOf(item,others){
 
 // domain (sources.domain and, unless there is a prefix, that of import keys), the requests of the list (html is the page `start`,
 // when they need one; month marks the pages of one month), the parser and the page of a show; spelled: the
-// site writes titles in capitals.
+// site writes titles in capitals; next: the next page of the list; delayMs: the pause robots.txt asks for
+// (Crawl-delay); price: the fee, where only the page of the event has it.
 const page=url=>()=>[{url}];
 export const STAGE_SITES={
  dailes:{domain:'dailesteatris.lv',calendar:'https://dailesteatris.lv/lv/kalendars',municipality:RIGA,
@@ -646,6 +711,10 @@ export const STAGE_SITES={
  // Four events of the arena were entered by hand under the keys "xiaomi-arena.com:…": those of the import
  // have a prefix of their own, so that they are compared with them as with any other source.
  arena:{domain:'xiaomi-arena.com',prefix:'xiaomi-arena.com/pasakums',calendar:'https://xiaomi-arena.com/lv',municipality:RIGA,
-  requests:page('https://xiaomi-arena.com/lv'),parse:parseArena,detail:arenaDetail}
+  requests:page('https://xiaomi-arena.com/lv'),parse:parseArena,detail:arenaDetail},
+ gors:{domain:'latgalesgors.lv',calendar:GORS+'/lv/notikumi',municipality:'Rēzeknes valstspilsēta',delayMs:10000,
+  requests:page(GORS+'/lv/notikumi'),next:gorsNext,parse:parseGors},
+ muzejs:{domain:'lnmm.gov.lv',calendar:LNMM+'/pasakumi',municipality:RIGA,delayMs:5000,
+  requests:page(LNMM+'/pasakumi'),next:lnmmNext,parse:parseLnmm,describe:describeLnmm,price:priceLnmm}
 };
 export const keysOf=site=>site.prefix||site.domain;

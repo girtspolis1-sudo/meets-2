@@ -1,6 +1,6 @@
 -- Programmes of theatres, concert halls and concert organisers (supabase/functions/sync-stage-events, rules in
 -- _shared/stage-events.js) and eight open calendars in Lithuania and Estonia (_shared/abroad-events.js):
--- the twenty-two sources, a nightly job for each, their rows in Admin -> Importu
+-- the twenty-four sources, a nightly job for each, their rows in Admin -> Importu
 -- veselība and the point of Jaunais Rīgas teātris. Deploy the function first. Nothing is added to any
 -- e-mail: meets_private.import_problems() does not read these imports.
 
@@ -21,6 +21,8 @@ insert into public.sources(domain,calendar_url) values
   ('dzintarukoncertzale.lv','https://dzintarukoncertzale.lv/kalendars/'),
   ('cirks.lv','https://cirks.lv/kalendars/'),
   ('xiaomi-arena.com','https://xiaomi-arena.com/lv'),
+  ('latgalesgors.lv','https://latgalesgors.lv/lv/notikumi'),
+  ('lnmm.gov.lv','https://lnmm.gov.lv/pasakumi'),
   ('telsiukultura.lt','https://www.telsiukultura.lt/renginiai/'),
   ('birzai.lt','https://www.birzai.lt/gyventojams/renginiu-kalendorius/36/eventssearch'),
   ('kihnu.ee','https://kihnu.ee/'),
@@ -44,7 +46,7 @@ select meets_private.location_place_key('Jaunais Rīgas teātris'),m.id,'address
 on conflict (place_key,municipality_id) do nothing;
 
 -- One job a site, at night in Riga, away from the other nightly imports. Dailes goes before Valmiera: a guest
--- performance that stands in both lists stays that of the house.
+-- performance that stands in both lists stays that of the house. GORS goes after the theatres that visit it.
 select cron.schedule('sync-stage-events-'||site,schedule,format($cron$
   select net.http_post(
     url := (select decrypted_secret from vault.decrypted_secrets where name='meets_project_url')||'/functions/v1/sync-stage-events',
@@ -54,10 +56,11 @@ $cron$,site))
   from (values ('dailes','50 0 * * *'),('opera','55 0 * * *'),('jrt','0 1 * * *'),('cehova','5 1 * * *'),('lelles','10 1 * * *'),
                ('vefkp','15 1 * * *'),('koncerti','30 1 * * *'),('valmiera','40 1 * * *'),('gertrudes','45 1 * * *'),('dirtydeal','55 1 * * *'),
                ('hanza','0 2 * * *'),('dzintari','10 2 * * *'),('cirks','20 2 * * *'),('arena','30 2 * * *'),
+               ('gors','50 2 * * *'),('muzejs','10 3 * * *'),
                ('telsiai','5 23 * * *'),('birzai','10 23 * * *'),('kihnu','15 23 * * *'),('paide','20 23 * * *'),
                ('lyganuse','30 23 * * *'),('johvi','35 23 * * *'),('kohtlajarve','40 23 * * *'),('vinni','45 23 * * *')) v(site,schedule);
 
--- As in 20261225055910_import_health_daily_and_paused.sql, with the twenty-two families.
+-- As in 20261225055910_import_health_daily_and_paused.sql, with the twenty-four families.
 CREATE OR REPLACE FUNCTION meets_private.admin_import_health(p_session_token text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -123,6 +126,8 @@ begin
             ('stage-dzintari','Dzintaru koncertzāle','sync-stage-events-dzintari','2 days'),
             ('stage-cirks','Rīgas cirks','sync-stage-events-cirks','2 days'),
             ('stage-arena','Xiaomi Arēna','sync-stage-events-arena','2 days'),
+            ('stage-gors','Latgales vēstniecība GORS','sync-stage-events-gors','2 days'),
+            ('stage-muzejs','Latvijas Nacionālais mākslas muzejs','sync-stage-events-muzejs','2 days'),
             ('stage-telsiai','Telšu kultūras centrs (LT)','sync-stage-events-telsiai','2 days'),
             ('stage-birzai','Birži (LT)','sync-stage-events-birzai','2 days'),
             ('stage-kihnu','Kihnu (EE)','sync-stage-events-kihnu','2 days'),

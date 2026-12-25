@@ -1,6 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import {addMonthsIso,fetchText,inBatches,q,rigaToday,wantsDry} from "../_shared/sports-import.ts";
 import {HIDE_FLAGS} from "../_shared/fienta.js";
+import {paced} from "../_shared/paced.js";
 import {ABROAD_SITES} from "../_shared/abroad-events.js";
 import {FAMILY_TAG,STAGE_SITES,aboutShow,brokenMonth,keysOf,placeDiffers,placeOf,planRun,sameLetters,showOf,spelledTitle,twinOf,withHours,withoutHours} from "../_shared/stage-events.js";
 
@@ -16,6 +17,14 @@ const WRITE_LIMIT=150,PAGE_LIMIT=50,CHUNK=50;
 const NOTE={sold:"izpārdots",gone:"vairs nav repertuārā",cancelled:"atcelts",back:"biļetes atkal pieejamas"};
 const SITES:Record<string,any>={...STAGE_SITES,...ABROAD_SITES};
 const enc=encodeURIComponent;
+// Asks one site for a page; with delayMs (its robots.txt) one page at a time, that far apart.
+type Ask=(url:string,init?:RequestInit)=>Promise<string>;
+function asker(site:any):Ask{
+ const turn=paced(site.delayMs||0);
+ return (url,init)=>turn(()=>fetchText(url,init));
+}
+// Pages of shows a run may read: with a pause between them, as many as fit in a minute and a half.
+const pageLimit=(site:any)=>site.delayMs?Math.min(PAGE_LIMIT,Math.floor(90000/site.delayMs)):PAGE_LIMIT;
 const addDays=(iso:string,n:number)=>new Date(Date.parse(iso+"T12:00:00Z")+n*86400000).toISOString().slice(0,10);
 const pause=(ms:number)=>new Promise(done=>setTimeout(done,ms));
 const upsert=(path:string,rows:unknown[],resolution="merge-duplicates",back="return=minimal")=>rows.length
@@ -29,16 +38,16 @@ const RAW_ONLY:Record<string,(today:string)=>{url:string,init:RequestInit}>={
   body:new URLSearchParams({action:"calendar_ajax",y:today.slice(0,4),m:String(Number(today.slice(5,7))),premiere:"false",place:""}).toString()}})
 };
 
-async function listRequests(site:any,today:string,windowTo:string):Promise<{url:string,init?:RequestInit,month?:string,extra?:unknown}[]>{
- const requests=site.requests(today,windowTo,site.start?await fetchText(site.start):null);
+async function listRequests(site:any,today:string,windowTo:string,ask:Ask):Promise<{url:string,init?:RequestInit,month?:string,extra?:unknown}[]>{
+ const requests=site.requests(today,windowTo,site.start?await ask(site.start):null);
  if(!requests.length)throw new Error(site.domain+": saraksta pieprasījums lapā nav atrasts");
  return requests;
 }
-async function readList(site:any,today:string,windowTo:string){
- const items:any[]=[],emptyMonths:string[]=[],requests=await listRequests(site,today,windowTo);
+async function readList(site:any,today:string,windowTo:string,ask:Ask){
+ const items:any[]=[],emptyMonths:string[]=[],requests=await listRequests(site,today,windowTo,ask);
  for(let n=0;n<requests.length&&n<12;n++){
   if(n)await pause(500);
-  const r=requests[n],body=await fetchText(r.url,r.init),found=site.parse(body,today,r.url,r.extra);
+  const r=requests[n],body=await ask(r.url,r.init),found=site.parse(body,today,r.url,r.extra);
   if(!found.length&&r.month)emptyMonths.push(r.month);
   items.push(...found);
   // A list in pages names the next one; it is read only from the same site.
@@ -46,16 +55,16 @@ async function readList(site:any,today:string,windowTo:string){
   if(next&&new URL(next).host===new URL(r.url).host)requests.push({url:next});
  }
  if(!items.length)throw new Error(site.domain+": sarakstā nav neviena ieraksta");
- return {items:site.detail?await readDetails(site,items,today,windowTo):items,emptyMonths};
+ return {items:site.detail?await readDetails(site,items,today,windowTo,ask):items,emptyMonths};
 }
 // A list without the hours: the page of every event of the window is read each night. One that does not
 // answer leaves its event as it is (unread) until the next run.
-async function readDetails(site:any,items:any[],today:string,windowTo:string){
+async function readDetails(site:any,items:any[],today:string,windowTo:string,ask:Ask){
  const near=items.filter(i=>i.dateTo>=today&&i.dateFrom<=windowTo),out:any[]=[];
  for(let n=0;n<near.length;n+=3){
   if(n)await pause(400);
   out.push(...await Promise.all(near.slice(n,n+3).map(async(i:any)=>{
-   try{return site.detail(i,await fetchText(i.url))??{...i,unread:true};}
+   try{return site.detail(i,await ask(i.url))??{...i,unread:true};}
    catch(e){console.error("stage_event_page_failed",i.url,String(e));return {...i,unread:true};}
   })));
  }
@@ -83,19 +92,19 @@ async function otherEvents(prefix:string,items:any[],townOf:(i:any)=>number|null
 // The title and the text of each show: as an event of the same show has them (one without a text asks its
 // page again), or from its page, at most `limit` pages. A show whose page did not answer is left out (null)
 // and waits for the next run; one whose page does not exist keeps what the list says.
-async function readShows(site:any,items:any[],stored:any[],limit:number){
+async function readShows(site:any,items:any[],stored:any[],limit:number,ask:Ask){
  const known=new Map<string,any>(),keys=keysOf(site);
  for(const s of stored){
   const show=showOf(s.import_key,keys),text=withoutHours(s.description)||null;
   if(!known.has(show)||(!known.get(show).description&&text))known.set(show,{title:s.title,description:text});
  }
  const of=(i:any)=>{const k=known.get(showOf(keys+":"+i.key,keys));return k?.description&&sameLetters(k.title,i.title)?k:null;};
- const own=(i:any,html:string|null)=>({title:html&&site.spelled?spelledTitle(i.title,html):i.title,description:aboutShow(site,i,html)});
+ const own=(i:any,html:string|null)=>({title:html&&site.spelled?spelledTitle(i.title,html):i.title,description:aboutShow(site,i,html),price:html&&site.price?site.price(html):null});
  const pages=[...new Map(items.filter(i=>i.page&&!of(i)).map(i=>[i.url,i])).values()].slice(0,limit),read=new Map<string,any>();
  for(let n=0;n<pages.length;n+=3){
   if(n)await pause(400);
   await Promise.all(pages.slice(n,n+3).map(async(i:any)=>{
-   try{read.set(i.url,own(i,await fetchText(i.url)));}
+   try{read.set(i.url,own(i,await ask(i.url)));}
    catch(e){
     if(/HTTP (?:404|410) /.test(String(e)))read.set(i.url,own(i,null));
     else console.error("stage_show_page_failed",i.url,String(e));
@@ -114,12 +123,12 @@ const occurrence=(id:string,i:any)=>({event_id:id,occurrence_key:"source",occurr
 
 async function run(name:string,site:any,today:string,windowTo:string,dry:boolean){
  let rid:string|null=null;
- const keys=keysOf(site);
+ const keys=keysOf(site),ask=asker(site);
  try{
   if(!dry)rid=(await q("import_runs",{method:"POST",headers:{"Prefer":"return=representation"},body:JSON.stringify({
    source_key:"stage-"+name+"-"+new Date().toISOString().replace(/[:.]/g,"-"),source_commit:COMMIT,snapshot_date:today,
    status:"loading",expected_count:0,imported_count:0})}))[0].id;
-  const {items,emptyMonths}=await readList(site,today,windowTo),stored=await storedEvents(keys,today);
+  const {items,emptyMonths}=await readList(site,today,windowTo,ask),stored=await storedEvents(keys,today);
   const broken=brokenMonth(emptyMonths,stored,today);
   if(broken)throw new Error(site.domain+": "+broken+" saraksts ir tukšs, bet šī mēneša pasākumi ir saglabāti");
   const plan:any=planRun(items,stored,{domain:keys,today,windowTo});
@@ -135,9 +144,9 @@ async function run(name:string,site:any,today:string,windowTo:string,dry:boolean
    sold_out:plan.listedSoldOut,cancelled:plan.listedCancelled,other_source:twins.length,to_hide:plan.soldOut.length+plan.cancelled.length+plan.gone.length,not_listed_untrusted:plan.goneUntrusted};
   const line=(i:any)=>[i.dateFrom+(i.dateTo!==i.dateFrom?"/"+i.dateTo:""),i.times.join(" ")||null,i.timeTo,i.title,i.venue,i.category,i.price_text||i.price_status];
   if(dry){
-   const shown=fresh.slice(0,5),shows=await readShows(site,shown,stored,5);
+   const shown=fresh.slice(0,5),shows=await readShows(site,shown,stored,5,ask);
    return {site:name,ok:true,dryRun:true,window:[today,windowTo],...counts,twins:twins.map(([i,o]:any)=>[line(i),o.title,o.time_from]),
-    sample:shown.map((i:any)=>{const s=shows.showOfItem(i);return {...i,title:s?.title??i.title,description:withHours(i,s?.description)};}),list:fresh.map(line)};
+    sample:shown.map((i:any)=>{const s=shows.showOfItem(i);return {...i,...(s?.price||{}),title:s?.title??i.title,description:withHours(i,s?.description)};}),list:fresh.map(line)};
   }
 
   const now=new Date().toISOString(),source=(await q("sources?domain=eq."+enc(site.domain)+"&select=id,map_visible"))[0]
@@ -145,7 +154,7 @@ async function run(name:string,site:any,today:string,windowTo:string,dry:boolean
   const family=(await q("categories?name=eq."+enc(FAMILY_TAG)+"&select=id"))[0]?.id;
   await q("import_runs?id=eq."+rid,{method:"PATCH",body:JSON.stringify({expected_count:plan.listed})});
   const retitled=changed.filter((i:any)=>!sameLetters(storedOf(i).title,i.title));
-  const shows=await readShows(site,[...retitled,...fresh],stored,PAGE_LIMIT);
+  const shows=await readShows(site,[...retitled,...fresh],stored,pageLimit(site),ask);
   const place=(i:any)=>({venue_name:(i.venue||site.domain).slice(0,250),address_raw:i.address,country_code:i.elsewhere?null:site.country||"LV",municipality_id:townOf(i),
    source_municipality_id:townOf(i),location_basis:site.domain+(site.country?" kalendārs":" repertuārs"),location_source:i.url});
   const link=(id:string,i:any)=>({event_id:id,source_id:source.id,source_url:i.url,retrieved_on:today,details_checked:true});
@@ -176,7 +185,7 @@ async function run(name:string,site:any,today:string,windowTo:string,dry:boolean
   for(let n=0;n<ready.length;n+=CHUNK){
    const part=ready.slice(n,n+CHUNK),item=new Map<string,any>(part.map((x:any)=>[keys+":"+x.i.key,x.i]));
    const added=await upsert("events?on_conflict=import_key&select=id,import_key",part.map(({i,show}:any)=>({import_key:keys+":"+i.key,
-    title:show.title.slice(0,300),description:withHours(i,show.description),...schedule(i),...price(i),primary_category:i.category,attendance_mode:"in_person",
+    title:show.title.slice(0,300),description:withHours(i,show.description),...schedule(i),...price(show.price||i),primary_category:i.category,attendance_mode:"in_person",
     record_type:"event",status:"pending_review",review_status:"needs_review",quality_flags:["location_unverified"],import_run_id:rid})),"ignore-duplicates","return=representation");
    const rows=added.map((e:any)=>[e.id,item.get(e.import_key)]);
    await upsert("event_occurrences?on_conflict=event_id,occurrence_key",rows.map(([id,i]:any)=>occurrence(id,i)));
@@ -215,7 +224,7 @@ Deno.serve(async(req)=>{
  const today=rigaToday(),windowTo=addMonthsIso(today,3);
  if(dry&&body?.raw===true&&(site||Object.hasOwn(RAW_ONLY,name))){
   try{
-   const r=site?(await listRequests(site,today,windowTo))[0]:RAW_ONLY[name](today),text=await fetchText(r.url,r.init),from=Math.max(0,Number(body?.from)||0);
+   const r=site?(await listRequests(site,today,windowTo,asker(site)))[0]:RAW_ONLY[name](today),text=await fetchText(r.url,r.init),from=Math.max(0,Number(body?.from)||0);
    return Response.json({site:name,ok:true,dryRun:true,length:text.length,raw:text.slice(from,from+20000)});
   }catch(e){return Response.json({site:name,ok:false,dryRun:true,error:String(e)},{status:500});}
  }
