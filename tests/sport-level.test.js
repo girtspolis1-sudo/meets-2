@@ -117,4 +117,5 @@ test('search: youth games stay out of the index, adult games and other events st
  assert.equal(searchIndexable({event_type:'sports_match',sport_level:'senior',competition_name:'Optibet Hokeja līga'}),true);
  assert.equal(searchIndexable({title:'Ziemassvētku koncerts',event_type:'concert'}),true);
  assert.equal(searchIndexable({title:'Bērnu sporta svētki'}),true);
+ assert.deepEqual(['LV','EE','lt',null].map(country_code=>searchIndexable({title:'Koncerts',country_code})),[true,false,false,true],'events abroad are not search results');
 });

@@ -12,7 +12,7 @@ import {useRigaToday} from '../../components/when-chip.jsx';
 import {SPORT_TYPES} from '../../../lib/home-category-filters.js';
 
 export default function FollowingPage(){
- const {data,loading:eventsLoading}=useEvents();
+ const {data,loading:eventsLoading}=useEvents({abroad:true});
  const {data:dashboard,error:loadError,loading,reload}=useAccountData('dashboard');
  const [busy,setBusy]=useState(''),[error,setError]=useState('');
  const directory=dashboard?.directory||{organizations:[],venues:[],sources:[]},follows=dashboard?.follows||[];

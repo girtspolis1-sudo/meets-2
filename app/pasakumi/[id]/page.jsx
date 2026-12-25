@@ -68,7 +68,7 @@ export async function generateMetadata({params}){
  return {
   title:(ended?'Beidzies: ':'')+eventTitle(event),
   description,
-  // Youth games stay noindex, follow: the page works and its links count, but it is not a search result.
+  // Youth games and events abroad stay noindex, follow: the page works and its links count, but it is not a search result.
   robots:pageRobots(searchIndexable(event)&&(!ended||indexableEnded(event))),
   ...pageMeta(canonical,{title:event.title,description:cardDate(event)+' · '+cardLocation(event),
    images:[shareImage(event,image)]})
