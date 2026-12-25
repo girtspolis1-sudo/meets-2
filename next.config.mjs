@@ -1,10 +1,11 @@
-import {MUNICIPALITY_PATH_PATTERN,PRIVATE_PATHS} from './lib/seo.js';
+import {MUNICIPALITY_PATH_PATTERN,PRIVATE_PATHS,noindexSource} from './lib/seo.js';
+import {DOOR_REDIRECTS} from './lib/doors.js';
 import {EN_PLACE_PATTERN} from './lib/en/paths.js';
 
 // Accounts, admin, forms and private-token links are never indexed, also when
 // the page itself is a client component without metadata.
 const noindexHeaders=PRIVATE_PATHS.filter(p=>p!=='/api/').map(p=>({
- source:p.replace(/\/$/,'')+'/:path*',
+ source:noindexSource(p),
  headers:[{key:'X-Robots-Tag',value:'noindex, nofollow'}]
 }));
 
@@ -22,6 +23,8 @@ const nextConfig = {
       { source: '/en/:place(' + EN_PLACE_PATTERN + ')', destination: '/en/places/:place' }
     ] };
   },
+  // /turnīri → /turniri: the door pages as people write them.
+  async redirects() { return DOOR_REDIRECTS; },
   async headers() {
     return [
       { source: '/iegult-vietu/:id', headers: [
