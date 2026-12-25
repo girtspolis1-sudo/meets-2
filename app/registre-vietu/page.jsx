@@ -91,7 +91,7 @@ function VenueRegistrationInner(){
  if(!loaded)return <p className="meets-profile-skeleton" role="status">Ielādē norises vietu redaktoru…</p>;
 
  const page=<section className="meets-organizer-page quick-flow venue-editor">
-  <div className="meets-account-heading"><div><p className="eyebrow">meets.lv · Norises vieta</p><h1>{existingId?'Labot norises vietu':'Pievienot norises vietu'}</h1><p className="meets-muted">{activeOrg?<><strong>{activeOrg.name}</strong> · </>:null}izvēlies esošu vietu kartē vai reģistrē jaunu.</p></div>
+  <div className="meets-account-heading"><div><p className="eyebrow">meets.lv · Norises vieta</p><h1>{existingId?'Labot norises vietu':'Pievienot norises vietu'}</h1><p className="meets-muted">{activeOrg?<><strong>{activeOrg.name}</strong> · izvēlies</>:'Izvēlies'} esošu vietu kartē vai reģistrē jaunu.</p></div>
    <Link href={orgId?'/organizators?org='+orgId+'&panel=venues':'/organizators'} className="button">← Vietu pārvaldība</Link></div>
   {organizations.length>1&&stage!=='done'&&<div className="event-editor-context"><label>Rīkotājs<select value={orgId} onChange={e=>switchOrg(e.target.value)}><option value="">Izvēlies rīkotāju</option>{organizations.map(o=><option value={o.id} key={o.id}>{o.name}</option>)}</select></label></div>}
   {account&&organizations.length===0&&<div className="event-editor-org-needed"><strong>Vispirms izveido rīkotāju.</strong><p>Vieta tiks piesaistīta rīkotājam, kas to pārvalda vai izmanto.</p><button className="button primary" type="button" onClick={organizerSetup}>Sākt organizēt →</button></div>}

@@ -755,7 +755,7 @@ function SimpleEventFlow(){
   <EventVenueDialog open={addressOpen&&stage==='edit'} onClose={()=>setAddressOpen(false)} onSave={addOrChooseVenue}
     busy={addressBusy} initialName={tournament&&!form.venue_id?tournament.venue:''} existingVenues={addressOptions.mine} publicVenues={publicVenues}/>
 
-  {stage==='auth'&&<section className="ev-card ev-auth"><h2>Pieslēdzies, lai turpinātu</h2><p className="meets-muted">Ievadītais pasākums paliks saglabāts šajā ierīcē.</p><Authentication onSuccess={async value=>{
+  {stage==='auth'&&<section className="ev-card ev-auth"><h2>Pieslēdzies, lai turpinātu</h2><p className="meets-muted">Ievadītais pasākums paliks saglabāts šajā ierīcē.</p><Authentication title={null} onSuccess={async value=>{
     try{
      const oldGuest=scopedDraftKey(null,orgId);const result=await load(value);
      const chosen=result.result.organizations?.find(o=>o.id===orgId)?.id||(result.result.organizations?.length===1?result.result.organizations[0].id:'');

@@ -724,7 +724,7 @@ function Wizard(){
   <div className="tn-wizard-foot">
    <button type="button" className="button ghost tn-foot-back" aria-label="Iepriekšējais solis" disabled={stepIndex===0||needsSaved(STEPS[stepIndex-1]?.[0])} onClick={()=>{setStep(STEPS[stepIndex-1][0]);window.scrollTo({top:0});}}>← <span className="tn-wide">Atpakaļ</span></button>
    {canSave&&<button type="button" className={'button'+(dirty?' primary':'')} disabled={busy||!dirty&&Boolean(t.id)} onClick={()=>save()}>{busy?'Saglabā…':'Saglabāt'}</button>}
-   {stepIndex<STEPS.length-1&&<button type="button" className="button" disabled={needsSaved(STEPS[stepIndex+1][0])} title={needsSaved(STEPS[stepIndex+1][0])?'Vispirms saglabā':undefined} onClick={()=>{setStep(STEPS[stepIndex+1][0]);window.scrollTo({top:0});}}><span className="tn-wide">{STEPS[stepIndex+1][1]}</span><span className="tn-narrow">Tālāk</span> →</button>}
+   {stepIndex<STEPS.length-1&&<button type="button" className="button primary" disabled={needsSaved(STEPS[stepIndex+1][0])} title={needsSaved(STEPS[stepIndex+1][0])?'Vispirms saglabā':undefined} onClick={()=>{setStep(STEPS[stepIndex+1][0]);window.scrollTo({top:0});}}><span className="tn-wide">{STEPS[stepIndex+1][1]}</span><span className="tn-narrow">Tālāk</span> →</button>}
   </div>
  </section>);
 }

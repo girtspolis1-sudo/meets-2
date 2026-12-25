@@ -165,3 +165,5 @@
 .vse-start label small{font-weight:500;color:var(--teksts-2)}
 .vse-start form{display:grid;gap:16px}
 .vse-start .button:not(.primary){background:white}
+.vse-start :is(h1,h2,p){margin-block:0}
+.vse-start h1{font-size:clamp(28px,4.4vw,40px);line-height:1.12}

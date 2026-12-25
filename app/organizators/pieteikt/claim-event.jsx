@@ -79,7 +79,7 @@ export default function ClaimEvent(){
     <Link className="button primary" href={'/organizators?org='+encodeURIComponent(orgId)+'&panel=events'}>Uz rīkotāja vidi →</Link>
    </div>
    :!ready?<p role="status">Pārbauda pieslēgšanos…</p>
-   :!session?<div className="meets-claim-auth"><h2>Pieslēdzies, lai turpinātu</h2><Authentication onSuccess={()=>{}}/></div>
+   :!session?<div className="meets-claim-auth"><h2>Pieslēdzies, lai turpinātu</h2><Authentication title={null} onSuccess={()=>{}}/></div>
    :orgs===null?<p role="status">Ielādē tavus rīkotājus…</p>
    :<form className="meets-claim-form" onSubmit={submit}>
      {!orgs.length?<label>Rīkotāja nosaukums

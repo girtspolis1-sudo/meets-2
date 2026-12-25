@@ -85,13 +85,22 @@ export default function ScheduleEditor(){
    setPublished({revision:result.published_revision||0,at:result.published_at});setError('');
   }catch(e){setError(e.message);}finally{setBusy(false);}
  }
- function open(next){setForm(next);setScreen('entry');}
+ // A phone shows the week, the settings or one entry: each opens from its top, and closing
+ // goes back to the same place in the week.
+ const weekTop=useRef(0),shown=useRef('week');
+ useEffect(()=>{
+  if(shown.current===screen)return;
+  shown.current=screen;
+  if(window.matchMedia('(max-width:900px)').matches)window.scrollTo({top:screen==='week'?weekTop.current:0,behavior:'instant'});
+ },[screen]);
+ function show(next){if(screen==='week')weekTop.current=window.scrollY;setScreen(next);}
+ function open(next){setForm(next);show('entry');}
  function close(){setForm(null);setScreen('week');}
  function chooseHall(key){setHall(key);setForm(null);}
 
  if(!ready)return <p role="status">Ielādē grafiku…</p>;
- if(!session)return <section className="quick-flow"><div className="quick-flow-card"><h1>Nodarbību grafiks</h1><p>{venueId?'Pieslēdzies, lai labotu savas vietas grafiku.':'Grafiks glabājas tavā kontā. Pēc pieslēgšanās pietiks ar vietas nosaukumu un adresi.'}</p>
-  {!venueId&&<p>Gribi vispirms pamēģināt? <Link className="vse-link" href="/izmeginat">Atver testa kontu</Link></p>}<Authentication onSuccess={value=>saveSession(value)}/></div></section>;
+ if(!session)return <section className="quick-flow"><div className="quick-flow-card vse-start"><h1>Nodarbību grafiks</h1><p>{venueId?'Pieslēdzies, lai labotu savas vietas grafiku.':'Grafiks glabājas tavā kontā. Pēc pieslēgšanās pietiks ar vietas nosaukumu un adresi.'}</p>
+  {!venueId&&<p>Gribi vispirms pamēģināt? <Link className="vse-link" href="/izmeginat">Atver testa kontu</Link></p>}<Authentication title={null} onSuccess={value=>saveSession(value)}/></div></section>;
  if(!venueId)return <VenueStart/>;
  if(loadError)return <section className="quick-flow"><div className="quick-flow-card"><h1>Nodarbību grafiks</h1><p role="alert">{loadError}</p>
   <div className="quick-flow-actions"><button type="button" className="button primary" onClick={load}>Mēģināt vēlreiz</button><Link className="button" href="/organizators">Manas norises vietas</Link></div></div></section>;
@@ -112,7 +121,7 @@ export default function ScheduleEditor(){
   {preview?<div className="vse-preview"><p className="vse-note">Tā grafiku redzēs apmeklētāji pēc publicēšanas.</p>{hasEntries(schedule)?<VenueSchedule schedule={publicSchedule(schedule)} today={rigaTodayIso()} place={venue}/>:<p className="vse-empty">Grafikā vēl nav ierakstu.</p>}</div>:<>
    <ScheduleSettings schedule={schedule} onChange={change} onDone={()=>setScreen('week')}/>
    <div className="vse-cols">
-    <ScheduleWeek schedule={schedule} hall={hall} onHall={chooseHall} form={form} onChange={change} onOpen={open} onSettings={()=>setScreen('settings')}/>
+    <ScheduleWeek schedule={schedule} hall={hall} onHall={chooseHall} form={form} onChange={change} onOpen={open} onSettings={()=>show('settings')}/>
     <ScheduleEntry key={form?form.stamp:'none'} schedule={schedule} form={form} onForm={setForm} onChange={change} onClose={close} onHall={setHall}/>
    </div></>}
  </section>;

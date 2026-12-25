@@ -182,8 +182,8 @@
 .ev-confirm-actions{display:grid;gap:8px}
 .ev-confirm-switch{justify-self:center;font-size:13px;color:var(--teksts-2,#4a5565)}
 .ev-when-mode{margin:0;padding:12px 12px 4px;border:0;min-width:0}
-.ev-when-mode-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.ev-when-mode legend{margin:0 0 6px;padding:0;font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--teksts-2,#4a5565)}
+.ev-when-mode-grid{clear:both;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.ev-when-mode legend{float:left;width:100%;margin:0 0 8px;padding:0;font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--teksts-2,#4a5565)}
 .ev-when-mode label{position:relative;display:flex;align-items:center;min-height:44px;padding:8px 10px;border:1px solid var(--migla,#d8dee6);border-radius:12px;background:#fff;font-size:14px;font-weight:700;line-height:1.2;color:var(--tinte,#1b2430);cursor:pointer}
 .ev-when-mode label.active{border-color:var(--tinte,#1b2430);background:var(--tinte,#1b2430);color:#fff}
 .ev-when-mode label:has(input:disabled){opacity:.45;cursor:default}
@@ -207,6 +207,7 @@
 .meets-claim-page{max-width:640px;margin:0 auto;padding:32px 16px 48px}
 .meets-claim-page h1{margin:4px 0 10px}
 .meets-claim-event{display:grid;gap:4px;margin:18px 0;padding:16px;border:1px solid #e3e6ee;border-radius:14px;background:#fff}
+.meets-claim-event a{justify-self:start;display:inline-flex;align-items:center;min-height:44px;font-weight:700;color:var(--karmins);text-decoration:underline;text-underline-offset:4px}
 .meets-claim-event span{color:#4b5565}
 .meets-claim-form{display:grid;gap:14px}
 .meets-claim-form label{display:grid;gap:6px;font-weight:600}
@@ -215,6 +216,7 @@
 .meets-claim-form .meets-claim-consent{grid-template-columns:auto minmax(0,1fr);align-items:start;gap:12px;padding:14px;border:1px solid var(--migla);border-radius:12px;background:white}
 .meets-claim-consent input{width:22px;height:22px;margin:1px 0 0;accent-color:var(--karmins)}
 .meets-claim-consent span{display:grid;gap:4px}
+.meets-claim-auth>.quick-flow-auth{width:100%}
 .meets-claim-done,.meets-claim-auth{display:grid;gap:10px;justify-items:start;margin-top:8px}
 .admin-claim-list{list-style:none;margin:0;padding:0;display:grid;gap:12px}
 .admin-claim{display:grid;grid-template-columns:1fr auto;gap:16px;padding:14px;border:1px solid #e3e6ee;border-radius:12px;background:#fff}

@@ -392,7 +392,7 @@
  .mhist.stacked .mhist-bars{height:38px}
  .map-shell .map-controls-overlay.msearch>.msearch-panel.mwhere{height:calc(100vh - 220px)}
 }
-.map-shell:has(.mwhere) .leaflet-control-zoom,.map-shell:has(.mwhere) .leaflet-control-attribution{visibility:hidden}
+.map-shell:has(.map-location-prompt) .leaflet-control-zoom,.map-shell:has(.mwhere) .leaflet-control-zoom,.map-shell:has(.mwhere) .leaflet-control-attribution{visibility:hidden}
 
 /* Phones: the map and its list sheet fill the screen between the header and the
    dock; no footer and no links under the map (they are in the list's head). */

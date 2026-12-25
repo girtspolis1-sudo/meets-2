@@ -311,7 +311,7 @@
 .org-public-preview-mark{display:grid;place-items:center;background:var(--karmins-soft);color:var(--karmins-dark);font-weight:800;font-size:22px}
 .org-public-preview-card strong{display:block}
 .org-public-preview-card p{margin:3px 0;font-size:13px;color:#4a5565;line-height:1.45}
-.org-public-preview-card span{display:block;font-size:12px;color:#6b7480}
+.org-public-preview-card span:not(.org-public-preview-mark){display:block;font-size:12px;color:#6b7480}
 .org-public-preview-link{color:var(--karmins-dark)!important;font-weight:700}
 
 @media(max-width:900px){.org-status-cards,.org-skeleton-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -594,3 +594,18 @@
 .org-claim-status{padding:5px 10px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap;background:var(--rit-soft);color:var(--rit-text)}
 .org-claim-status.is-green{background:var(--priede-soft);color:var(--priede)}
 .org-claim-status.is-red{background:var(--karmins-soft);color:var(--karmins-dark)}
+/* Phone: the status under the date, not past the card; a lone menu at the right edge. */
+@media(max-width:760px){
+ .org-workspace li.erow .erow-facts{flex-wrap:wrap}
+ .org-workspace.org-workspace li.erow{row-gap:10px}
+ /* The line below says it in words ("· Publisks"). */
+ .org-workspace li.erow .org-mark-vis{display:none}
+ .org-workspace.org-workspace li.erow .erow-place{white-space:normal}
+ /* The menu opens to the left of its button, so on the left edge it left the screen. */
+ .org-workspace .org-row-actions>.org-more-menu:last-child{margin-left:auto}
+ .org-workspace .org-more-menu>summary{width:44px;height:44px}
+ .org-workspace .org-more-menu>div>:is(a,button){display:flex;align-items:center;min-height:44px}
+}
+@media(max-width:640px){.org-workspace .org-panel-head:has(>a.button:not(.compact)){flex-wrap:wrap}}
+.org-workspace .org-row{padding-inline:12px}
+.org-workspace .quick-flow-check input[type=checkbox]{width:20px;height:20px;min-height:0;padding:0;flex:none;accent-color:var(--karmins)}
