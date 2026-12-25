@@ -10,15 +10,15 @@ import {CHILDREN,MEETING,hourInText,kindAbroad,span,tidy} from './abroad-events.
 import {FAMILY_TAG,FREE,between,entry,from,oneLine,pad,paragraphs,priceRange,shorten} from './stage-events.js';
 
 const MONTHS={saus:1,vasa:2,kovo:3,bala:4,gegu:5,birz:6,liep:7,rugp:8,rugs:9,spal:10,lapk:11,gruo:12};
-const monthOf=word=>MONTHS[oneLine(word).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').slice(0,4)]||null;
-const iso=(y,m,d)=>m&&d>=1&&d<=31?y+'-'+pad(m)+'-'+pad(d):null;
+export const monthOf=word=>MONTHS[oneLine(word).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').slice(0,4)]||null;
+export const iso=(y,m,d)=>m&&d>=1&&d<=31?y+'-'+pad(m)+'-'+pad(d):null;
 // "2027 m. sausio 2 d.", "2027 m. Sausio 02 d.", "2027 m. gegužės 13–16 d."
 export function datesOf(text){
  const m=oneLine(text).match(/(20\d{2})\s*m\.\s*(\p{L}+)\s+(\d{1,2})(?:\s*[–-]\s*(\d{1,2}))?\s*d\./iu),first=m&&iso(m[1],monthOf(m[2]),Number(m[3]));
  return first?[first,(m[4]&&Number(m[4])>Number(m[3])&&iso(m[1],monthOf(m[2]),Number(m[4])))||first]:null;
 }
 // A day without a year: this year, or the next one when it is more than two months back.
-function nearYear(day,month,today){
+export function nearYear(day,month,today){
  const m=monthOf(month),d=Number(day),back=new Date(today+'T12:00:00Z');
  back.setUTCMonth(back.getUTCMonth()-2);
  const y=Number(today.slice(0,4)),own=iso(y,m,d);
@@ -27,16 +27,16 @@ function nearYear(day,month,today){
 // "18 val.", "18.30 val.", "18 val. ir 20.30 val." (an hour without minutes, or with a dot).
 export const hoursOf=text=>[...oneLine(text).matchAll(/(?<![\d.:])(\d{1,2})(?:[.:](\d{2}))?\s*val/gi)].filter(m=>Number(m[1])<24&&Number(m[2]||0)<60).map(m=>pad(m[1])+':'+(m[2]||'00'));
 
-const RULES=[[/ekskursij/i,'Ekskursija'],[/filmas|kino |animacin/i,'Kino'],[/koncert|tribute|orchestra|symphony/i,'Koncerts'],[/balet|opera(?!t)|operet|miuzikl|šokio (?:spektakl|teatr)/i,'Izrāde'],[/\b(?:LKL|LMKL|KMT|EuroCup)\b/,'Basketbols'],[/imtyn|čempionat/i,'Sports'],
- [/varžytuv|konkurs|festival/i,'Festivāls'],[/edukacin|užsiėmim/i,'Radošās darbnīcas'],[/šokių vakar|vakaron/i,'Balle'],[/paskait/i,'Lekcija'],[/stand\s?-?up|humor/i,'Stāvizrāde'],[/(?<!\p{L})šou(?!\p{L})|\bshow\b/iu,'Izklaide'],
+const RULES=[[/ekskursij/i,'Ekskursija'],[/sudeginti tiltai/i,'Stāvizrāde'],[/filmas|kino |animacin/i,'Kino'],[/koncert|tribute|orchestra|symphony/i,'Koncerts'],[/balet|opera(?!t)|operet|miuzikl|šokio (?:spektakl|teatr)/i,'Izrāde'],[/\b(?:LKL|LMKL|KMT|EuroCup|EUROCUP|Eurolyga)\b/,'Basketbols'],[/imtyn|čempionat/i,'Sports'],
+ [/varžytuv|konkurs|festival/i,'Festivāls'],[/(?<!\p{L})mugė/iu,'Tirgus'],[/edukacin|užsiėmim/i,'Radošās darbnīcas'],[/šokių vakar|vakaron/i,'Balle'],[/paskait/i,'Lekcija'],[/stand\s?-?up|humor/i,'Stāvizrāde'],[/(?<!\p{L})šou(?!\p{L})|\bshow\b/iu,'Izklaide'],
  [/spektakl|komedij|teatr|(?<!\p{L})pasaka(?!\p{L})/iu,'Teātris'],[/dain[aų]|muzik|balad/i,'Koncerts'],[/(?<!\p{L})šventė(?!\p{L})|eityn/iu,'Svētki']];
 // Strip shows are left out.
-const ADULT=/erotin|vyrų šou|\+\s?18|\b18\s?\+/i;
+export const ADULT=/erotin|vyrų šou|\bsquirt\b|\+\s?18|\b18\s?\+/i;
 export const kindLt=(title,other=null)=>RULES.find(([word])=>word.test(title))?.[1]||kindAbroad(title)||other;
 const SOLD=/i[sš]parduot/i,GONE=/(?:^|\P{L})(?:atšauk|perkel|neįvyks)/iu;
 const tags=(title,more='')=>CHILDREN.test(title)||/vaikams|visai šeimai|family/i.test(title+' '+more)?[FAMILY_TAG]:[];
-const flags=(title,more='')=>({tags:tags(title,more),soldOut:SOLD.test(title),cancelled:GONE.test(title)});
-const TICKETS={price_status:'paid',price_text:null,price_min:null,price_max:null};
+export const flags=(title,more='')=>({tags:tags(title,more),soldOut:SOLD.test(title),cancelled:GONE.test(title)});
+export const TICKETS={price_status:'paid',price_text:null,price_min:null,price_max:null};
 // "29.90–39.90 Eur", "Nuo 34,59 €", "30-34 EUR", "Renginys nemokamas"
 export function priceLt(text){
  const v=oneLine(text);
@@ -48,7 +48,7 @@ export function priceLt(text){
 const NOTES=/^(?:Mieli lankytojai|Renginio|Bilieta[is]|Bilietus|Organizatori|Pertrauka|Nemokamai|Nuolaidos|Durys|Kasos|Data|Vieta|Laikas|Kaina|Trukm|Režisier|Vaidina|Programoje|Premjera|Amžiaus|Papildoma|Projektą|[–—-]+$|#)|NEDIRBA/i;
 // "Jaunasis – Karolis Vilkas": the cast, line by line.
 const CAST=/^[^.!?]{2,45}\s[–-]\s\p{Lu}[^.!?]{2,70}$/u;
-const about=(html,max=300)=>shorten(paragraphs(String(html||'').replace(/<br\s*\/?>/gi,'</p><p>')).filter(p=>!NOTES.test(p)&&!CAST.test(p)&&!/https?:|:$/.test(p)),max);
+export const about=(html,max=300)=>shorten(paragraphs(String(html||'').replace(/<br\s*\/?>/gi,'</p><p>')).filter(p=>!NOTES.test(p)&&!CAST.test(p)&&!/https?:|:$/.test(p)),max);
 
 // saule.lt: sixteen events a page with the day; the hour, the price and the text stand on the page of each.
 // A sold-out one has a picture named "bilietai-isparduoti".

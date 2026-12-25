@@ -626,7 +626,8 @@ export function differs(item,stored){
 }
 
 // What a run does with the list of a site and the stored events of the same site from today on.
-export function planRun(items,stored,{domain,today,windowTo}){ // domain: the prefix of the keys
+// domain: the prefix of the keys; partial: the list has only the next few events, so those from the day of its last one on are not missing.
+export function planRun(items,stored,{domain,today,windowTo,partial=false}){
  const list=showDays(items.filter(i=>i.dateTo>=today&&i.dateFrom<=windowTo));
  const by=new Map(stored.map(s=>[s.import_key,s])),at=i=>by.get(domain+':'+i.key);
  const live=s=>s&&!['archived','cancelled'].includes(s.status);
@@ -640,7 +641,8 @@ export function planRun(items,stored,{domain,today,windowTo}){ // domain: the pr
   else (differs(i,s)?out.update:out.unchanged).push(i);
  }
  // A performance of today leaves the list when it begins, so only later days can be missing.
- const missing=missingEvents(stored.filter(s=>s.date_from>today&&s.date_from<=windowTo),list.map(i=>domain+':'+i.key),{today});
+ const lastListed=items.map(i=>i.dateFrom).sort().pop()||today;
+ const missing=missingEvents(stored.filter(s=>s.date_from>today&&s.date_from<=windowTo&&!(partial&&s.date_from>=lastListed)),list.map(i=>domain+':'+i.key),{today});
  return {...out,soldOut:list.filter(i=>i.soldOut&&live(at(i))).map(at),cancelled:list.filter(i=>i.cancelled&&live(at(i))).map(at),
   gone:missing.trusted?missing.gone:[],goneUntrusted:missing.trusted?0:missing.gone.length,
   listed:list.length,listedSoldOut:list.filter(i=>i.soldOut).length,listedCancelled:list.filter(i=>i.cancelled).length};

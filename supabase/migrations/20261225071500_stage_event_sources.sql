@@ -1,6 +1,7 @@
 -- Programmes of theatres, concert halls and concert organisers (supabase/functions/sync-stage-events, rules in
--- _shared/stage-events.js) and fifteen open calendars in Lithuania and Estonia (_shared/abroad-events.js, _shared/lithuania-events.js):
--- the thirty-one sources, a nightly job for each, their rows in Admin -> Importu
+-- _shared/stage-events.js) and twenty-seven open calendars in Lithuania and Estonia (_shared/abroad-events.js, _shared/lithuania-events.js,
+-- _shared/lithuania-stages.js):
+-- the forty-three sources, a nightly job for each, their rows in Admin -> Importu
 -- veselība and the point of Jaunais Rīgas teātris. Deploy the function first. Nothing is added to any
 -- e-mail: meets_private.import_problems() does not read these imports.
 
@@ -30,6 +31,18 @@ insert into public.sources(domain,calendar_url) values
   ('pasvaliokc.lt','https://pasvaliokc.lt/renginiai/'),
   ('plungeskc.lt','https://plungeskc.lt/renginiu-kalendorius/'),
   ('kaisiadorys.lt','https://www.kaisiadorys.lt/renginiai/25'),
+  ('klaipedosmuzikinis.lt','https://klaipedosmuzikinis.lt/'),
+  ('svyturioarena.lt','https://www.svyturioarena.lt/renginiai/'),
+  ('muzikinisteatras.lt','https://www.muzikinisteatras.lt/repertuaras/'),
+  ('kaunofilharmonija.lt','https://kaunofilharmonija.lt/repertuaras/'),
+  ('zalgirioarena.lt','https://www.zalgirioarena.lt/renginiai'),
+  ('opera.lt','https://www.opera.lt/-repertuaras'),
+  ('filharmonija.lt','https://www.filharmonija.lt/koncertai/437'),
+  ('teatras.lt','https://www.teatras.lt/lt/kalendorius/'),
+  ('vmt.lt','https://www.vmt.lt/repertuaras'),
+  ('compensakoncertusale.lt','https://www.compensakoncertusale.lt/renginiai'),
+  ('utenoskc.lt','https://utenoskc.lt/'),
+  ('renginiai.druskininkai.lt','https://renginiai.druskininkai.lt/'),
   ('telsiukultura.lt','https://www.telsiukultura.lt/renginiai/'),
   ('birzai.lt','https://www.birzai.lt/gyventojams/renginiu-kalendorius/36/eventssearch'),
   ('kihnu.ee','https://kihnu.ee/'),
@@ -66,10 +79,12 @@ $cron$,site))
                ('gors','50 2 * * *'),('muzejs','10 3 * * *'),
                ('saule','10 22 * * *'),('siauliukc','15 22 * * *'),('siauliuarena','20 22 * * *'),('miltinis','30 22 * * *'),
                ('pasvalys','35 22 * * *'),('plunge','40 22 * * *'),('kaisiadorys','45 22 * * *'),
+               ('klaipedamuz','5 22 * * *'),('svyturio','25 22 * * *'),('kaunasmuz','50 22 * * *'),('kaunasfilh','55 22 * * *'),('zalgirio','0 23 * * *'),('lnobt','25 23 * * *'),
+               ('filharmonija','50 23 * * *'),('lndt','55 23 * * *'),('vmt','5 0 * * *'),('compensa','10 0 * * *'),('utena','25 0 * * *'),('druskininkai','30 0 * * *'),
                ('telsiai','5 23 * * *'),('birzai','10 23 * * *'),('kihnu','15 23 * * *'),('paide','20 23 * * *'),
                ('lyganuse','30 23 * * *'),('johvi','35 23 * * *'),('kohtlajarve','40 23 * * *'),('vinni','45 23 * * *')) v(site,schedule);
 
--- As in 20261225055910_import_health_daily_and_paused.sql, with the thirty-one families.
+-- As in 20261225055910_import_health_daily_and_paused.sql, with the forty-three families.
 CREATE OR REPLACE FUNCTION meets_private.admin_import_health(p_session_token text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -144,6 +159,18 @@ begin
             ('stage-pasvalys','Pasvales kultūras centrs (LT)','sync-stage-events-pasvalys','2 days'),
             ('stage-plunge','Pluņģes kultūras centrs (LT)','sync-stage-events-plunge','2 days'),
             ('stage-kaisiadorys','Kaišadore (LT)','sync-stage-events-kaisiadorys','2 days'),
+            ('stage-klaipedamuz','Klaipēdas muzikālais teātris (LT)','sync-stage-events-klaipedamuz','2 days'),
+            ('stage-svyturio','Klaipēdas «Švyturio» arēna (LT)','sync-stage-events-svyturio','2 days'),
+            ('stage-kaunasmuz','Kauņas muzikālais teātris (LT)','sync-stage-events-kaunasmuz','2 days'),
+            ('stage-kaunasfilh','Kauņas filharmonija (LT)','sync-stage-events-kaunasfilh','2 days'),
+            ('stage-zalgirio','Kauņas «Žalgirio» arēna (LT)','sync-stage-events-zalgirio','2 days'),
+            ('stage-lnobt','Lietuvas Nacionālā opera (LT)','sync-stage-events-lnobt','2 days'),
+            ('stage-filharmonija','Lietuvas Nacionālā filharmonija (LT)','sync-stage-events-filharmonija','2 days'),
+            ('stage-lndt','Lietuvas Nacionālais drāmas teātris (LT)','sync-stage-events-lndt','2 days'),
+            ('stage-vmt','Viļņas Mazais teātris (LT)','sync-stage-events-vmt','2 days'),
+            ('stage-compensa','Viļņas «Compensa» koncertzāle (LT)','sync-stage-events-compensa','2 days'),
+            ('stage-utena','Utenas kultūras centrs (LT)','sync-stage-events-utena','2 days'),
+            ('stage-druskininkai','Druskininki (LT)','sync-stage-events-druskininkai','2 days'),
             ('stage-telsiai','Telšu kultūras centrs (LT)','sync-stage-events-telsiai','2 days'),
             ('stage-birzai','Birži (LT)','sync-stage-events-birzai','2 days'),
             ('stage-kihnu','Kihnu (EE)','sync-stage-events-kihnu','2 days'),

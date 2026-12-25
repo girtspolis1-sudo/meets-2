@@ -4,6 +4,7 @@ import {HIDE_FLAGS} from "../_shared/fienta.js";
 import {paced} from "../_shared/paced.js";
 import {ABROAD_SITES} from "../_shared/abroad-events.js";
 import {LITHUANIA_SITES} from "../_shared/lithuania-events.js";
+import {LITHUANIA_STAGES} from "../_shared/lithuania-stages.js";
 import {FAMILY_TAG,STAGE_SITES,aboutShow,brokenMonth,keysOf,placeDiffers,placeOf,planRun,sameLetters,showOf,spelledTitle,twinOf,withHours,withoutHours} from "../_shared/stage-events.js";
 
 // Programmes of theatres, concert halls and concert organisers from their own sites (_shared/stage-events.js), one
@@ -16,7 +17,7 @@ import {FAMILY_TAG,STAGE_SITES,aboutShow,brokenMonth,keysOf,placeDiffers,placeOf
 const COMMIT="stage-events-v1-3month";
 const WRITE_LIMIT=150,PAGE_LIMIT=50,CHUNK=50;
 const NOTE={sold:"izpārdots",gone:"vairs nav repertuārā",cancelled:"atcelts",back:"biļetes atkal pieejamas"};
-const SITES:Record<string,any>={...STAGE_SITES,...ABROAD_SITES,...LITHUANIA_SITES};
+const SITES:Record<string,any>={...STAGE_SITES,...ABROAD_SITES,...LITHUANIA_SITES,...LITHUANIA_STAGES};
 const enc=encodeURIComponent;
 // Asks one site for a page; with delayMs (its robots.txt) one page at a time, that far apart.
 type Ask=(url:string,init?:RequestInit)=>Promise<string>;
@@ -52,7 +53,7 @@ async function readList(site:any,today:string,windowTo:string,ask:Ask){
   if(!found.length&&r.month)emptyMonths.push(r.month);
   items.push(...found);
   // A list in pages names the next one; it is read only from the same site.
-  const next=site.next?.(body,r.url);
+  const next=site.next?.(body,r.url,windowTo,today);
   if(next&&new URL(next).host===new URL(r.url).host)requests.push({url:next});
  }
  if(!items.length)throw new Error(site.domain+": sarakstā nav neviena ieraksta");
@@ -132,7 +133,7 @@ async function run(name:string,site:any,today:string,windowTo:string,dry:boolean
   const {items,emptyMonths}=await readList(site,today,windowTo,ask),stored=await storedEvents(keys,today);
   const broken=brokenMonth(emptyMonths,stored,today);
   if(broken)throw new Error(site.domain+": "+broken+" saraksts ir tukšs, bet šī mēneša pasākumi ir saglabāti");
-  const plan:any=planRun(items,stored,{domain:keys,today,windowTo});
+  const plan:any=planRun(items,stored,{domain:keys,today,windowTo,partial:site.partial});
   const byKey=new Map<string,any>(stored.map((s:any)=>[s.import_key,s])),storedOf=(i:any)=>byKey.get(keys+":"+i.key);
   const names=[...new Set([site.municipality,...items.map(i=>i.municipality)].filter(Boolean))];
   const ids=new Map<string,number>(!names.length?[]:(await q("municipalities?name=in.("+names.map(n=>enc('"'+n+'"')).join(",")+")&select=id,name")).map((m:any)=>[m.name,m.id]));
