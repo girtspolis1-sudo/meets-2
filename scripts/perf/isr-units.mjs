@@ -1,12 +1,13 @@
 // ISR write units per route. Requests a sample of every ISR page type on a fresh `next start`,
-// then reads what the server stored for each page (.next/server/app/**: .html, .rsc, .meta and
-// .segments/*) and sizes it the way Vercel bills ISR Writes: compressed, in 8 KB units.
+// then reads what the server stored for each page (.next/server/route-cache/** since Next.js
+// 16.5, .next/server/app/** before: .html, .rsc, .meta and .segments/*) and sizes it the way
+// Vercel bills ISR Writes: compressed, in 8 KB units.
 // Vercel does not document the compressor or whether units are rounded per file, so both
 // gzip and brotli sizes are shown, units per file (rounded up each) and for the whole write.
 //
 //   node scripts/perf/isr-units.mjs --app http://127.0.0.1:3020 --repo . [--per 40] [--out file.json]
 //
-// The server must be fresh (no stored pages under .next/server/app/pasakumi), as run.sh's
+// The server must be fresh (no stored pages under .next/server/route-cache), as run.sh's
 // `fresh` leaves it: only files written after this script starts are counted.
 import {readdir,stat,readFile,writeFile} from 'node:fs/promises';
 import {join,relative} from 'node:path';
@@ -64,26 +65,30 @@ await new Promise(r=>setTimeout(r,1500));   // the server writes the cache entry
 const storedAs=path=>path.replace(/^\/en\/(?!weekend$)/,'/en/places/').replace(/^\/pasakumi\/([a-z0-9-]+-novads|[a-z0-9-]+-valstspilseta|[a-z]+)$/,'/pasakumi/novads/$1');
 
 // What the server stored since `started` (/en and /en/weekend are made by the build).
-const root=join(REPO,'.next/server/app');
+const root=join(REPO,'.next/server/app'),routeCache=join(REPO,'.next/server/route-cache/APP_PAGE');
 async function walk(dir,out=[]){
- for(const e of await readdir(dir,{withFileTypes:true})){
+ for(const e of await readdir(dir,{withFileTypes:true}).catch(()=>[])){
   const full=join(dir,e.name);
   if(e.isDirectory())await walk(full,out);
   else if((await stat(full)).mtimeMs>=started||/\/app\/en(\.|\/)/.test(full))out.push(full);
  }
  return out;
 }
-const files=await walk(root);
+const files=[...await walk(root),...await walk(routeCache)];
 const pages={};
 for(const f of files){
- const rel='/'+relative(root,f).split('\\').join('/');
+ // route-cache/APP_PAGE/<build key>/$/<page>.html, or app/<page>.html
+ const path=f.startsWith(routeCache)?relative(routeCache,f).replace(/^[^/]+\/\$\//,''):relative(root,f);
+ const rel='/'+path.split('\\').join('/');
  const m=rel.match(/^(.*?)(\.segments\/.*|\.html|\.rsc|\.meta|\.body)$/);
  if(!m)continue;
  const page=m[1]==='/index'?'/':m[1];
  const buf=await readFile(f);
  const gz=gzipSync(buf,{level:6}).length,br=brotliCompressSync(buf,{params:{[constants.BROTLI_PARAM_QUALITY]:5}}).length;
- (pages[page]||=[]).push({file:m[2].startsWith('.segments')?'.segments':m[2],raw:buf.length,gz,br});
+ // A page made by the build and stored again since is in both folders: the later one counts.
+ (pages[page]||={})[m[2]]={file:m[2].startsWith('.segments')?'.segments':m[2],raw:buf.length,gz,br};
 }
+for(const page of Object.keys(pages))pages[page]=Object.values(pages[page]);
 
 const sum=(a,f)=>a.reduce((s,x)=>s+f(x),0);
 const median=a=>{const s=[...a].sort((x,y)=>x-y);return s.length?s[Math.floor(s.length/2)]:0;};

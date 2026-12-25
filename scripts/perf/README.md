@@ -57,9 +57,9 @@ compressed output.
 - `isr-units.mjs`: what one write of each page kind costs. On a fresh `next start` it requests
   a sample of every ISR route (sitemap paths plus the town × time and category × town pages
   that listing pages link to), then sizes what the server stored for each page under
-  `.next/server/app` (`.html`, `.rsc`, `.meta`, `.segments/*`): raw, gzip and brotli, and
-  units rounded per file and for the whole write. Vercel's own per-route numbers decide which
-  rounding matches.
+  `.next/server/route-cache` (`.next/server/app` before Next.js 16.5: `.html`, `.rsc`,
+  `.meta`, `.segments/*`): raw, gzip and brotli, and units rounded per file and for the whole
+  write. Vercel's own per-route numbers decide which rounding matches.
 
 ```bash
 scripts/perf/run.sh . branch 3000 54321    # or any fresh `next start` on the mock
