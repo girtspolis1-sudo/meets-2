@@ -26,7 +26,7 @@ export default function DemoStart(){
    }
    // A full load: every part of the page starts with the test account.
    window.location.assign(card.href(seed));
-  }catch(e){setError(e.message||'Testa kontu neizdevās atvērt.');setBusy('');}
+  }catch(e){setError(e.name==='Error'?e.message:'Pārlūks neļauj saglabāt testa ierakstus. Mēģini citā pārlūkā vai logā.');setBusy('');}
  }
  return <>
   {own&&<p role="status">Tu esi pieslēdzies ar savu kontu. Lai atvērtu testa kontu, vispirms no tā izej vai izmanto privāto logu. <Link href="/profils">Uz profilu</Link></p>}

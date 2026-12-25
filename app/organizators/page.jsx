@@ -20,6 +20,7 @@ import {organizerPath} from '../../lib/organizer-path.js';
 import {flyerPath,sharePath} from '../../lib/shared-event.js';
 import CreateChoice from './quick-event.jsx';
 import EventClaims from './event-claims.jsx';
+import {rememberNext} from '../../lib/next-step.js';
 
 const SESSION='meets_user_session_v1';
 const PANELS=new Set(['overview','events','tournaments','venues','team','profile']);
@@ -227,7 +228,8 @@ function OrganizerPageInner(){
  const [filters,setFilters]=useState({status:'all',time:'upcoming',query:'',venue:''});
 
  async function load(startSession=sessionRead()){
-  if(!startSession?.access_token){setLoaded(true);return;}
+  // An invitation opened without an account: signing in leads away from this address.
+  if(!startSession?.access_token){try{rememberNext(localStorage,window.location.pathname+window.location.search);}catch{}setLoaded(true);return;}
   let current=startSession;
   try{
    let data;
@@ -603,7 +605,7 @@ function OrganizerPageInner(){
     <div className="org-actions"><button className="button" type="button" onClick={()=>setCreating(false)}>Atcelt</button><button className="button primary" disabled={busy}>Izveidot rīkotāju →</button></div>
    </form>:<>
     <CreateChoice organizations={organizations} heading={organizations.length?'Jauns pasākums':'Izveido pirmo pasākumu'}/>
-    {organizations.length?<div className="org-card-grid">{organizations.map(orgCard)}</div>:<p className="org-empty org-first-note">Rīkotāja profils izveidosies kopā ar pirmo pasākumu — pietiek ierakstīt tā nosaukumu redaktorā. Vai arī <button type="button" className="text-button" onClick={()=>setCreating(true)}>izveido rīkotāju atsevišķi</button>.</p>}
+    {organizations.length?<div className="org-card-grid">{organizations.map(orgCard)}</div>:<p className="org-empty org-first-note">Rīkotāja profils izveidosies kopā ar pirmo pasākumu — pietiek ierakstīt tā nosaukumu redaktorā. Vai arī <button type="button" className="text-button" onClick={()=>setCreating(true)}>izveido rīkotāju atsevišķi</button>. Rīko turnīru vai nodarbības? <Link className="text-button" href="/registre-turnira">Izveido turnīru</Link> vai <Link className="text-button" href="/registre-vietu/grafiks">nodarbību grafiku</Link>.</p>}
    </>}
   </section></ProfileShell>;
  }

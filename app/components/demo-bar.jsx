@@ -22,6 +22,6 @@ export default function DemoBar(){
   window.location.assign('/izmeginat');
  }
  function leave(){try{leaveDemo(localStorage);}catch{}window.location.assign('/izmeginat');}
- return <aside className="demo-bar" aria-label="Testa konts"><p><strong>Testa konts.</strong> Ierakstus redzi tikai tu šajā pārlūkā. Naktī tie izdzēšas.</p>
+ return <aside className="demo-bar" lang="lv" aria-label="Testa konts"><p><strong>Testa konts.</strong> Ierakstus redzi tikai tu šajā pārlūkā. Naktī tie izdzēšas.</p>
   <div><Link href="/izmeginat">Paraugi</Link><button type="button" onClick={restart}>Sākt no jauna</button><button type="button" onClick={leave}>Iziet</button></div></aside>;
 }

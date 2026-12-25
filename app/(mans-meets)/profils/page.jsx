@@ -8,6 +8,7 @@ import {PersonalEventList} from '../../components/personal-event-row.jsx';
 import {eventsAtPlace} from '../../../lib/location-follow.js';
 import {useAccountData,useAccountSession} from '../../../lib/account-store.js';
 import TournamentDraftCard from '../tournament-draft-card.jsx';
+import NextStepCard from '../next-step-card.jsx';
 
 function Metric({number,label,icon,href}){return <Link href={href} className="meets-profile-stat"><ProfileIcon name={icon} size={19}/><strong className="meets-profile-stat-number">{number??'–'}</strong><span className="meets-profile-stat-label">{label}</span></Link>;}
 
@@ -30,6 +31,7 @@ export default function ProfilePage(){
 
  return <div className="meets-profile-overview">
   {warning&&<p className="meets-profile-hint" role="status">{warning} <button type="button" className="text-button" onClick={()=>{list.reload().catch(()=>{});dash.reload().catch(()=>{});}}>Mēģināt vēlreiz</button></p>}
+  <NextStepCard/>
   <TournamentDraftCard userId={session?.user?.id}/>
   {/* Saved events moved here from the phone dock: the first link of the profile. */}
   <Link href="/mani-pasakumi" className="meets-profile-saved-link"><ProfileIcon name="heart" size={18}/> Saglabātie{personal.favorites?' ('+personal.favorites.length+')':''} <span aria-hidden="true">→</span></Link>

@@ -14,6 +14,7 @@ import {rigaTodayIso} from '../../../lib/event-date.js';
 import {cleanSchedule,emptySchedule,hasEntries,publicSchedule} from '../../../lib/venue-schedule.js';
 import ScheduleSettings from './schedule-settings.jsx';
 import ScheduleWeek from './schedule-week.jsx';
+import VenueStart from './venue-start.jsx';
 import ScheduleEntry from './schedule-entry.jsx';
 import './schedule-editor.css';
 
@@ -89,9 +90,11 @@ export default function ScheduleEditor(){
  function chooseHall(key){setHall(key);setForm(null);}
 
  if(!ready)return <p role="status">Ielādē grafiku…</p>;
- if(!session)return <section className="quick-flow"><div className="quick-flow-card"><h1>Nodarbību grafiks</h1><p>Pieslēdzies, lai labotu savas vietas grafiku.</p><Authentication onSuccess={value=>saveSession(value)}/></div></section>;
- if(!venueId||loadError)return <section className="quick-flow"><div className="quick-flow-card"><h1>Nodarbību grafiks</h1><p role="alert">{loadError||'Izvēlies vietu, kurai veidot grafiku.'}</p>
-  <div className="quick-flow-actions">{loadError&&<button type="button" className="button primary" onClick={load}>Mēģināt vēlreiz</button>}<Link className="button" href="/organizators">Manas norises vietas</Link></div></div></section>;
+ if(!session)return <section className="quick-flow"><div className="quick-flow-card"><h1>Nodarbību grafiks</h1><p>{venueId?'Pieslēdzies, lai labotu savas vietas grafiku.':'Grafiks glabājas tavā kontā. Pēc pieslēgšanās pietiks ar vietas nosaukumu un adresi.'}</p>
+  {!venueId&&<p>Gribi vispirms pamēģināt? <Link className="vse-link" href="/izmeginat">Atver testa kontu</Link></p>}<Authentication onSuccess={value=>saveSession(value)}/></div></section>;
+ if(!venueId)return <VenueStart/>;
+ if(loadError)return <section className="quick-flow"><div className="quick-flow-card"><h1>Nodarbību grafiks</h1><p role="alert">{loadError}</p>
+  <div className="quick-flow-actions"><button type="button" className="button primary" onClick={load}>Mēģināt vēlreiz</button><Link className="button" href="/organizators">Manas norises vietas</Link></div></div></section>;
  if(!schedule)return <p role="status">Ielādē grafiku…</p>;
 
  const venues='/organizators?org='+venue.organization_id+'&panel=venues',isPublished=Boolean(published.at),changed=!isPublished||published.revision!==revision||saving==='waiting'||saving==='saving';

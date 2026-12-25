@@ -48,7 +48,11 @@ function VenueRegistrationInner(){
   const editing=(result.venues||[]).find(v=>v.id===editId&&v.organization_id===chosen);
   if(editing){setForm({...QUICK_VENUE_EMPTY,...editing,latitude:editing.latitude??'',longitude:editing.longitude??''});setExistingId(editing.id);}
   else{
-   const stored=readDraft(session?.user?.id,chosen);if(stored)setForm({...QUICK_VENUE_EMPTY,...stored});
+   let stored=readDraft(session?.user?.id,chosen);
+   // Written before signing in: it goes to the account that has none of its own.
+   const typed=session?.user?.id&&!stored?.name?.trim()?readDraft('',''):null;
+   if(typed?.name?.trim()){stored=typed;try{localStorage.setItem(key(session.user.id,chosen),JSON.stringify(typed));localStorage.removeItem(key('',''));}catch{}}
+   if(stored)setForm({...QUICK_VENUE_EMPTY,...stored});
   }
   setLoaded(true);
  })();return()=>{alive=false;};},[]);
@@ -108,7 +112,7 @@ function VenueRegistrationInner(){
    <div className="quick-flow-actions"><button className="button" type="button" onClick={()=>setStage('edit')}>← Labot</button><button className="button primary" disabled={busy||activeOrg?.role==='viewer'} onClick={persist}>{busy?'Saglabā…':publicId?'Pievienot izmantotajām vietām →':'Saglabāt vietu →'}</button></div></div>}
   {stage==='auth'&&<div className="quick-flow-card"><Authentication onSuccess={async value=>{try{const x=await load(value);const chosen=x.result.organizations?.length===1?x.result.organizations[0].id:orgId;setOrgId(chosen);setStage('preview');setError('');}catch(e){setError(e.message);}}}/><button className="button" onClick={()=>setStage('preview')}>← Atpakaļ</button></div>}
   {stage==='done'&&<div className="quick-flow-card"><div className="quick-flow-success"><Icon name="check" size={28}/></div><h2>{saved?.name||form.name}</h2><p>{publicId?'Vieta piesaistīta rīkotājam kā izmantota publiska vieta.':'Norises vieta saglabāta. Tagad to vari izvēlēties pasākumos.'}</p>
-   <div className="quick-flow-actions"><Link className="button primary" href={'/registre-pasakumu/vienkarsi?venue='+saved?.id+'&org='+orgId}>+ Pievienot pasākumu →</Link><Link className="button" href={'/organizators?org='+orgId+'&panel=venues'}>Visas vietas →</Link></div></div>}
+   <div className="quick-flow-actions"><Link className="button primary" href={'/registre-pasakumu/vienkarsi?venue='+saved?.id+'&org='+orgId}>+ Pievienot pasākumu →</Link>{!publicId&&saved?.id&&<Link className="button" href={'/registre-vietu/grafiks?venue='+saved.id}>Izveidot nodarbību grafiku →</Link>}<Link className="button" href={'/organizators?org='+orgId+'&panel=venues'}>Visas vietas →</Link></div></div>}
  </section>;
  return account?<ProfileShell session={account} activeOrganization={activeOrg}>{page}</ProfileShell>:page;
 }

@@ -35,6 +35,11 @@ Next.js 16 App Router + React 19 (plain JavaScript), Supabase (project `MEETS 2`
 
 - "Tas ir mans pasākums" (`/organizators/pieteikt?event=<id>`, `meets_claim_event`): one imported event, approved by an admin (`meets_admin_decide_event_claim`). The catalogue names an organizer only while its profile is public, so a claim from a non-public organizer carries `publish_profile` (the person's consent) and approving makes the profile public. What can be claimed: `meets_private.event_claimable`. The plan for claiming a whole venue is in the project doc `claude/plan_pieteikums_vietai.md`.
 
+## Signing in halfway
+
+- The confirmation e-mail and Google always lead to `/profils`. `lib/next-step.js` remembers the page where the person began (known paths only, two days) and `next-step-card.jsx` there offers the way back; a new page that asks to sign in halfway needs its path in `PLACES`. The event, venue and tournament forms move the draft written before signing in to the account and never overwrite the account's own.
+- `/registre-vietu/grafiks` without `?venue=` (`venue-start.jsx`) opens the only venue, lists several, or makes the first one with its organizer.
+
 ## Test account
 
 - `/izmeginat` opens "Testa konts": no password, no server account. `lib/demo/state.js` puts a session with a token the server refuses into the browser, `lib/demo/gate.js` (loaded by the layout and `lib/account-store.js`) answers every writing `/api/*` request there from `lib/demo/backend.js`, over samples from `lib/demo/seed.js`. Nothing reaches Supabase, the map, statistics or e-mail; the entries are removed after midnight in Rīga and the visitor's own hearts and drafts come back.
