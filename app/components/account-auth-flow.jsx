@@ -3,6 +3,7 @@ import {track} from '../../lib/analytics.js';
 import {useState} from 'react';
 import {requestPasswordReset,signIn,signUp,startGoogle} from '../../lib/auth-client.js';
 import {saveSession} from '../../lib/account-store.js';
+import {rememberNext} from '../../lib/next-step.js';
 
 // mode: login | register | reset. The profile variant asks for the e-mail first.
 // The Google "G", as Google asks sign-in buttons to show it.
@@ -34,6 +35,7 @@ export default function Authentication({onSuccess,variant='default'}){
    const result=mode==='register'?await signUp(email,password):await signIn(email,password);
    if(mode==='register')track('sign_up',{method:'email'});
    if(result.requiresConfirmation){
+    keepPlace();
     setNotice('Konts izveidots. Nosūtījām apstiprinājuma saiti uz '+email.trim()+' — atver to, lai aktivizētu kontu.');
     setMode('login');setPassword('');setRepeat('');
     return;
@@ -43,10 +45,12 @@ export default function Authentication({onSuccess,variant='default'}){
   }catch(e){setError(e.message);}
   finally{setBusy(false);}
  }
+ // Both ways lead to /profils; from there the person gets back here.
+ function keepPlace(){try{rememberNext(localStorage,window.location.pathname+window.location.search);}catch{}}
  // Google returns to the profile, which reads the session (see the Mans profils layout).
  async function google(){
   setError('');setNotice('');setBusy('google');
-  try{track('login',{method:'google'});await startGoogle({returnTo:'/profils'});}
+  try{keepPlace();track('login',{method:'google'});await startGoogle({returnTo:'/profils'});}
   catch(e){setError(e.message);setBusy(false);}
  }
  const submitLabel=busy?'Lūdzu, uzgaidi…':mode==='reset'?'Nosūtīt saiti':compact&&step==='email'?'Turpināt →':mode==='register'?'Izveidot kontu':'Pieslēgties →';

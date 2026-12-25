@@ -1,6 +1,6 @@
 'use client';
 import SharedIcon from '../../components/line-icon.jsx';
-import {track} from '../../../lib/analytics.js';
+import {track,trackStep} from '../../../lib/analytics.js';
 import {Suspense,useEffect,useMemo,useRef,useState} from 'react';
 import Link from 'next/link';
 import {useSearchParams} from 'next/navigation';
@@ -55,6 +55,7 @@ function SimpleEventFlow(){
  const [imagePreview,setImagePreview]=useState('');
  const [existingCover,setExistingCover]=useState(false);
  const [savedId,setSavedId]=useState('');
+ const [otherDraft,setOtherDraft]=useState(null);
  const [lastSaved,setLastSaved]=useState('');
  // Editing an event that is already public: changes go to review, no draft.
  const [publishedEdit,setPublishedEdit]=useState(false);
@@ -210,7 +211,17 @@ function SimpleEventFlow(){
     window.history.replaceState(null,'',u.pathname+(u.searchParams.toString()?'?'+u.searchParams.toString():''));
    }
    if(!next){
-    const stored=restoreLocal(session?.user?.id,chosen);
+    let stored=restoreLocal(session?.user?.id,chosen);
+    // Written before signing in (the confirmation e-mail opens another page): it goes to the
+    // account; when the account has its own draft, the person chooses.
+    const typed=session?.user?.id?restoreLocal(null,''):null;
+    if(typed?.title?.trim()){
+     if(stored?.title?.trim())setOtherDraft(typed);
+     else{
+      stored=typed;
+      try{localStorage.setItem(scopedDraftKey(session.user.id,chosen),JSON.stringify(typed));localStorage.removeItem(scopedDraftKey(null,''));localStorage.removeItem(EVENT_DRAFT_KEY);}catch{}
+     }
+    }
     if(stored){next=cleanDraft(stored);setSaveVenue(stored.save_venue===true);setSavedId(stored.saved_id||'');setNotice('Atjaunots iepriekš saglabātais melnraksts.');}
    }
    if(next){setForm(next);setMode(scheduleModeOf(next));if(next.description)setDescOpen(true);}
@@ -429,10 +440,17 @@ function SimpleEventFlow(){
   const result=await call('createOrganization',{name,kind:'organizer'});
   const item=result.item;
   if(!item?.id)throw Error('Rīkotāju neizdevās izveidot.');
+  trackStep('org_create',{from:'event'});
   setOrgs([item]);setOrgId(item.id);clearLocal(account?.user?.id,'');
   const u=new URL(window.location.href);u.searchParams.set('org',item.id);window.history.replaceState(null,'',u.pathname+'?'+u.searchParams.toString());
   setNotice('Rīkotājs “'+item.name+'” izveidots. Profilu vari papildināt vēlāk.');
   return item.id;
+ }
+ // The two drafts change places, so neither is lost.
+ function openOtherDraft(){
+  const current={...form,save_venue:saveVenue,saved_id:savedId||''},next=cleanDraft(otherDraft);
+  try{localStorage.setItem(scopedDraftKey(null,''),JSON.stringify(current));localStorage.removeItem(EVENT_DRAFT_KEY);}catch{}
+  setForm(next);setMode(scheduleModeOf(next));setSaveVenue(otherDraft.save_venue===true);setSavedId(otherDraft.saved_id||'');setOtherDraft(current.title.trim()?current:null);setNotice('');setError('');
  }
  function startAuth(){persistLocal();setStage('auth');window.scrollTo({top:0,behavior:'smooth'});}
  async function save(status='draft'){
@@ -570,6 +588,7 @@ function SimpleEventFlow(){
 
   {account&&orgId&&viewer&&<p className="meets-inline-error">Tev ir skatītāja loma. Pasākumu vari apskatīt, bet ne saglabāt.</p>}
   {notice&&<p className="meets-organizer-success" role="status">{notice}</p>}
+  {otherDraft&&stage==='edit'&&<p className="meets-organizer-success" role="status">Šajā ierīcē ir vēl viens iesākts pasākums: «{otherDraft.title}». <button type="button" className="text-button" onClick={openOtherDraft}>Atvērt to</button></p>}
   {error&&!issue&&<>
    <p className="meets-inline-error event-inline-validation">{error}</p>
    <div className="event-editor-error-toast" role="alert" aria-atomic="true">

@@ -157,3 +157,11 @@
  .vse-entry strong{font-size:16px;line-height:22px;overflow-wrap:anywhere}
  .vse-entry svg{flex:none;transform:rotate(-90deg)}
 }
+/* No venue chosen yet (venue-start.jsx) */
+.vse-start>ul{display:grid;gap:10px;margin:0 0 14px;padding:0;list-style:none}
+.vse-start>ul a{display:grid;gap:2px;min-height:44px;padding:14px 16px;border:1px solid var(--migla);border-radius:14px;background:white;color:var(--tinte)}
+.vse-start>ul a:hover{border-color:var(--karmins)}
+.vse-start>ul span{font-size:14px;color:var(--teksts-2)}
+.vse-start label small{font-weight:500;color:var(--teksts-2)}
+.vse-start form{display:grid;gap:16px}
+.vse-start .button:not(.primary){background:white}

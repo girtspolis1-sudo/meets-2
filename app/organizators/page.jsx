@@ -11,6 +11,7 @@ import {rigaDate} from '../../lib/meets-personal.js';
 import {resolveOrganizationId,canWriteOrganization,canEditItem,submissionDateLabel,organizerTodo,eventStatusMark,eventReach,eventFormat,ROLE_LABELS,ROLE_HINTS} from '../../lib/organizer-workspace.js';
 import {SPORTS} from '../../lib/tournament.js';
 import {refreshSession as renewToken} from '../../lib/auth-client.js';
+import {trackStep} from '../../lib/analytics.js';
 import {reasonLabel} from '../../lib/submission-review.js';
 import {whenLabel} from '../../lib/map-nearby.js';
 import {eventTerm} from '../../lib/event-term.js';
@@ -19,6 +20,7 @@ import {organizerPath} from '../../lib/organizer-path.js';
 import {flyerPath,sharePath} from '../../lib/shared-event.js';
 import CreateChoice from './quick-event.jsx';
 import EventClaims from './event-claims.jsx';
+import {rememberNext} from '../../lib/next-step.js';
 
 const SESSION='meets_user_session_v1';
 const PANELS=new Set(['overview','events','tournaments','venues','team','profile']);
@@ -226,7 +228,8 @@ function OrganizerPageInner(){
  const [filters,setFilters]=useState({status:'all',time:'upcoming',query:'',venue:''});
 
  async function load(startSession=sessionRead()){
-  if(!startSession?.access_token){setLoaded(true);return;}
+  // An invitation opened without an account: signing in leads away from this address.
+  if(!startSession?.access_token){try{rememberNext(localStorage,window.location.pathname+window.location.search);}catch{}setLoaded(true);return;}
   let current=startSession;
   try{
    let data;
@@ -360,6 +363,7 @@ function OrganizerPageInner(){
   try{
    const created=await rpc('createOrganization',{name:newOrg.name,description:newOrg.description,kind:'organizer',address:newOrg.address,contacts:newOrg.contacts},session);
    const id=created.item?.id;if(!id)throw Error('Rīkotāju neizdevās izveidot.');
+   trackStep('org_create',{from:'profile'});
    step(steps,++n);
    const image_url=newLogo?await uploadOrgLogo(newLogo,id,session.access_token):'';
    if(newLogo)step(steps,++n);
@@ -574,8 +578,9 @@ function OrganizerPageInner(){
   <span className="org-skeleton-block"/><span className="org-skeleton-block"/>
  </div>;
  if(!session)return <ProfileShell><section className="org-workspace"><div className="org-empty-state">
-  <h1>Pasākumu rīkošana</h1><p>Lai reģistrētu un pārvaldītu pasākumus, vispirms pieslēdzies savam meets.lv kontam.</p>
+  <h1>Pasākumu rīkošana</h1><p>Te ir tavi pasākumi, turnīri un vietas. Lai tos redzētu, pieslēdzies savam meets.lv kontam.</p>
   <Link className="button primary" href="/profils">Pieslēgties →</Link>
+  <p>Esi te pirmo reizi? <Link href="/rikotajiem">Apskati, ko vari darīt kā rīkotājs</Link> vai <Link href="/izmeginat">izmēģini testa kontu</Link></p>
  </div></section></ProfileShell>;
 
  if(!orgId||creating){
@@ -600,7 +605,7 @@ function OrganizerPageInner(){
     <div className="org-actions"><button className="button" type="button" onClick={()=>setCreating(false)}>Atcelt</button><button className="button primary" disabled={busy}>Izveidot rīkotāju →</button></div>
    </form>:<>
     <CreateChoice organizations={organizations} heading={organizations.length?'Jauns pasākums':'Izveido pirmo pasākumu'}/>
-    {organizations.length?<div className="org-card-grid">{organizations.map(orgCard)}</div>:<p className="org-empty org-first-note">Rīkotāja profils izveidosies kopā ar pirmo pasākumu — pietiek ierakstīt tā nosaukumu redaktorā. Vai arī <button type="button" className="text-button" onClick={()=>setCreating(true)}>izveido rīkotāju atsevišķi</button>.</p>}
+    {organizations.length?<div className="org-card-grid">{organizations.map(orgCard)}</div>:<p className="org-empty org-first-note">Rīkotāja profils izveidosies kopā ar pirmo pasākumu — pietiek ierakstīt tā nosaukumu redaktorā. Vai arī <button type="button" className="text-button" onClick={()=>setCreating(true)}>izveido rīkotāju atsevišķi</button>. Rīko turnīru vai nodarbības? <Link className="text-button" href="/registre-turnira">Izveido turnīru</Link> vai <Link className="text-button" href="/registre-vietu/grafiks">nodarbību grafiku</Link>.</p>}
    </>}
   </section></ProfileShell>;
  }

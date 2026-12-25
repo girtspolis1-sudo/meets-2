@@ -26,7 +26,7 @@ function QrCode({qr,label}){
 
 // The public page of a published tournament: schedule, tables and places,
 // refreshed every 30 seconds while the page is open.
-export default function TournamentLive({token,initial,link,qr}){
+export default function TournamentLive({token,initial,link,qr,nearby='/karte'}){
  const [data,setData]=useState(initial);
  const [updated,setUpdated]=useState(null);
  const [now,setNow]=useState(null);
@@ -142,6 +142,10 @@ export default function TournamentLive({token,initial,link,qr}){
      </div>
     </div>
    </aside>
+   <nav className="tn-onward" aria-label="Kas tālāk">
+    <Link href={nearby}><Icon name="map" size={24}/><span><strong>Vēl pasākumi tuvumā</strong>Kas vēl notiek šeit apkārt</span><i aria-hidden="true">→</i></Link>
+    <Link href="/turniri"><Icon name="trophy" size={24}/><span><strong>Rīko savu turnīru</strong>Grafiks, tabulas un rezultāti</span><i aria-hidden="true">→</i></Link>
+   </nav>
   </div>
  </main>;
 }
