@@ -4,6 +4,7 @@ import {useEffect,useState} from 'react';
 import {useSearchParams} from 'next/navigation';
 import Authentication from '../../components/account-auth-flow.jsx';
 import {accountRequest,useAccountSession} from '../../../lib/account-store.js';
+import {trackStep} from '../../../lib/analytics.js';
 import {cardDate,cardLocation} from '../../../lib/discovery-card.js';
 import {eventPath} from '../../../lib/seo.js';
 
@@ -40,7 +41,7 @@ export default function ClaimEvent(){
 
  async function submit(e){
   e.preventDefault();setBusy(true);setError('');
-  try{await accountRequest('/api/organizer','claimEvent',{event_id:id,organization_id:orgId,message});setDone(true);}
+  try{await accountRequest('/api/organizer','claimEvent',{event_id:id,organization_id:orgId,message});trackStep('claim_submit');setDone(true);}
   catch(err){setError(err.message);}
   finally{setBusy(false);}
  }
