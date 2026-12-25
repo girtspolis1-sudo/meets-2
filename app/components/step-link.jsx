@@ -12,7 +12,3 @@ export function StepView({name,params}){
 export function StepLink({name,params,children,...link}){
  return <Link {...link} onClick={()=>trackStep(name,params)}>{children}</Link>;
 }
-// A plain search form (works without JavaScript).
-export function StepForm({name,params,children,...form}){
- return <form {...form} onSubmit={()=>trackStep(name,params)}>{children}</form>;
-}

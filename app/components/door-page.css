@@ -65,6 +65,34 @@ body:not(.admin-environment) main#saturs:has(>.door){max-width:none;margin:0;pad
 .door-days li strong{font-size:14px}
 .door-days li.is-reserved strong{font-weight:600}
 
+/* What the search of /rikotajiem found, in the place of the sample. */
+/* A long answer must not push the field down the page. */
+.door-hero-in:has(.door-found){align-items:start}
+.door-found{display:grid;gap:14px}
+.door-found h2{scroll-margin-top:24px;font-family:var(--font-display);font-weight:600;font-size:clamp(19px,1.7vw,22px);line-height:1.25;letter-spacing:-.02em;outline:0}
+.door-found p{color:var(--teksts-2)}
+.door-found p a{color:var(--karmins);font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.door-plate .door-found :is(a,summary):focus-visible{outline:2px solid var(--karmins);outline-offset:2px}
+.door-found>.button.primary{justify-self:start;display:inline-flex;align-items:center;min-height:50px;padding:0 24px;border-radius:16px;font-weight:800}
+.door-found>ul>li{border-top:1px solid var(--migla)}
+.door-found summary{display:flex;align-items:center;gap:12px;min-height:44px;padding:12px 0;cursor:pointer;list-style:none}
+.door-found summary::-webkit-details-marker{display:none}
+.door-found summary::after{content:"";flex:none;width:9px;height:9px;margin:0 4px;border:solid var(--karmins);border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}
+.door-found details[open]>summary::after{transform:translateY(2px) rotate(225deg)}
+.door-found summary span{flex:1;min-width:0;display:grid}
+.door-found summary strong{line-height:1.3;overflow-wrap:anywhere}
+.door-found summary small{font-size:14px;color:var(--teksts-2)}
+.door-found summary b{flex:none;max-width:88px;font-size:14px;font-weight:700;line-height:1.3;text-align:right;color:var(--teksts-2)}
+.door-found details li{display:flex;gap:12px;padding:6px 0;border-top:1px solid var(--migla)}
+.door-found details li>b{flex:none;width:68px;padding-top:9px;font-weight:800;font-size:15px}
+.door-found details li>span{flex:1;min-width:0;display:grid;justify-items:start}
+.door-found details li a{display:inline-flex;align-items:center;min-height:44px;color:var(--tinte);font-weight:700;line-height:1.3;overflow-wrap:anywhere}
+.door-found details li a:hover{text-decoration:underline}
+.door-found details li .door-claim{color:var(--karmins);text-decoration:underline;text-underline-offset:3px;font-size:15px}
+.door-found details li i{padding-bottom:8px;font-style:normal;font-size:14px;color:var(--teksts-2)}
+.door-found details li time{padding-top:10px;font-size:15px;color:var(--teksts-2)}
+.door-found details .door-more{margin-bottom:10px}
+
 /* The light page ------------------------------------------------------------ */
 .door-body{box-sizing:border-box;max-width:calc(1152px + 2*var(--door-pad));margin:0 auto;padding:clamp(44px,6vw,80px) var(--door-pad);display:grid;gap:clamp(52px,7vw,88px)}
 .door-section{display:grid;gap:24px;min-width:0}
