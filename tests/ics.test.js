@@ -79,3 +79,16 @@ test('jkp.lv notices and cancelled events are skipped',()=>{
  assert.equal(isSkipped(item('ATCELTA - Kriminālā komēdija "Patiesais kailums"'),skip),true);
  assert.equal(isSkipped(item('Ziemassvētku balle Asarē'),skip),false);
 });
+
+test('The Events Calendar: a site with a wrong time zone shows the hours of its UID',()=>{
+ const items=occurrences(feed([
+  ['UID:93025-1798394400-1798394400@rezekne.lv','DTSTART:20261227T150000Z','DTEND:20261227T150000Z','SUMMARY:APBURTĀ PRINCESE'],
+  ['UID:93328-1798210800-1798228800@rezekne.lv','DTSTART:20261225T120000Z','DTEND:20261225T170000Z','SUMMARY:Eglītes svētki'],
+  ['UID:1-1798394400-1798401600@cits.lv','DTSTART;TZID=Europe/Riga:20261227T180000','DTEND;TZID=Europe/Riga:20261227T200000','SUMMARY:Pareiza zona'],
+  ['UID:2-1798329600-1798415999@cits.lv','DTSTART;VALUE=DATE:20261227','DTEND;VALUE=DATE:20261228','SUMMARY:Visu dienu'],
+  ['UID:3-1700000000-1700000000@cits.lv','DTSTART:20261228T160000Z','SUMMARY:UID no cita laika']
+ ]),{from:'2026-12-20',to:'2027-01-30'});
+ assert.deepEqual(items.map(i=>[i.title,i.dateFrom,i.timeFrom,i.timeTo]),[
+  ['Eglītes svētki','2026-12-25','15:00','20:00'],['Visu dienu','2026-12-27',null,null],['APBURTĀ PRINCESE','2026-12-27','18:00',null],
+  ['Pareiza zona','2026-12-27','18:00','20:00'],['UID no cita laika','2026-12-28','18:00',null]]);
+});

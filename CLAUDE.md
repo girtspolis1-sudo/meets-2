@@ -47,6 +47,12 @@ Next.js 16 App Router + React 19 (plain JavaScript), Supabase (project `MEETS 2`
 - Read the signed-in session only through `lib/account-store.js` (`useAccountSession`, `freshSession`).
 - Admin rights: account e-mail in `meets_private.admin_email_allowlist` → row in `public.admin_users`; checked by `meets_private.is_meets_admin()`. There is no public admin sign-in.
 
+## Deployments
+
+- A push to `main` deploys to Vercel, and each deployment causes a wave of ISR writes: join waiting pull requests in one `release/…` branch and squash it into `main` once.
+- `scripts/vercel-ignore.sh` (`ignoreCommand` in vercel.json) skips the deployment when the commit changes only `supabase/`, `tests/`, `.github/`, `database/` or `*.md`, or its message has `[skip deploy]`. It compares one commit with the one before, so push such a commit to `main` alone, never after a website commit in the same push.
+- Merging does not apply migrations or deploy Supabase functions.
+
 ## Commands
 
 - `npm test` — unit tests (node:test)
