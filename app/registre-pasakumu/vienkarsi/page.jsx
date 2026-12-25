@@ -1,6 +1,6 @@
 'use client';
 import SharedIcon from '../../components/line-icon.jsx';
-import {track} from '../../../lib/analytics.js';
+import {track,trackStep} from '../../../lib/analytics.js';
 import {Suspense,useEffect,useMemo,useRef,useState} from 'react';
 import Link from 'next/link';
 import {useSearchParams} from 'next/navigation';
@@ -429,6 +429,7 @@ function SimpleEventFlow(){
   const result=await call('createOrganization',{name,kind:'organizer'});
   const item=result.item;
   if(!item?.id)throw Error('Rīkotāju neizdevās izveidot.');
+  trackStep('org_create',{from:'event'});
   setOrgs([item]);setOrgId(item.id);clearLocal(account?.user?.id,'');
   const u=new URL(window.location.href);u.searchParams.set('org',item.id);window.history.replaceState(null,'',u.pathname+'?'+u.searchParams.toString());
   setNotice('Rīkotājs “'+item.name+'” izveidots. Profilu vari papildināt vēlāk.');
