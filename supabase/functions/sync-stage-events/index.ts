@@ -1,9 +1,9 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import {addMonthsIso,fetchText,inBatches,q,rigaToday,wantsDry} from "../_shared/sports-import.ts";
 import {HIDE_FLAGS} from "../_shared/fienta.js";
-import {FAMILY_TAG,STAGE_SITES,aboutShow,brokenMonth,placeDiffers,placeOf,planRun,sameLetters,showOf,spelledTitle,twinOf,withHours,withoutHours} from "../_shared/stage-events.js";
+import {FAMILY_TAG,STAGE_SITES,aboutShow,brokenMonth,keysOf,placeDiffers,placeOf,planRun,sameLetters,showOf,spelledTitle,twinOf,withHours,withoutHours} from "../_shared/stage-events.js";
 
-// Programmes of Riga's theatres and concert organisers from their own sites (_shared/stage-events.js), one
+// Programmes of theatres, concert halls and concert organisers from their own sites (_shared/stage-events.js), one
 // site a call: {"site":"opera"}. Every night (cron sync-stage-events-<site>) the list is read and compared
 // with the stored events of that site, and only what is new or changed is written: new events 50 a request,
 // at most WRITE_LIMIT a run. The text and the title of a show are read from its page once and then taken
@@ -14,6 +14,7 @@ const COMMIT="stage-events-v1-3month";
 const WRITE_LIMIT=150,PAGE_LIMIT=50,CHUNK=50;
 const NOTE={sold:"izpārdots",gone:"vairs nav repertuārā",cancelled:"atcelts",back:"biļetes atkal pieejamas"};
 const enc=encodeURIComponent;
+const addDays=(iso:string,n:number)=>new Date(Date.parse(iso+"T12:00:00Z")+n*86400000).toISOString().slice(0,10);
 const pause=(ms:number)=>new Promise(done=>setTimeout(done,ms));
 const upsert=(path:string,rows:unknown[],resolution="merge-duplicates",back="return=minimal")=>rows.length
  ?q(path,{method:"POST",headers:{"Prefer":"resolution="+resolution+","+back},body:JSON.stringify(rows)}):Promise.resolve([]);
@@ -26,33 +27,51 @@ const RAW_ONLY:Record<string,(today:string)=>{url:string,init:RequestInit}>={
   body:new URLSearchParams({action:"calendar_ajax",y:today.slice(0,4),m:String(Number(today.slice(5,7))),premiere:"false",place:""}).toString()}})
 };
 
-async function listRequests(site:any,today:string,windowTo:string):Promise<{url:string,init?:RequestInit,month?:string}[]>{
+async function listRequests(site:any,today:string,windowTo:string):Promise<{url:string,init?:RequestInit,month?:string,extra?:unknown}[]>{
  const requests=site.requests(today,windowTo,site.start?await fetchText(site.start):null);
  if(!requests.length)throw new Error(site.domain+": saraksta pieprasījums lapā nav atrasts");
  return requests;
 }
 async function readList(site:any,today:string,windowTo:string){
- const items:any[]=[],emptyMonths:string[]=[];
- for(const [n,r] of (await listRequests(site,today,windowTo)).entries()){
+ const items:any[]=[],emptyMonths:string[]=[],requests=await listRequests(site,today,windowTo);
+ for(let n=0;n<requests.length&&n<12;n++){
   if(n)await pause(500);
-  const found=site.parse(await fetchText(r.url,r.init),today,r.url);
+  const r=requests[n],body=await fetchText(r.url,r.init),found=site.parse(body,today,r.url,r.extra);
   if(!found.length&&r.month)emptyMonths.push(r.month);
   items.push(...found);
+  // A list in pages names the next one; it is read only from the same site.
+  const next=site.next?.(body);
+  if(next&&new URL(next).host===new URL(r.url).host)requests.push({url:next});
  }
  if(!items.length)throw new Error(site.domain+": sarakstā nav neviena ieraksta");
- return {items,emptyMonths};
+ return {items:site.detail?await readDetails(site,items,today,windowTo):items,emptyMonths};
+}
+// A list without the hours: the page of every event of the window is read each night. One that does not
+// answer leaves its event as it is (unread) until the next run.
+async function readDetails(site:any,items:any[],today:string,windowTo:string){
+ const near=items.filter(i=>i.dateTo>=today&&i.dateFrom<=windowTo),out:any[]=[];
+ for(let n=0;n<near.length;n+=3){
+  if(n)await pause(400);
+  out.push(...await Promise.all(near.slice(n,n+3).map(async(i:any)=>{
+   try{return site.detail(i,await fetchText(i.url))??{...i,unread:true};}
+   catch(e){console.error("stage_event_page_failed",i.url,String(e));return {...i,unread:true};}
+  })));
+ }
+ return out;
 }
 
 const SELECT="id,import_key,status,title,description,date_from,date_to,time_from,time_to,time_text_raw,primary_category,primary_category_raw,"
  +"price_status,price_text,quality_flags,event_locations(venue_name,address_raw,verified_at,location_source)";
-const storedEvents=(domain:string,today:string)=>q("events?import_key=like."+enc(domain+":*")+"&date_to=gte."+today+"&select="+SELECT+"&order=date_from&limit=1000");
+const storedEvents=(prefix:string,today:string)=>q("events?import_key=like."+enc(prefix+":*")+"&date_to=gte."+today+"&select="+SELECT+"&order=date_from&limit=1000");
 
 // Events of other sources on the days of the new ones, in the same municipalities.
-async function otherEvents(domain:string,items:any[],townOf:(i:any)=>number|null){
- const dates=[...new Set(items.map(i=>i.dateFrom))],towns=[...new Set(items.map(townOf).filter(Boolean))],out:any[]=[];
+async function otherEvents(prefix:string,items:any[],townOf:(i:any)=>number|null){
+ const dates=[...new Set(items.map(i=>i.dateFrom))].sort(),towns=[...new Set(items.map(townOf).filter(Boolean))],out:any[]=[];
  for(let n=0;towns.length&&n<dates.length;n+=10){
-  const rows=await q("events?date_from=in.("+dates.slice(n,n+10).join(",")+")&status=neq.archived&import_key=not.like."+enc(domain+":*")
-   +"&select=id,title,date_from,time_from,event_locations!inner(venue_name)&event_locations.municipality_id=in.("+towns.join(",")+")&limit=1000");
+  // Those that begin on one of the days, and those of a few days that began a little earlier.
+  const days=dates.slice(n,n+10),early=addDays(days[0],-14);
+  const rows=await q("events?or=(date_from.in.("+days.join(",")+"),and(date_from.gte."+early+",date_from.lt."+days[days.length-1]+",date_to.gte."+days[0]+",schedule_type.neq.single_day))"
+   +"&status=neq.archived&import_key=not.like."+enc(prefix+":*")+"&select=id,title,date_from,date_to,time_from,time_text_raw,event_locations!inner(venue_name)&event_locations.municipality_id=in.("+towns.join(",")+")&limit=1000");
   out.push(...rows.map((r:any)=>({...r,venue_name:placeOf(r)?.venue_name||null})));
  }
  return out;
@@ -62,12 +81,12 @@ async function otherEvents(domain:string,items:any[],townOf:(i:any)=>number|null
 // page again), or from its page, at most `limit` pages. A show whose page did not answer is left out (null)
 // and waits for the next run; one whose page does not exist keeps what the list says.
 async function readShows(site:any,items:any[],stored:any[],limit:number){
- const known=new Map<string,any>();
+ const known=new Map<string,any>(),keys=keysOf(site);
  for(const s of stored){
-  const show=showOf(s.import_key,site.domain),text=withoutHours(s.description)||null;
+  const show=showOf(s.import_key,keys),text=withoutHours(s.description)||null;
   if(!known.has(show)||(!known.get(show).description&&text))known.set(show,{title:s.title,description:text});
  }
- const of=(i:any)=>{const k=known.get(showOf(site.domain+":"+i.key,site.domain));return k?.description&&sameLetters(k.title,i.title)?k:null;};
+ const of=(i:any)=>{const k=known.get(showOf(keys+":"+i.key,keys));return k?.description&&sameLetters(k.title,i.title)?k:null;};
  const own=(i:any,html:string|null)=>({title:html&&site.spelled?spelledTitle(i.title,html):i.title,description:aboutShow(site,i,html)});
  const pages=[...new Map(items.filter(i=>i.page&&!of(i)).map(i=>[i.url,i])).values()].slice(0,limit),read=new Map<string,any>();
  for(let n=0;n<pages.length;n+=3){
@@ -92,23 +111,24 @@ const occurrence=(id:string,i:any)=>({event_id:id,occurrence_key:"source",occurr
 
 async function run(name:string,site:any,today:string,windowTo:string,dry:boolean){
  let rid:string|null=null;
+ const keys=keysOf(site);
  try{
   if(!dry)rid=(await q("import_runs",{method:"POST",headers:{"Prefer":"return=representation"},body:JSON.stringify({
    source_key:"stage-"+name+"-"+new Date().toISOString().replace(/[:.]/g,"-"),source_commit:COMMIT,snapshot_date:today,
    status:"loading",expected_count:0,imported_count:0})}))[0].id;
-  const {items,emptyMonths}=await readList(site,today,windowTo),stored=await storedEvents(site.domain,today);
+  const {items,emptyMonths}=await readList(site,today,windowTo),stored=await storedEvents(keys,today);
   const broken=brokenMonth(emptyMonths,stored,today);
   if(broken)throw new Error(site.domain+": "+broken+" saraksts ir tukšs, bet šī mēneša pasākumi ir saglabāti");
-  const plan:any=planRun(items,stored,{domain:site.domain,today,windowTo});
-  const byKey=new Map<string,any>(stored.map((s:any)=>[s.import_key,s])),storedOf=(i:any)=>byKey.get(site.domain+":"+i.key);
+  const plan:any=planRun(items,stored,{domain:keys,today,windowTo});
+  const byKey=new Map<string,any>(stored.map((s:any)=>[s.import_key,s])),storedOf=(i:any)=>byKey.get(keys+":"+i.key);
   const names=[...new Set([site.municipality,...items.map(i=>i.municipality).filter(Boolean)])];
   const ids=new Map<string,number>((await q("municipalities?name=in.("+names.map(n=>enc('"'+n+'"')).join(",")+")&select=id,name")).map((m:any)=>[m.name,m.id]));
   // A town that is not on the parser's list may be abroad: its municipality is left to the review.
   const townOf=(i:any)=>i.elsewhere?null:ids.get(i.municipality||site.municipality)??null;
-  const others=await otherEvents(site.domain,plan.create,townOf);
+  const others=await otherEvents(keys,plan.create,townOf);
   const twins=plan.create.map((i:any)=>[i,twinOf(i,others)]).filter((t:any)=>t[1]),twin=new Set(twins.map((t:any)=>t[0]));
   const fresh=plan.create.filter((i:any)=>!twin.has(i)),changed=[...plan.restore,...plan.update];
-  const counts={listed:plan.listed,new:fresh.length,changed:plan.update.length,back:plan.restore.length,unchanged:plan.unchanged.length,kept:plan.kept.length,
+  const counts={listed:plan.listed,new:fresh.length,changed:plan.update.length,back:plan.restore.length,unchanged:plan.unchanged.length,kept:plan.kept.length,unread:plan.unread.length,
    sold_out:plan.listedSoldOut,cancelled:plan.listedCancelled,other_source:twins.length,to_hide:plan.soldOut.length+plan.cancelled.length+plan.gone.length,not_listed_untrusted:plan.goneUntrusted};
   const line=(i:any)=>[i.dateFrom+(i.dateTo!==i.dateFrom?"/"+i.dateTo:""),i.times.join(" ")||null,i.timeTo,i.title,i.venue,i.category,i.price_text||i.price_status];
   if(dry){
@@ -151,8 +171,8 @@ async function run(name:string,site:any,today:string,windowTo:string,dry:boolean
   const ready=fresh.map((i:any)=>({i,show:shows.showOfItem(i)})).filter((x:any)=>x.show).slice(0,Math.max(0,WRITE_LIMIT-changed.length));
   let created=0;
   for(let n=0;n<ready.length;n+=CHUNK){
-   const part=ready.slice(n,n+CHUNK),item=new Map<string,any>(part.map((x:any)=>[site.domain+":"+x.i.key,x.i]));
-   const added=await upsert("events?on_conflict=import_key&select=id,import_key",part.map(({i,show}:any)=>({import_key:site.domain+":"+i.key,
+   const part=ready.slice(n,n+CHUNK),item=new Map<string,any>(part.map((x:any)=>[keys+":"+x.i.key,x.i]));
+   const added=await upsert("events?on_conflict=import_key&select=id,import_key",part.map(({i,show}:any)=>({import_key:keys+":"+i.key,
     title:show.title.slice(0,300),description:withHours(i,show.description),...schedule(i),...price(i),primary_category:i.category,attendance_mode:"in_person",
     record_type:"event",status:"pending_review",review_status:"needs_review",quality_flags:["location_unverified"],import_run_id:rid})),"ignore-duplicates","return=representation");
    const rows=added.map((e:any)=>[e.id,item.get(e.import_key)]);
@@ -176,7 +196,7 @@ async function run(name:string,site:any,today:string,windowTo:string,dry:boolean
 
   const deferred=fresh.length-created,hidden=plan.soldOut.length+plan.gone.length+plan.cancelled.length;
   await q("import_runs?id=eq."+rid,{method:"PATCH",body:JSON.stringify({status:"complete",imported_count:created+changed.length,added_count:created,
-   updated_count:changed.length+hidden,skipped_count:plan.listedSoldOut+plan.listedCancelled+twins.length+plan.kept.length+deferred,completed_at:new Date().toISOString(),error_text:null})});
+   updated_count:changed.length+hidden,skipped_count:plan.listedSoldOut+plan.listedCancelled+twins.length+plan.kept.length+plan.unread.length+deferred,completed_at:new Date().toISOString(),error_text:null})});
   return {site:name,ok:true,...counts,created,updated:changed.length,hidden,deferred,pagesRead:shows.pages};
  }catch(e){
   const error=String(e).replace(/^Error: /,"").slice(0,500);

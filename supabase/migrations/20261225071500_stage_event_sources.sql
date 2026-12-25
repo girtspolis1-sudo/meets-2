@@ -1,5 +1,5 @@
--- Programmes of Riga's theatres and concert organisers (supabase/functions/sync-stage-events, rules in
--- _shared/stage-events.js): the seven sources, a nightly job for each, their rows in Admin -> Importu
+-- Programmes of theatres, concert halls and concert organisers (supabase/functions/sync-stage-events, rules in
+-- _shared/stage-events.js): the fourteen sources, a nightly job for each, their rows in Admin -> Importu
 -- veselība and the point of Jaunais Rīgas teātris. Deploy the function first. Nothing is added to any
 -- e-mail: meets_private.import_problems() does not read these imports.
 
@@ -12,7 +12,14 @@ insert into public.sources(domain,calendar_url) values
   ('mct.lv','https://www.mct.lv/lv/kalendars'),
   ('lelluteatris.lv','https://www.lelluteatris.lv/lv/repertuars'),
   ('vefkp.lv','https://www.vefkp.lv/pasakumi/'),
-  ('latvijaskoncerti.lv','https://latvijaskoncerti.lv/lv/kalendars/')
+  ('latvijaskoncerti.lv','https://latvijaskoncerti.lv/lv/kalendars/'),
+  ('valmierasteatris.lv','https://valmierasteatris.lv/kalendars/'),
+  ('git.lv','https://git.lv/lv/events/program'),
+  ('dirtydealteatro.lv','https://dirtydealteatro.lv/lv/repertuars'),
+  ('hanzasperons.lv','https://hanzasperons.lv/visi-pasakumi/'),
+  ('dzintarukoncertzale.lv','https://dzintarukoncertzale.lv/kalendars/'),
+  ('cirks.lv','https://cirks.lv/kalendars/'),
+  ('xiaomi-arena.com','https://xiaomi-arena.com/lv')
 on conflict (domain) do update set calendar_url=excluded.calendar_url;
 
 -- The theatre is back at Lāčplēša iela 25 (jrt.lv, 25.12.2026), but the list of culture institutions still has
@@ -27,7 +34,8 @@ select meets_private.location_place_key('Jaunais Rīgas teātris'),m.id,'address
  where m.name='Rīgas valstspilsēta' and r.j->>'status'='match'
 on conflict (place_key,municipality_id) do nothing;
 
--- One job a site, at night in Riga, away from the other nightly imports.
+-- One job a site, at night in Riga, away from the other nightly imports. Dailes goes before Valmiera: a guest
+-- performance that stands in both lists stays that of the house.
 select cron.schedule('sync-stage-events-'||site,schedule,format($cron$
   select net.http_post(
     url := (select decrypted_secret from vault.decrypted_secrets where name='meets_project_url')||'/functions/v1/sync-stage-events',
@@ -35,9 +43,10 @@ select cron.schedule('sync-stage-events-'||site,schedule,format($cron$
     body := jsonb_build_object('site',%L), timeout_milliseconds := 150000)
 $cron$,site))
   from (values ('dailes','50 0 * * *'),('opera','55 0 * * *'),('jrt','0 1 * * *'),('cehova','5 1 * * *'),('lelles','10 1 * * *'),
-               ('vefkp','15 1 * * *'),('koncerti','30 1 * * *')) v(site,schedule);
+               ('vefkp','15 1 * * *'),('koncerti','30 1 * * *'),('valmiera','40 1 * * *'),('gertrudes','45 1 * * *'),('dirtydeal','55 1 * * *'),
+               ('hanza','0 2 * * *'),('dzintari','10 2 * * *'),('cirks','20 2 * * *'),('arena','30 2 * * *')) v(site,schedule);
 
--- As in 20261225055910_import_health_daily_and_paused.sql, with the seven families.
+-- As in 20261225055910_import_health_daily_and_paused.sql, with the fourteen families.
 CREATE OR REPLACE FUNCTION meets_private.admin_import_health(p_session_token text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -95,7 +104,14 @@ begin
             ('stage-cehova','Čehova teātris (mct.lv)','sync-stage-events-cehova','2 days'),
             ('stage-lelles','Leļļu teātris','sync-stage-events-lelles','2 days'),
             ('stage-vefkp','VEF Kultūras pils','sync-stage-events-vefkp','2 days'),
-            ('stage-koncerti','Latvijas Koncerti','sync-stage-events-koncerti','2 days')
+            ('stage-koncerti','Latvijas Koncerti','sync-stage-events-koncerti','2 days'),
+            ('stage-valmiera','Valmieras teātris','sync-stage-events-valmiera','2 days'),
+            ('stage-gertrudes','Ģertrūdes ielas teātris','sync-stage-events-gertrudes','2 days'),
+            ('stage-dirtydeal','Dirty Deal Teatro','sync-stage-events-dirtydeal','2 days'),
+            ('stage-hanza','Hanzas perons','sync-stage-events-hanza','2 days'),
+            ('stage-dzintari','Dzintaru koncertzāle','sync-stage-events-dzintari','2 days'),
+            ('stage-cirks','Rīgas cirks','sync-stage-events-cirks','2 days'),
+            ('stage-arena','Xiaomi Arēna','sync-stage-events-arena','2 days')
           ) f(family,label,job,max_age)
       )
       select coalesce(jsonb_agg(jsonb_build_object(

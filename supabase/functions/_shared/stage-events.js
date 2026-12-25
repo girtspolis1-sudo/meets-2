@@ -1,6 +1,7 @@
-// Programmes of Riga's theatres and concert organisers from their own sites: Dailes teātris, the National
-// Opera, Jaunais Rīgas teātris, the Čehova theatre, the puppet theatre, VEF Kultūras pils and VSIA
-// "Latvijas Koncerti". Each parser turns one fetched page into plain items, one a performance;
+// Programmes of theatres, concert halls and concert organisers from their own sites: Dailes teātris, the
+// National Opera, Jaunais Rīgas teātris, the Čehova theatre, the puppet theatre, VEF Kultūras pils, VSIA
+// "Latvijas Koncerti", the Valmiera theatre, Ģertrūdes ielas teātris, Dirty Deal Teatro, Hanzas perons, the
+// Dzintari concert hall, Rīgas cirks and Xiaomi Arēna. Each parser turns one fetched page into plain items, one a performance;
 // sync-stage-events writes only what is new or changed. Pure functions, tested in tests/stage-events.test.js.
 //
 // As with Fienta (decisions of 30.11.2026): the window is three months, the performances of one show on one
@@ -22,9 +23,9 @@ const SOLD_OUT=/izpārdot/i;
 const CANCELLED=/(?<!\p{L})(?:atcelt|pārcelt)(?:s|a|i|as)?(?!\p{L})/iu;
 
 const clocks=value=>[...oneLine(value).matchAll(/(?<!\d)(\d{1,2}):(\d{2})(?!\d)/g)].filter(m=>Number(m[1])<24).map(m=>pad(m[1])+':'+m[2]);
-// "2h 45min", "1h" or "50min" after 13:00 -> 15:45; nothing when the show would end after midnight.
+// "2h 45min", "1h", "1 h 15" or "50min" after 13:00 -> 15:45; nothing when the show would end after midnight.
 export function endTime(start,length){
- const h=Number(String(length||'').match(/(\d+)\s*h/)?.[1]||0),m=Number(String(length||'').match(/(\d+)\s*min/)?.[1]||0);
+ const v=String(length||''),h=Number(v.match(/(\d+)\s*h/)?.[1]||0),m=Number(v.match(/(\d+)\s*min/)?.[1]||v.match(/\d\s*h\s*(\d{1,2})(?!\d)/)?.[1]||0);
  if(!start||!(h||m))return null;
  const end=minutes(start)+h*60+m;
  return end<1440?pad(Math.floor(end/60))+':'+pad(end%60):null;
@@ -50,7 +51,9 @@ const kindOf=title=>/koncert/i.test(title)?'Koncerts':/ekskursij/i.test(title)?'
 
 // dailesteatris.lv/lv/kalendars: the whole season on one page. A row has the show with its page, the hall,
 // the length and the price, and a schema.org Event with the day and the hour. "Izbraukuma izrāde" in
-// "Citi spēles laukumi" is a tour (Finland, Australia); "NOMAS PASĀKUMS" has no page: the hall is let.
+// "Citi spēles laukumi" is a tour (Finland, Australia); "NOMAS PASĀKUMS" has no page: the hall is let. A guest
+// theatre stands in the title ('VALMIERAS DRĀMAS TEĀTRA IZRĀDE "LAIPOTĀJI"'): the title is that of the show,
+// as the guest's own list has it, so that the two are seen as one.
 const DAILES={venue:'Dailes teātris',address:'Dailes teātris, Brīvības iela 75, Rīga'};
 export function parseDailes(html){
  const items=[];
@@ -59,9 +62,10 @@ export function parseDailes(html){
   const link=part.match(/<h3 class="title">\s*<a\b[^>]*href="(\/lv\/izrades\/[^"]+)"[^>]*>([\s\S]*?)<\/a>/);
   if(!start||!link||/Izbraukuma izrāde|Citi spēles laukumi/i.test(part))continue;
   const facts=[...(part.match(/<div class="column3">([\s\S]*?)<div class="column4"/)?.[1]||'').matchAll(/<div>([\s\S]*?)<\/div>/g)].map(m=>oneLine(m[1]));
-  const title=oneLine(link[2]);
+  const guest=oneLine(link[2]).match(/^([^"“”„]*TEĀTRA) (?:VIES)?IZRĀDE\s*["“„]([^"“”„]+)["“”]$/i),title=guest?guest[2]:oneLine(link[2]);
   items.push(entry({...DAILES,path:link[1],url:'https://dailesteatris.lv'+link[1],title,dateFrom:start[1],timeFrom:start[2],
    timeTo:endTime(start[2],facts.find(f=>/^(?:\d+\s*h)?\s*(?:\d+\s*min)?$/.test(f))),category:kindOf(title),
+   about:guest?guest[1].toLocaleLowerCase('lv').replace(/^\p{L}/u,c=>c.toLocaleUpperCase('lv'))+' viesizrāde.':'',
    ...priceRange(facts.find(f=>/EUR|€/.test(f))),soldOut:/"availability":\s*"[^"]*SoldOut"/.test(part),cancelled:CANCELLED.test(title)}));
  }
  return items;
@@ -237,6 +241,172 @@ export function parseKoncerti(html,today){
  return items;
 }
 
+// valmierasteatris.lv/kalendars/: the whole season on one page, a card a performance: the hour, the show, the
+// hall as a badge, the length and "Biļetes: EUR 25/ 30". Which are sold out the page asks for apart: numbers
+// of tickets left by the id of the ticket shop, {"179817":0,"179990":26}. A tour carries the badge "Izbraukuma
+// izrāde" and a note with the place; the note "LIEPĀJAS TEĀTRA VIESIZRĀDE" is of a guest at home.
+const VALMIERA='https://valmierasteatris.lv',VALMIERA_MUNICIPALITY='Valmieras novads';
+const VALMIERA_HOUSE={venue:'Valmieras teātris',address:'Valmieras teātris, Lāčplēša iela 4, Valmiera',municipality:VALMIERA_MUNICIPALITY};
+const KURTUVE={...VALMIERA_HOUSE,venue:'Valmieras teātra “Kurtuve”',address:'Valmieras teātra “Kurtuve”, Rīgas iela 25A, Valmiera'};
+const TOURS=[[/dailes teātr/i,['Rīga','Dailes teātris','Brīvības iela 75']],[/gorā?s?(?!\p{L})/iu,['Rēzekne','Latgales vēstniecība GORS','Pils iela 4']],
+ [/zirgu past/i,['Rīga','LKA teātra māja “Zirgu pasts”','Dzirnavu iela 46']]];
+export function valmieraRequests(today,windowTo,left){
+ try{const seats=JSON.parse(left);return seats&&Object.keys(seats).length?[{url:VALMIERA+'/kalendars/',extra:seats}]:[];}catch{return [];}
+}
+export function parseValmiera(html,today,url,seats={}){
+ const items=[];
+ // A day begins with its heading "Svētdiena, 27. decembris"; the month and the year stand on the cards.
+ for(const section of String(html||'').split('<h4 class="section-title').slice(1))for(const part of section.split(/<div\s+data-hall-condition="/).slice(1)){
+  const day=oneLine(section.match(/^[^>]*>([^<]*)/)?.[1]).match(/,\s*(\d{1,2})\./)?.[1],of=name=>part.match(new RegExp('data-'+name+'="(\\d+)"'))?.[1];
+  const link=part.match(/<a href="https:\/\/(?:www\.)?valmierasteatris\.lv(\/izrade\/[^"]+)" class="event-title[^"]*">([\s\S]*?)<\/a>/),full=oneLine(link?.[2]);
+  if(!day||!of('month')||!of('year')||!full)continue;
+  const note=[...part.matchAll(/class="info-field-text">([\s\S]*?)<\/span>/g)].map(m=>oneLine(m[1])).join(' '),hall=oneLine(part.match(/hall-badge">([\s\S]*?)<\/div>/)?.[1]);
+  const away=/type-badge">\s*Izbraukuma/i.test(part)||/^viesizrāde/i.test(note),tour=away?TOURS.find(([word])=>word.test(note)):null;
+  const place=tour?placeAt(...tour[1]):away?placeAt(null,note||null):/kurtuve/i.test(hall)?KURTUVE:VALMIERA_HOUSE;
+  // "Teātra gada balva 2026 KAZA KOŽ ZIRGAM PAPĒDĪ": the evening of the theatre's award.
+  const evening=full.match(/^(Teātra gada balva \d{4})\s+(?=\S)/)?.[1],title=evening?full.slice(evening.length).trim():full;
+  const price=[...part.matchAll(/class="single-event-row">([\s\S]*?)<\/div>/g)].map(m=>oneLine(m[1])).find(r=>/^Biļetes/i.test(r));
+  const timeFrom=clocks(part.match(/class="event-time">([^<]*)/)?.[1])[0]||null;
+  items.push(entry({...place,path:link[1],url:VALMIERA+link[1],title,dateFrom:of('year')+'-'+pad(of('month'))+'-'+pad(day),timeFrom,
+   timeTo:endTime(timeFrom,oneLine(part.match(/class="event-duration">([^<]*)/)?.[1])),category:kindOf(title),about:evening?evening+'.':'',
+   ...priceRange(price?.replace(/,\s*(?:bērn|skol)[\s\S]*$/i,'')),soldOut:seats[of('external-id')]===0,cancelled:CANCELLED.test(title+' '+note)}));
+ }
+ return items;
+}
+
+// git.lv/lv/events/program: a row has the day and the hour, the show (its age in brackets: "SIRDSLIETAS (3+)"),
+// a line about it, the address, the price and a button. "Pirkt biļeti" leads to a page of the performance
+// itself; "Vairāk", on the shows for children, straight to the ticket shop.
+const GERTRUDE={venue:'Ģertrūdes ielas teātris',address:'Ģertrūdes ielas teātris, Ģertrūdes iela 101A, Rīga'};
+export function parseGertrude(html){
+ const items=[];
+ for(const part of String(html||'').replace(/<!--[\s\S]*?-->/g,'').split(/<div class="row[^"]*\bevents-row\b/).slice(1)){
+  const link=part.match(/href="(\/lv\/events\/view\/\d+)"/)?.[1],d=part.match(/<span>(\d{2})\/(\d{2})\/(\d{4})<\/span>/);
+  const full=oneLine(part.match(/<h3\b[^>]*>([\s\S]*?)<\/h3>/)?.[1]);
+  if(!d||!full)continue;
+  const age=Number(full.match(/\(\+?(\d{1,2})\+?\)/)?.[1]||0),bare=full.replace(/\s*\(\+?\d{1,2}\+?\)/,'').trim();
+  // Without a page of its own there is no text to take the spelling of a title in capitals from.
+  const title=!link&&/^\p{Lu}{5,}$/u.test(bare)?bare[0]+bare.slice(1).toLocaleLowerCase('lv'):bare;
+  const about=oneLine(part.match(/visible-description-div">([\s\S]*?)<\/div>/)?.[1]),facts=oneLine(part.split('event-last-row')[1]);
+  const place=facts.split(/Biļetes cena|Pirkt|Vairāk/)[0].replace(/^">\s*/,'').trim();
+  items.push(entry({...(!place||/ģertrūdes iela 101/i.test(place)?GERTRUDE:placeAt('Rīga',place)),path:link||'/izrades/'+slug(title),
+   url:'https://git.lv'+(link||'/lv/events/program'),page:Boolean(link),title,dateFrom:d[3]+'-'+d[2]+'-'+d[1],timeFrom:clocks(part)[0]||null,category:/koncert/i.test(title+' '+about)?'Koncerts':'Teātris',
+   about:age?'Ieteicamais vecums: '+age+'+.':'',tags:(age&&age<=10)||/ģimen|bērn/i.test(about)?[FAMILY_TAG]:[],
+   ...priceRange(facts.match(/Biļetes cena:\s*([\d.,\s–-]+)€/)?.[1]),soldOut:SOLD_OUT.test(facts),cancelled:CANCELLED.test(title)||/^atcelt/i.test(about)}));
+ }
+ return items;
+}
+
+// dirtydealteatro.lv/lv/repertuars?y=2027&m=01: one page a month. Each performance stands twice, for phones
+// and for wide screens; the wide one is read. Badges: "Izrāde bērniem", an age, "PĒDĒJO REIZI".
+const DIRTY={venue:'Dirty Deal Teatro',address:'Dirty Deal Teatro, Talsu iela 1, Rīga'};
+export function parseDirty(html,today){
+ const items=[];
+ for(const part of String(html||'').split('<div class="d-none seanss').slice(1)){
+  const row=part.split('d-lg-none')[0];
+  const when=oneLine(row.match(/<time>\s*<strong>([\s\S]*?)<\/strong>/)?.[1]).match(/^(\d{1,2})\.\s*(\p{L}+)/u);
+  const date=when?dayMonth(when[1],when[2],today):null,link=row.match(/<a class="title" href="(\/lv\/[^"]+)">([\s\S]*?)<\/a>/),title=oneLine(link?.[2]);
+  if(!date||!title)continue;
+  const badges=[...row.matchAll(/<li class="[^"]*">([\s\S]*?)<\/li>/g)].map(m=>oneLine(m[1])),age=Number(badges.join(' ').match(/(\d{1,2})\s*\+/)?.[1]||0);
+  const timeFrom=clocks(row.split('</strong>')[1])[0]||null,bottom=oneLine(row.split('class="price')[1]);
+  items.push(entry({...DIRTY,path:link[1],url:'https://dirtydealteatro.lv'+link[1],title,dateFrom:date,timeFrom,
+   timeTo:endTime(timeFrom,oneLine(row.match(/class="seanss-length">([^<]*)/)?.[1])),category:kindOf(title),
+   about:age?'Ieteicamais vecums: '+age+'+.':'',tags:/class="kids"/.test(row)?[FAMILY_TAG]:[],
+   ...priceRange(row.match(/class="price[^"]*">[\s\S]*?<span>([\s\S]*?)<\/span>/)?.[1]),soldOut:SOLD_OUT.test(bottom),cancelled:CANCELLED.test(badges.join(' ')+' '+title)}));
+ }
+ return items;
+}
+
+// hanzasperons.lv/visi-pasakumi/: every day of years as a <div> with attributes; most are "Slēgts pasākums".
+// The list gives the hour the doors open, not the start.
+const HANZA={venue:'Hanzas perons',address:'Hanzas perons, Hanzas iela 18, Rīga'};
+const HANZA_KINDS=[[/sovs/,'Balle'],[/teatra-izrade|dejas-izrade/,'Izrāde'],[/izstade/,'Izstāde'],[/konference/,'Konference'],[/koncerts|concert|music/,'Koncerts'],[/festiv/,'Festivāls']];
+export function parseHanza(html){
+ const items=new Map();
+ for(const m of String(html||'').matchAll(/<div class="qcc-day-event" ([^>]*)>/g)){
+  const of=name=>oneLine(m[1].match(new RegExp('(?:^|\\s)'+name+'="([^"]*)"'))?.[1]),kinds=of('category');
+  const d=of('data-timestamp').match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/),path=of('link').match(/^https:\/\/hanzasperons\.lv(\/event\/[^?#]+)/)?.[1],title=oneLine(of('title')).replace(/\.?\s+(?:Koncerts\s+)?Hanzas peronā$/i,'');
+  if(!d||!path||!title||/slēgts pasākums/i.test(title)||/slegts-pasakums/.test(kinds))continue;
+  const price=of('price').replace(/^Cena:\s*/i,''),doors=clocks(of('entrance').replace(/(\d)\.(\d{2})/,'$1:$2'))[0]||null;
+  const item=entry({...HANZA,path,url:'https://hanzasperons.lv'+path,title,dateFrom:d[1]+'-'+pad(d[2])+'-'+pad(d[3]),timeFrom:doors,category:HANZA_KINDS.find(([k])=>k.test(kinds))?.[1]||null,
+   about:doors?'Norādīts laiks, no kura ver durvis.':'',tags:/berni-gimene/.test(kinds)?[FAMILY_TAG]:[],
+   ...(/bez maksas/i.test(price)?FREE:from(priceRange(price),/(?:^|\s)no(?:\s|:)/i.test(price))),soldOut:SOLD_OUT.test(price+' '+title),cancelled:CANCELLED.test(title)});
+  if(!items.has(item.key))items.set(item.key,item);
+ }
+ return [...items.values()];
+}
+// "no 25 EUR": the lowest price only.
+const from=(price,least)=>least&&price.price_text?{...price,price_text:'no '+price.price_text}:price;
+
+// The Events Calendar (WordPress) gives its events as JSON: /wp-json/tribe/events/v1/events. Dzintari enters
+// each concert in Latvian and in English (categories LV and ENG), and season tickets as events; the ends of
+// its events are filled in at random and are not taken.
+const DZINTARI={venue:'Dzintaru koncertzāle',address:'Dzintaru koncertzāle, Turaidas iela 1, Jūrmala',municipality:'Jūrmalas valstspilsēta'};
+export const tribeUrl=(site,today,windowTo)=>site+'/wp-json/tribe/events/v1/events?per_page=50&start_date='+today+'&end_date='+windowTo;
+export function tribeNext(body){
+ try{return JSON.parse(body).next_rest_url||null;}catch{return null;}
+}
+export function parseDzintari(body){
+ let events=[];
+ try{events=JSON.parse(body).events||[];}catch{return [];}
+ const items=[];
+ for(const e of events){
+  const kinds=(e.categories||[]).map(c=>oneLine(c.name)),title=oneLine(e.title),start=String(e.start_date||'').match(/^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2})/);
+  const path=String(e.url||'').match(/^https:\/\/(?:www\.)?dzintarukoncertzale\.lv(\/event\/[^?#]+)/)?.[1];
+  if(!start||!path||!title||!kinds.includes('LV')||/abonement/i.test(title))continue;
+  const words=paragraphs(e.description),children=/mazaj|bērn|skol/i.test(kinds.join(' ')+' '+title);
+  items.push(entry({...DZINTARI,path,url:'https://dzintarukoncertzale.lv'+path,title,dateFrom:start[1],timeFrom:e.all_day?null:start[2],
+   category:/koncert|festivāl|mūzika|dziesm|jazz/i.test(kinds.join(' ')+' '+title)?'Koncerts':/(?<!\p{L})(?:izrād|monoizrād|luga|mūzikl)/iu.test(words.slice(0,4).join(' '))?'Izrāde':'Koncerts',
+   tags:children?[FAMILY_TAG]:[],page:false,about:shorten(words.filter(p=>/[.!?…”"»)]$/.test(p)&&!/^\W*(?:Mākslinieki|Piedalās|Programmā:|Koncerta ilgums|Izrādes ilgums)/i.test(p)),300),
+   ...(e.cost?priceRange(e.cost):e.website?TICKETS:{}),soldOut:SOLD_OUT.test(title+' '+(e.cost||'')),cancelled:CANCELLED.test(title)||/cancel|postpone/i.test(e.status||'')}));
+ }
+ return items;
+}
+
+// cirks.lv/kalendars/: a block a performance with the day, "18.30", the show, its first lines and a ticket
+// button. The page of one show stands now under /biletes/, now under /jaunumi/: only its last part is the key.
+const CIRCUS={venue:'Rīgas cirks',address:'Rīgas cirks, Merķeļa iela 4, Rīga'};
+export function parseCirks(html){
+ const items=[];
+ for(const part of String(html||'').split('<!--single instance START -->').slice(1)){
+  const date=part.match(/data-from="(\d{4}-\d{2}-\d{2})"/)?.[1],to=part.match(/data-to="(\d{4}-\d{2}-\d{2})"/)?.[1];
+  const link=part.match(/<h2>\s*<a href="https:\/\/cirks\.lv(\/[^"]+)"[^>]*>([\s\S]*?)<\/a>/),title=oneLine(link?.[2]);
+  if(!date||!title)continue;
+  const words=paragraphs(part.split('</h2>')[1]),tickets=oneLine(part.match(/class="buy-tickets-wrapper[^>]*>([\s\S]*?)<\/div>/)?.[1]);
+  items.push(entry({...CIRCUS,path:'/izrades/'+link[1].replace(/\/+$/,'').split('/').pop(),url:'https://cirks.lv'+link[1],title,dateFrom:date,dateTo:to,
+   timeFrom:clocks(oneLine(part.match(/class='time'>([^<]*)/)?.[1]).replace('.',':'))[0]||null,category:'Cirks',
+   tags:/ģimen|bērn/i.test(title+' '+words.join(' '))?[FAMILY_TAG]:[],page:false,about:shorten(words,300),...(/biļetes/i.test(tickets)?TICKETS:{}),
+   soldOut:SOLD_OUT.test(tickets+' '+title),cancelled:CANCELLED.test(title)}));
+ }
+ return items;
+}
+
+// xiaomi-arena.com/lv: cards of all coming events with the day only; the hours stand on the page of each
+// (arenaDetail). Every card holds the words "Atcelts" and "Pārcelts": the class of the card (atcelts,
+// parcelts) says which of them shows.
+const ARENA={venue:'Xiaomi Arēna',address:'Xiaomi Arēna, Skanstes iela 21, Rīga'};
+export function parseArena(html,today){
+ const items=[];
+ for(const m of String(html||'').matchAll(/<article class="([^"]*)">([\s\S]*?)<\/article>/g)){
+  const link=m[2].match(/class="event_href" href="https:\/\/xiaomi-arena\.com(\/pasakums\/[^"]+)"/)?.[1],title=oneLine(m[2].match(/<h3 class="entry-title">([\s\S]*?)<\/h3>/)?.[1]);
+  const [when,kind='']=oneLine(m[2].match(/<div class="date[^"]*">([\s\S]*?)<\/div>/)?.[1]).split(/•|&bull;/).map(v=>v.trim()),d=when.match(/(\d{1,2})\.\s*(\p{L}+),\s*(\d{4})/u);
+  const near=d?dayMonth(d[1],d[2],today):null;
+  if(!link||!title||!near)continue;
+  const tickets=oneLine(m[2].match(/<a [^>]*class="buy-ticket[^>]*>([\s\S]*?)<\/a>/)?.[1]);
+  items.push(entry({...ARENA,path:link,url:'https://xiaomi-arena.com'+link,title,dateFrom:d[3]+near.slice(4),category:/sport/i.test(kind)?'Sports':/balet/i.test(title)?'Izrāde':/mūzik/i.test(kind)?'Koncerts':'Izklaide',
+   ...(tickets?TICKETS:{}),soldOut:SOLD_OUT.test(tickets),cancelled:/(?:^|\s)(?:atcelts|parcelts)(?:\s|$)/.test(m[1])||CANCELLED.test(title)}));
+ }
+ return items;
+}
+const ARENA_SPORTS=[[/basketbol|rīgas zeļļi|fiba/i,'Basketbols'],[/florbol/i,'Florbols'],[/hokej/i,'Hokejs'],[/volejbol/i,'Volejbols'],[/handbol/i,'Handbols'],[/futbol/i,'Futbols']];
+export function arenaDetail(item,html){
+ const cell=name=>clocks(String(html||'').match(new RegExp('<td>\\s*'+name+':?\\s*</td>\\s*<td>([^<]*)','i'))?.[1])[0]||null;
+ const doors=cell('Ieeja no'),start=cell('Sākums')||doors,end=cell('Beigas'),words=paragraphs(between(html,/class="contents"/,/class="footer_details"/));
+ if(!start&&!words.length)return null;
+ return {...item,page:false,timeFrom:start,timeTo:start&&end&&minutes(end)>minutes(start)?end:null,about:shorten(words,300),
+  category:item.category==='Sports'?ARENA_SPORTS.find(([word])=>word.test(item.title))?.[1]||ARENA_SPORTS.find(([word])=>word.test(words.join(' ')))?.[1]||'Sports':item.category};
+}
+
 // Towns as the lists name them ("Rīgā", "Rēzekne"), with the municipality the map knows.
 const TOWNS=[['Rīga','Rīgā',RIGA],['Rēzekne','Rēzeknē','Rēzeknes valstspilsēta'],['Liepāja','Liepājā','Liepājas valstspilsēta'],
  ['Ventspils','Ventspilī','Ventspils valstspilsēta'],['Daugavpils','Daugavpilī','Daugavpils valstspilsēta'],['Jelgava','Jelgavā','Jelgavas valstspilsēta'],
@@ -284,6 +454,7 @@ function shorten(paragraphs,max){
  let quoted=false;
  for(const p of paragraphs){
   if(QUOTATION.test(p)){quoted=true;continue;}
+  if(/^\/.{3,90}\/$/.test(p)){kept.pop();continue;} // "/Eiripīds, Mēdeja/" under the lines quoted
   const signed=quoted&&SIGNATURE.test(p);
   quoted=false;
   if(!signed&&!CREDITS.test(p)&&!upper(p))kept.push(/[.!?…:”"»)]$/.test(p)?p:p+'.');
@@ -304,6 +475,10 @@ export const describeMct=(html,max=300)=>summary(html,/production-title"/,/Izvē
 export const describeLelles=(html,max=300)=>summary(html,/Par izrādi\s*<\/h2>/,/btn-outline-secondary|<\/section>/,max);
 export const describeVef=(html,max=300)=>summary(html,/class="article-content"/,/class="notice"|class="article-menu"/,max);
 export const describeKoncerti=(html,max=300)=>summary(html,/class="node__title"/,/<h3>\s*Programma|<\/article>/,max);
+export const describeValmiera=(html,max=300)=>summary(html,/Par izrādi\s*<\/h2>/,/id="performance-artists"|<h2/,max);
+export const describeGertrude=(html,max=300)=>summary(html,/>Apraksts<\/h3>/,/collapse-container-header|class="footer|<footer/,max);
+export const describeDirty=(html,max=300)=>summary(html,/class="card-footer"/,/Tuvākās izrādes|Radošā komanda|<\/section>\s*<section[^>]*id=/,max);
+export const describeHanza=(html,max=300)=>shorten(paragraphs(between(html,/class="ct-span oxy-stock-content-styles"/,/<footer|id="[^"]*footer/)).filter(p=>!/nopērkamas|Vairāk informācijas drīzumā|biļešu cena|partnerībā|^Ieeja pasākumā|^Pirmās \d+/i.test(p)),max);
 // The summary of an item: what the list says of it, then the text of its page (html null: no such page).
 export function aboutShow(site,item,html){
  return [item.about,html?site.describe(html,300-item.about.length-1):''].filter(Boolean).join(' ')||null;
@@ -355,7 +530,7 @@ export function showDays(items){
   const open=hour.filter(i=>!i.soldOut&&!i.cancelled),of=open[0]||first,times=open.map(i=>i.timeFrom).filter(Boolean);
   const prices=open.flatMap(i=>[i.price_min,i.price_max]).filter(v=>v!=null);
   out.push({...of,key:first.key,soldOut:!open.length&&hour.some(i=>i.soldOut),cancelled:hour.every(i=>i.cancelled),times,
-   ...(prices.length?amounts(prices):{}),timeTo:open.length>1?(open.every(i=>i.timeTo)?open.map(i=>i.timeTo).sort().pop():null):of.timeTo,
+   ...(open.length>1&&prices.length?from(amounts(prices),open.some(i=>/^no /.test(i.price_text||''))):{}),timeTo:open.length>1?(open.every(i=>i.timeTo)?open.map(i=>i.timeTo).sort().pop():null):of.timeTo,
    timeText:times.length>1?'Laiki: '+times.join(', '):null});
  }
  return out.sort((a,b)=>(a.dateFrom+(a.timeFrom||'')).localeCompare(b.dateFrom+(b.timeFrom||''))||a.key.localeCompare(b.key));
@@ -387,14 +562,15 @@ export function differs(item,stored){
 }
 
 // What a run does with the list of a site and the stored events of the same site from today on.
-export function planRun(items,stored,{domain,today,windowTo}){
+export function planRun(items,stored,{domain,today,windowTo}){ // domain: the prefix of the keys
  const list=showDays(items.filter(i=>i.dateTo>=today&&i.dateFrom<=windowTo));
  const by=new Map(stored.map(s=>[s.import_key,s])),at=i=>by.get(domain+':'+i.key);
  const live=s=>s&&!['archived','cancelled'].includes(s.status);
- const out={create:[],update:[],restore:[],unchanged:[],kept:[]};
+ const out={create:[],update:[],restore:[],unchanged:[],kept:[],unread:[]};
  for(const i of list.filter(i=>!i.soldOut&&!i.cancelled)){
   const s=at(i);
-  if(!s)out.create.push(i);
+  if(i.unread)out.unread.push(i); // its page, which has the hours, did not answer: left as it is until the next run
+  else if(!s)out.create.push(i);
   else if(hiddenByImport(s))out.restore.push(i);
   else if(!live(s))out.kept.push(i); // archived or cancelled by an admin
   else (differs(i,s)?out.update:out.unchanged).push(i);
@@ -424,13 +600,16 @@ function sameShow(a,b){
  const x=wordsOf(a,4),y=wordsOf(b,4),shared=[...x].filter(w=>y.has(w)).length;
  return shared>0&&shared/Math.min(x.size,y.size)>=0.6&&shared/Math.max(x.size,y.size)>=0.4;
 }
+// All hours of a day that is one event ("Laiki: 13:00, 19:00"), or its start.
+const hoursOf=o=>/^Laiki:/.test(o.time_text_raw||'')?clocks(o.time_text_raw):[o.time_from];
 export function twinOf(item,others){
  const places=v=>[...wordsOf(v,3)].filter(w=>!/^\d/.test(w)&&!PLACE_NOISE.has(w)),mine=new Set(places(item.venue+' '+(item.address||'')));
- return others.find(o=>o.date_from===item.dateFrom&&sameShow(item.title,o.title)
-  &&(!item.times?.length||item.times.some(t=>nearTime(t,o.time_from,60)))&&(!o.venue_name||places(o.venue_name).some(w=>mine.has(w))))||null;
+ // A tournament of another source may span the day; its hour is that of the first day.
+ return others.find(o=>(o.date_from===item.dateFrom||(o.date_from<item.dateFrom&&o.date_to>=item.dateFrom))&&sameShow(item.title,o.title)
+  &&(o.date_from<item.dateFrom||!item.times?.length||item.times.some(t=>hoursOf(o).some(h=>nearTime(t,h,60))))&&(!o.venue_name||places(o.venue_name).some(w=>mine.has(w))))||null;
 }
 
-// domain (sources.domain and the prefix of import keys), the requests of the list (html is the page `start`,
+// domain (sources.domain and, unless there is a prefix, that of import keys), the requests of the list (html is the page `start`,
 // when they need one; month marks the pages of one month), the parser and the page of a show; spelled: the
 // site writes titles in capitals.
 const page=url=>()=>[{url}];
@@ -448,5 +627,22 @@ export const STAGE_SITES={
  vefkp:{domain:'vefkp.lv',calendar:'https://www.vefkp.lv/pasakumi/',municipality:RIGA,
   start:'https://www.vefkp.lv/pasakumi/',requests:vefRequests,parse:parseVef,describe:describeVef,spelled:true},
  koncerti:{domain:'latvijaskoncerti.lv',calendar:'https://latvijaskoncerti.lv/lv/kalendars/',municipality:RIGA,
-  requests:page('https://latvijaskoncerti.lv/lv/kalendars/'),parse:parseKoncerti,describe:describeKoncerti}
+  requests:page('https://latvijaskoncerti.lv/lv/kalendars/'),parse:parseKoncerti,describe:describeKoncerti},
+ valmiera:{domain:'valmierasteatris.lv',calendar:VALMIERA+'/kalendars/',municipality:VALMIERA_MUNICIPALITY,
+  start:VALMIERA+'/wp-admin/admin-ajax.php?action=calendarCondition',requests:valmieraRequests,parse:parseValmiera,describe:describeValmiera,spelled:true},
+ gertrudes:{domain:'git.lv',calendar:'https://git.lv/lv/events/program',municipality:RIGA,
+  requests:page('https://git.lv/lv/events/program'),parse:parseGertrude,describe:describeGertrude,spelled:true},
+ dirtydeal:{domain:'dirtydealteatro.lv',calendar:'https://dirtydealteatro.lv/lv/repertuars',municipality:RIGA,
+  requests:(today,to)=>monthly(today,to,(y,m)=>({url:'https://dirtydealteatro.lv/lv/repertuars?y='+y+'&m='+pad(m)})),parse:parseDirty,describe:describeDirty},
+ hanza:{domain:'hanzasperons.lv',calendar:'https://hanzasperons.lv/visi-pasakumi/',municipality:RIGA,
+  requests:page('https://hanzasperons.lv/visi-pasakumi/'),parse:parseHanza,describe:describeHanza},
+ dzintari:{domain:'dzintarukoncertzale.lv',calendar:'https://dzintarukoncertzale.lv/kalendars/',municipality:DZINTARI.municipality,
+  requests:(today,to)=>[{url:tribeUrl('https://dzintarukoncertzale.lv',today,to)}],next:tribeNext,parse:parseDzintari},
+ cirks:{domain:'cirks.lv',calendar:'https://cirks.lv/kalendars/',municipality:RIGA,
+  requests:page('https://cirks.lv/kalendars/'),parse:parseCirks},
+ // Four events of the arena were entered by hand under the keys "xiaomi-arena.com:…": those of the import
+ // have a prefix of their own, so that they are compared with them as with any other source.
+ arena:{domain:'xiaomi-arena.com',prefix:'xiaomi-arena.com/pasakums',calendar:'https://xiaomi-arena.com/lv',municipality:RIGA,
+  requests:page('https://xiaomi-arena.com/lv'),parse:parseArena,detail:arenaDetail}
 };
+export const keysOf=site=>site.prefix||site.domain;

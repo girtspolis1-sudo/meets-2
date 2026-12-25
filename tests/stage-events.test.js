@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {FAMILY_TAG,STAGE_SITES,aboutShow,brokenMonth,describeDailes,describeOpera,differs,endTime,monthly,parseDailes,parseJrt,parseKoncerti,parseLelles,parseMct,
- parseOpera,parseVef,placeAt,planRun,priceRange,showDays,showOf,spelledTitle,twinOf,vefRequests,withHours,withoutHours} from '../supabase/functions/_shared/stage-events.js';
+ parseOpera,parseVef,parseValmiera,valmieraRequests,parseGertrude,parseDirty,parseHanza,parseDzintari,parseCirks,parseArena,arenaDetail,tribeNext,keysOf,placeAt,planRun,priceRange,showDays,showOf,spelledTitle,twinOf,vefRequests,withHours,withoutHours} from '../supabase/functions/_shared/stage-events.js';
 
 const TODAY='2026-12-25',TO='2027-03-25';
 
@@ -236,12 +236,125 @@ test('summaries: whole sentences without quotations, credits and contacts',()=>{
  assert.equal(aboutShow(STAGE_SITES.opera,{about:''},null),null);
 });
 
+// The seven of the second round, as they stood on 25.12.2026.
+const valmiera=({day='27. decembris',m=12,y=2026,id='180013',time='17:00',path='/izrade/medeja/',title='MĒDEJA',badge='<div class="single-badge hall-badge">KURTUVE, Rīgas iela 25a</div>',length='1h 45min.',note='',price='Biļetes: EUR 32'}={},...more)=>
+ `<h4 class="section-title font-bold before-fade-in">Svētdiena, ${day}</h4><div class="section-events">`+[{},...more].map(o=>{const v={id,time,path,title,badge,length,note,price,...o};return `<div data-hall-condition="visible"
+ data-external-id="${v.id}" data-month="${m}" data-year="${y}" class="single-event"><div class="event-time">${v.time}</div><a href="https://valmierasteatris.lv${v.path}"><img></a>`
+ +`<div class="event-main"><a href="https://valmierasteatris.lv${v.path}" class="event-title d-block">${v.title}</a>${v.badge}<div class="event-duration">${v.length}</div>${v.note&&`<span class="info-field-text">${v.note}</span>`}</div>`
+ +`<div class="single-event-row">${v.price}</div><div class="single-event-row single-event-row-warning d-none">Atlikušas mazāk par 10!</div><span class="sold-out-button d-none">Izpārdots</span></div>`;}).join('')+'</div>';
+test('Valmiera: halls, sold out from the numbers of tickets left, tours and guests',()=>{
+ const tour='<div class="single-badge type-badge">Izbraukuma izrāde</div>';
+ const list=parseValmiera(valmiera({},{id:'179817',path:'/izrade/telma-un-luize/',title:'TELMA UN LUĪZE',badge:'<div class="single-badge hall-badge">Lielā zāle</div>',length:'1 h 15',price:'Biļetes: EUR 25/ 30/ 35, bērnam, skol., -50%'})
+  +valmiera({day:'1. februāris',m:2,y:2027,id:'1',badge:tour,note:'VIESIZRĀDE DAILES TEĀTRĪ'},{id:'2',note:'VIESIZRĀDE LATGALES VĒSTNIECĪBĀ GORS'},{id:'3',note:'VIESIZRĀDE LKA teātra mājā ZIRGU PASTS'},{id:'4',note:'VIESIZRĀDE TALLINĀ'},
+   {id:'5',badge:'',note:'LIEPĀJAS TEĀTRA VIESIZRĀDE'},{id:'6',badge:'',note:'',title:'Teātra gada balva 2026 KAZA KOŽ ZIRGAM PAPĒDĪ'}),TODAY,'',{'180013':26,'179817':0});
+ assert.deepEqual(list.slice(0,2).map(i=>[i.key,i.dateFrom,i.timeFrom,i.timeTo,i.address,i.municipality,i.price_text,i.soldOut]),[
+  ['/izrade/medeja:2026-12-27','2026-12-27','17:00','18:45','Valmieras teātra “Kurtuve”, Rīgas iela 25A, Valmiera','Valmieras novads','32 €',false],
+  ['/izrade/telma-un-luize:2026-12-27','2026-12-27','17:00','18:15','Valmieras teātris, Lāčplēša iela 4, Valmiera','Valmieras novads','25–35 €',true]]);
+ assert.deepEqual(list.slice(2).map(i=>[i.address,i.municipality,i.elsewhere||false]),[['Dailes teātris, Brīvības iela 75, Rīga','Rīgas valstspilsēta',false],['Latgales vēstniecība GORS, Pils iela 4, Rēzekne','Rēzeknes valstspilsēta',false],
+  ['LKA teātra māja “Zirgu pasts”, Dzirnavu iela 46, Rīga','Rīgas valstspilsēta',false],['VIESIZRĀDE TALLINĀ',null,true],['Valmieras teātris, Lāčplēša iela 4, Valmiera','Valmieras novads',false],['Valmieras teātris, Lāčplēša iela 4, Valmiera','Valmieras novads',false]]);
+ assert.deepEqual([list[7].title,list[7].about],['KAZA KOŽ ZIRGAM PAPĒDĪ','Teātra gada balva 2026.']);
+ assert.deepEqual(valmieraRequests(TODAY,TO,'{"180013":26}'),[{url:'https://valmierasteatris.lv/kalendars/',extra:{180013:26}}]);
+ assert.deepEqual([valmieraRequests(TODAY,TO,'<html>'),valmieraRequests(TODAY,TO,'{}')],[[],[]],'without the numbers nothing is known of sold-out shows, so the list is not read');
+});
+
+test('a guest theatre in the list of Dailes is the same show as in its own',()=>{
+ const [guest]=parseDailes(dailes({title:'VALMIERAS DRĀMAS TEĀTRA IZRĀDE &quot;LAIPOTĀJI&quot;',path:'/lv/izrades/viesi/laipotaji',start:'2027-02-01T19:00'}));
+ assert.deepEqual([guest.title,guest.about],['LAIPOTĀJI','Valmieras drāmas teātra viesizrāde.']);
+ const [own]=showDays(parseValmiera(valmiera({day:'1. februāris',m:2,y:2027,time:'19:00',title:'LAIPOTĀJI',note:'VIESIZRĀDE DAILES TEĀTRĪ'}),TODAY,'',{}));
+ assert.ok(twinOf(own,[{title:'Laipotāji',date_from:'2027-02-01',date_to:'2027-02-01',time_from:'19:00:00',venue_name:'Dailes teātris'}]));
+ assert.ok(twinOf(own,[{title:'Laipotāji',date_from:'2027-02-01',date_to:'2027-02-01',time_from:'13:00:00',time_text_raw:'Laiki: 13:00, 19:00',venue_name:'Dailes teātris'}]),'one of the hours of the day');
+ assert.equal(twinOf(own,[{title:'Laipotāji',date_from:'2027-02-01',date_to:'2027-02-01',time_from:'13:00:00',time_text_raw:null,venue_name:'Dailes teātris'}]),null);
+});
+
+const gertrude=({href='/lv/events/view/1391',d='30/12/2026',time='19:00',title='ieelpa: izelpa',about='Vizuālā teātra izrāde',place='Ģertrūdes iela 101a',price='20.00',button='Pirkt biļeti'}={})=>
+ `<div class="row mt-4 mb-4 events-row row "><a href="${href}" class="stretched-link"></a><span>trešdiena</span><span class="hide-desktop pr-2">${time}</span><span>${d}</span><!-- <span>23:59</span> --><h3 class="font-23 mb-2">${title}</h3><div class="visible-description-div"><p>${about}</p></div>`
+ +`<div class="col-12 event-last-row"><div><a href="${href}" class="stretched-link"></a>\n${place}<br>Biļetes cena: <span class="font-weight-bold">${price} €</span></div><a class="events-buy-button" href="${href}">${button}</a></div></div>`;
+test('Ģertrūdes ielas teātris: own pages, the ticket shop and the age in the title',()=>{
+ const [one,child,moved,gift]=parseGertrude(gertrude()+gertrude({href:'https://www.bilesuparadize.lv/lv/event/182671',d:'31/01/2027',time:'11:00',title:'SIRDSLIETAS (3+)',about:'Izrāde par draudzēšanos',price:'15.00',button:'Vairāk'})
+  +gertrude({href:'/lv/events/view/1400',d:'06/02/2027',title:'Monstera Deliciosa',about:'Pārcelta no 14.11.2026. Iepriekš iegādātās biļetes ir derīgas.'})+'<div class="row mt-5 events-row mb-0"><span>Dāvanu karte</span></div>');
+ assert.deepEqual([one.key,one.url,one.dateFrom,one.timeFrom,one.price_text,one.address,one.page],['/lv/events/view/1391:2026-12-30','https://git.lv/lv/events/view/1391','2026-12-30','19:00','20 €','Ģertrūdes ielas teātris, Ģertrūdes iela 101A, Rīga',true]);
+ assert.deepEqual([child.key,child.url,child.title,child.about,child.tags,child.page],['/izrades/sirdslietas:2027-01-31','https://git.lv/lv/events/program','Sirdslietas','Ieteicamais vecums: 3+.',[FAMILY_TAG],false]);
+ assert.deepEqual([moved.dateFrom,moved.cancelled],['2027-02-06',false],'moved to this day, not from it');
+ assert.equal(gift,undefined);
+});
+
+const dirty=({day='24. Jan',time='12:00',slug='ka-saule-gadijas',title='Kā saule gadījās',length='1h',badges='<li class="kids">Izrāde bērniem</li>',price='18 Eur/ 54 Eur',button='Pirkt biļeti'}={})=>
+ `<div class="seanss seanss-full d-lg-none"><time><strong>${day}</strong></time><time>${time}</time><a class="title" href="/lv/izrazu-saraksts/izrades/${slug}">${title}</a></div>`
+ +`<div class="d-none seanss seanss-full d-lg-flex"><div><time><strong>${day}</strong></time><div class="text-muted weekday">Svētdiena</div></div><div><time>${time}</time></div><a class="title" href="/lv/izrazu-saraksts/izrades/${slug}">${title}</a><div class="seanss-length"> ${length} </div>`
+ +`<ul class="badges">${badges}</ul><div class="price mt-0 mb-0"><svg></svg><span>${price}</span></div><a class="btn btn-primary">${button}</a></div>`;
+test('Dirty Deal Teatro: each performance once, badges and lengths',()=>{
+ const list=parseDirty(dirty({badges:'<li class="kids">Izrāde bērniem</li><li class="age">6+</li>'})+dirty({day:'18. Jan',time:'19:00',slug:'nevariba',title:'Pieņemt savu nevarību',length:'1 h 15',badges:'<li class=" inform ">PĒDĒJO REIZI</li>',button:'Izpārdots'}),TODAY);
+ assert.deepEqual(list.map(i=>[i.dateFrom,i.timeFrom,i.timeTo,i.price_text,i.tags,i.about,i.soldOut]),[
+  ['2027-01-24','12:00','13:00','18–54 €',[FAMILY_TAG],'Ieteicamais vecums: 6+.',false],['2027-01-18','19:00','20:15','18–54 €',[],'',true]]);
+});
+
+const hanza=({title='Son Lux. Koncerts Hanzas peronā',doors='19:00',price='Biļetes cena: no 25 EUR',slug='son-lux-koncerts-hanzas-perona',at='2027-3-12',kinds='jaunakie-lv koncerts-lv marts-2'}={})=>
+ `<div class="qcc-day-event" title="${title}" entrance="Ieeja no:${doors}" price="Cena:${price}" link="https://hanzasperons.lv/event/${slug}/" data-timestamp="${at}" date-year="2027" category="${kinds}"><h2>${title}</h2></div>`;
+test('Hanzas perons: private events are left out, the hour is that of the doors',()=>{
+ const list=parseHanza(hanza()+hanza()+hanza({title:'Slēgts pasākums',slug:'slegts-pasakums-2027-06-30',kinds:'2027 korporativs-pasakums-lv slegts-pasakums-lv',at:'2027-6-30',doors:'',price:''})
+  +hanza({title:'Riga Contemporary Art Fair',doors:'11.00',price:'Bez maksas ar iepriekšēju reģistrāciju',slug:'art-fair',at:'2027-7-3',kinds:'2027 festivals izstade-lv'}));
+ assert.deepEqual(list.map(i=>[i.key,i.title,i.timeFrom,i.category,i.price_status,i.price_text]),[['/event/son-lux-koncerts-hanzas-perona:2027-03-12','Son Lux','19:00','Koncerts','paid','no 25 €'],['/event/art-fair:2027-07-03','Riga Contemporary Art Fair','11:00','Izstāde','free','Bezmaksas']]);
+ assert.match(list[0].about,/durvis/);
+ assert.equal(showDays(list)[0].price_text,'no 25 €','one performance keeps its words');
+});
+
+test('Dzintari: Latvian records only, no season tickets, no invented ends',()=>{
+ const e=(o={})=>({title:'Brīvdienu mūzika. Aktieri &#8211; kursabiedri',url:'https://dzintarukoncertzale.lv/event/kursabiedri/',start_date:'2027-01-17 14:00:00',end_date:'2027-01-17 23:00:00',all_day:false,status:'publish',cost:'',website:'https://www.bilesuparadize.lv/lv/event/181242',
+  categories:[{name:'Brīvdienu mūzika'},{name:'LV'}],description:'<p>Jānis Ozols, koncerta vadītājs</p>\n<p>Koncertā skan dziesmas no teātra izrādēm, ko klausītāji pazīst jau sen.</p>\n<p>Koncerta ilgums: 1 stunda.</p>',...o});
+ const body=(events,next)=>JSON.stringify({events,total:events.length,...(next?{next_rest_url:next}:{})});
+ const list=parseDzintari(body([e(),e({title:'Holiday Music',categories:[{name:'ENG'}]}),e({title:'Brīvdienu mūzika 2027. ABONEMENTS'}),
+  e({title:'Svešinieks',url:'https://dzintarukoncertzale.lv/event/svesinieks-2/',categories:[{name:'LV'}],description:'<p>Šamila Hamatova monoizrāde «Svešinieks»</p>'})]));
+ assert.deepEqual(list.map(i=>[i.key,i.title,i.timeFrom,i.timeTo,i.category,i.municipality,i.price_status,i.page]),[
+  ['/event/kursabiedri:2027-01-17','Brīvdienu mūzika. Aktieri – kursabiedri','14:00',null,'Koncerts','Jūrmalas valstspilsēta','paid',false],['/event/svesinieks-2:2027-01-17','Svešinieks','14:00',null,'Izrāde','Jūrmalas valstspilsēta','paid',false]]);
+ assert.equal(list[0].about,'Koncertā skan dziesmas no teātra izrādēm, ko klausītāji pazīst jau sen.');
+ assert.equal(aboutShow(STAGE_SITES.dzintari,list[0],null),list[0].about,'its page is not read');
+ assert.deepEqual([parseDzintari('<html>'),tribeNext('<html>'),tribeNext(body([])),tribeNext(body([],'https://dzintarukoncertzale.lv/p2'))],[[],null,null,'https://dzintarukoncertzale.lv/p2']);
+});
+
+test('Rīgas cirks: two performances a day, the key does not depend on the section of the page',()=>{
+ const c=(time,section='biletes')=>`<!--single instance START --><div data-id="2" data-from="2027-01-02" data-to="2027-01-02"><span class='big-date'>2. </span>Janvāris 2027.<span class='time'>${time}</span><h2><a href="https://cirks.lv/${section}/ziemassvetku-dzires-cirka/" class="x">Ziemassvētku dzīres cirkā</a></h2>`
+  +`<p>Žonglēšana un maģiskais galdauts – izrādes visai ģimenei.</p><div class="buy-tickets-wrapper d-flex"><a href="https://www.bezrindas.lv/">BIĻETES</a></div></div><!--single instance END -->`;
+ const list=showDays(parseCirks(c('12.00')+c('18.00')));
+ assert.deepEqual(list.map(i=>[i.key,i.timeFrom,i.category,i.price_status,i.tags]),[['/izrades/ziemassvetku-dzires-cirka:2027-01-02T12:00','12:00','Cirks','paid',[FAMILY_TAG]],['/izrades/ziemassvetku-dzires-cirka:2027-01-02T18:00','18:00','Cirks','paid',[FAMILY_TAG]]]);
+ assert.equal(parseCirks(c('12.00','jaunumi'))[0].key,'/izrades/ziemassvetku-dzires-cirka:2027-01-02');
+});
+
+const arena=({cls='col-md-4 col-sm-6 ',slug='rigas-zelli-vs-kalev',when='Sestdiena, 13. marts, 2027',kind='Sports',title='Rīgas Zeļļi vs Bigbank/Kalev (LAT-EST)'}={})=>
+ `<article class="${cls}"><div class="canceled">Atcelts</div><div class="moved">Pārcelts</div><a href="https://www.bezrindas.lv/" target="_blank" class="buy-ticket active">Pirkt biļeti</a><a class="event_href" href="https://xiaomi-arena.com/pasakums/${slug}/">`
+ +`<div class="info"><div class="date aa">\n${when} &bull; \n<span class="cats">${kind} </span></div><h3 class="entry-title">\n${title} </h3></div></a></article>`;
+const arenaPage=(rows,p='Spēle izšķirs vietu tabulā.')=>`<table class="event_details">${rows.map(([a,b])=>`<tr><td>${a}:</td>\n<td>${b}</td></tr>`).join('')}</table><div class="contents"><p>${p}</p></div><div class="footer_details">Rīkotājs: SIA</div>`;
+test('Xiaomi Arēna: the class of the card says what is cancelled, the page gives the hours',()=>{
+ const [game,off,moved,ballet]=parseArena(arena()+arena({cls:'col-md-4 col-sm-6 atcelts',slug:'a',kind:'Mūzika'})+arena({cls:'col-md-4 parcelts',slug:'b'})+arena({slug:'c',title:'Balets Riekstkodis',kind:'Mūzika Izklaide'}),TODAY);
+ assert.deepEqual([game.key,game.dateFrom,game.category,game.cancelled,off.cancelled,moved.cancelled,off.category,ballet.category],['/pasakums/rigas-zelli-vs-kalev:2027-03-13','2027-03-13','Sports',false,true,true,'Koncerts','Izrāde']);
+ const full=arenaDetail(game,arenaPage([['Ieeja no','18:00'],['Sākums','19:00'],['Beigas','21:00']]));
+ assert.deepEqual([full.timeFrom,full.timeTo,full.category,full.about,full.page],['19:00','21:00','Basketbols','Spēle izšķirs vietu tabulā.',false]);
+ assert.equal(arenaDetail(game,arenaPage([['Ieeja no','18:00']])).timeFrom,'18:00');
+ assert.equal(arenaDetail({...game,title:'Latvija – Austrija'},arenaPage([['Sākums','19:00'],['Beigas','00:30']],'Hokeja spēle.')).timeTo,null,'past midnight');
+ assert.equal(arenaDetail(game,'<html></html>'),null,'a page without its table is not read');
+ assert.equal(keysOf(STAGE_SITES.arena),'xiaomi-arena.com/pasakums');
+ assert.equal(showOf('xiaomi-arena.com/pasakums:/pasakums/bi-2:2027-03-14','xiaomi-arena.com/pasakums'),'/pasakums/bi-2');
+});
+
+test('an event whose page did not answer waits, and is not taken for one that is gone',()=>{
+ const a=item(),b={...item({dateFrom:'2027-01-11'}),unread:true},c={...item({dateFrom:'2027-01-12'}),unread:true};
+ const p=plan([a,b,c],[stored(showDays([a])[0]),stored(showDays([{...b,timeFrom:'19:00'}])[0])]);
+ assert.deepEqual([p.create.length,p.update.length,p.gone.length,p.unread.length,p.unchanged.length],[0,0,0,2,1]);
+});
+
+test('a tournament of another source spans its days',()=>{
+ const day=d=>showDays([{...item(),title:'Riga Amber Cup 2027',venue:'Xiaomi Arēna',address:null,dateFrom:d,dateTo:d,timeFrom:'10:00',key:'/x:'+d}])[0];
+ const cup=[{title:'Riga Amber Cup 2027, sinhronā slidošana',date_from:'2027-01-22',date_to:'2027-01-23',time_from:'15:30:00',venue_name:'Xiaomi Arena'}];
+ assert.equal(twinOf(day('2027-01-22'),cup),null,'the first day has its hour');
+ assert.ok(twinOf(day('2027-01-23'),cup));
+ assert.equal(twinOf(day('2027-01-24'),cup),null);
+});
+
 test('every site has a domain of its own, a list and a parser',()=>{
  const sites=Object.values(STAGE_SITES);
  assert.equal(new Set(sites.map(s=>s.domain)).size,sites.length);
  for(const s of sites){
-  assert.ok(s.calendar.includes(s.domain)&&s.municipality&&typeof s.parse==='function'&&typeof s.describe==='function');
-  const asked=s.requests(TODAY,TO,'php_vars = {"nonce":"a1"}');
+  assert.ok(s.calendar.includes(s.domain)&&s.municipality&&typeof s.parse==='function'&&(typeof s.describe==='function'||['dzintari','cirks','arena'].some(k=>STAGE_SITES[k]===s)),'its text comes from the page of the show or, for three, from the list');
+  const asked=s.requests(TODAY,TO,s===STAGE_SITES.valmiera?'{"1":0}':'php_vars = {"nonce":"a1"}');
   assert.ok(asked.length&&asked.every(r=>r.url.startsWith('https://')&&r.url.includes(s.domain)));
   assert.deepEqual(s.parse('<html></html>',TODAY,'https://opera.lv/lv/kalendars/2027/1/0/list'),[]);
  }
