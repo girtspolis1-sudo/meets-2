@@ -41,6 +41,8 @@ test('Jelgava cards, with the "changed" prefix removed and a date range',()=>{
  assert.equal(e.timeTo,'14:30');
  assert.equal(e.venue,'Muzejs');
  assert.equal(e.price_status,'free');
+ const [agreed]=parseJelgava(html.replace('12:00 - 14:30','00:00'));
+ assert.deepEqual([agreed.timeFrom,agreed.timeTo],[null,null],'midnight is no hour');
 });
 
 test('Valmiera JSON',()=>{

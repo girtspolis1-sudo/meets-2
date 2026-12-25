@@ -74,7 +74,8 @@ export function parseDaugavpils(html,today){
  return items;
 }
 
-// jelgava.lv/pasakumi/page/N/: cards with date, time, title, place and organizer.
+// jelgava.lv/pasakumi/page/N/: cards with date, time, title, place and organizer. "00:00" is no hour (a
+// workshop at an hour agreed with each visitor).
 export function parseJelgava(html){
  const items=[];
  for(const part of String(html).split('<div class="events-wrap').slice(1)){
@@ -83,6 +84,7 @@ export function parseJelgava(html){
   const dates=[...oneLine(part.match(/<div class="events-dates">([\s\S]*?)<\/div>/)?.[1]).matchAll(new RegExp(DMY,'g'))].map(m=>m[3]+'-'+pad(m[2])+'-'+pad(m[1]));
   if(!url||!title||!dates.length)continue;
   const times=[...oneLine(part.match(/<div class="events-times">([\s\S]*?)<\/div>/)?.[1]).matchAll(/\b(\d{1,2})[:.](\d{2})\b/g)].map(m=>pad(m[1])+':'+m[2]);
+  if(times[0]==='00:00')times.length=0;
   const {venue,address}=splitPlace(part.match(/<div class="events-places">([\s\S]*?)<\/div>/)?.[1]);
   items.push({key:keyOf(url),url,title,dateFrom:dates[0],dateTo:dates[1]&&dates[1]>=dates[0]?dates[1]:dates[0],timeFrom:times[0]||null,timeTo:times[1]||null,
    venue,address,description:'',category:null,...priceOf(part.match(/<div class="events-price">([\s\S]*?)<\/div>/)?.[1])});
@@ -713,13 +715,14 @@ export function uniqueItems(items){
  return [...seen.values()];
 }
 
+// delayMs: the Crawl-delay of the site's robots.txt, kept between any two requests (_shared/paced.js).
 export const SITES={
  daugavpils:{domain:'daugavpils.lv',municipality:'Daugavpils valstspilsēta',calendar:'https://www.daugavpils.lv/afisa/',
-  pages:n=>'https://www.daugavpils.lv/afisa/'+(n>1?'?page='+n:''),parse:parseDaugavpils,maxPages:15},
+  pages:n=>'https://www.daugavpils.lv/afisa/'+(n>1?'?page='+n:''),parse:parseDaugavpils,maxPages:9,delayMs:10000},
  jelgava:{domain:'jelgava.lv',municipality:'Jelgavas valstspilsēta',calendar:'https://www.jelgava.lv/pasakumi/',
   pages:n=>'https://www.jelgava.lv/pasakumi/'+(n>1?'page/'+n+'/':''),parse:parseJelgava,maxPages:15,
   // Each event page is read once, while the event has no description yet.
-  describe:parseJelgavaDescription},
+  describe:parseJelgavaDescription,delayMs:5000},
  valmiera:{domain:'valmierasnovads.lv',municipality:'Valmieras novads',calendar:'https://www.valmierasnovads.lv/aktualitates/norisu-kalendars/',
   pages:n=>n===1?'https://www.valmierasnovads.lv/wp-json/valmiera/events':null,parse:parseValmiera,json:true,maxPages:1},
  cesis:{domain:'pasakumi.cesis.lv',municipality:'Cēsu novads',calendar:'https://pasakumi.cesis.lv/',
@@ -738,7 +741,7 @@ export const SITES={
  // ~75 upcoming cards; the list ends with the last event the parishes have entered.
  rezekne:{domain:'rezeknesnovads.lv',municipality:'Rēzeknes novads',calendar:'https://rezeknesnovads.lv/iedzivotajiem/kalendars/',
   pages:n=>'https://rezeknesnovads.lv/iedzivotajiem/kalendars/'+(n>1?'?pno='+n:''),parse:parseRezekne,maxPages:20,
-  describe:parseRezekneEvent},
+  describe:parseRezekneEvent,delayMs:2000},
  // Four month grids (~35 events a month); every event page is read each run for its hour and
  // place (detail), so an exhibition seen on every day becomes one running item.
  olaine:{domain:'olaine.lv',municipality:'Olaines novads',calendar:'https://www.olaine.lv/lv/pasakumi',
