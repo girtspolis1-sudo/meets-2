@@ -74,7 +74,8 @@ export function parseDaugavpils(html,today){
  return items;
 }
 
-// jelgava.lv/pasakumi/page/N/: cards with date, time, title, place and organizer.
+// jelgava.lv/pasakumi/page/N/: cards with date, time, title, place and organizer. "00:00" is no hour (a
+// workshop at an hour agreed with each visitor).
 export function parseJelgava(html){
  const items=[];
  for(const part of String(html).split('<div class="events-wrap').slice(1)){
@@ -83,6 +84,7 @@ export function parseJelgava(html){
   const dates=[...oneLine(part.match(/<div class="events-dates">([\s\S]*?)<\/div>/)?.[1]).matchAll(new RegExp(DMY,'g'))].map(m=>m[3]+'-'+pad(m[2])+'-'+pad(m[1]));
   if(!url||!title||!dates.length)continue;
   const times=[...oneLine(part.match(/<div class="events-times">([\s\S]*?)<\/div>/)?.[1]).matchAll(/\b(\d{1,2})[:.](\d{2})\b/g)].map(m=>pad(m[1])+':'+m[2]);
+  if(times[0]==='00:00')times.length=0;
   const {venue,address}=splitPlace(part.match(/<div class="events-places">([\s\S]*?)<\/div>/)?.[1]);
   items.push({key:keyOf(url),url,title,dateFrom:dates[0],dateTo:dates[1]&&dates[1]>=dates[0]?dates[1]:dates[0],timeFrom:times[0]||null,timeTo:times[1]||null,
    venue,address,description:'',category:null,...priceOf(part.match(/<div class="events-price">([\s\S]*?)<\/div>/)?.[1])});
