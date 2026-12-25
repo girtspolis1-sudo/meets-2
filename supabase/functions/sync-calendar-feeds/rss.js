@@ -191,10 +191,12 @@ export function pagePlace(html,town){
  const said=String(town||'').trim().replace(/,$/,'');
  if(field&&field.length>said.length&&!isTownOnly(field)&&normalize(field)!==normalize(said))return field;
  const body=page.split(/Yahoo! Calendar/)[1]?.split(/Saistītas tēmas/)[0]||'';
- const halls=new Set();
+ const halls=new Set(),stem=said.slice(0,4).toLocaleLowerCase('lv');
  for(const m of elementText(body).replace(/\s+/g,' ').matchAll(HALL)){
   // "Ciemupes Tautas namā" and "Ciemupes tautas namā" are one hall.
-  halls.add((m[1].trim()+' '+HALL_ENDS[m[2].toLowerCase()]).replace(/ (Tautas|Kultūras) (nams|centrs)$/,(_,k,h)=>' '+k.toLowerCase()+' '+h));
+  // "Ziemassvētki Liepupes baznīcā", "Biļetes Ikšķiles tautas namā": the name starts at the town.
+  const words=m[1].trim().split(' '),at=words.findIndex(w=>w.toLocaleLowerCase('lv').startsWith(stem));
+  halls.add((words.slice(Math.max(0,at)).join(' ')+' '+HALL_ENDS[m[2].toLowerCase()]).replace(/ (Tautas|Kultūras) (nams|centrs)$/,(_,k,h)=>' '+k.toLowerCase()+' '+h));
  }
  return halls.size===1?[...halls][0]:null;
 }

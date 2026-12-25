@@ -162,6 +162,8 @@ test('pagePlace: the hall from the event page (pages of 25.12.2026.)',()=>{
  assert.equal(pagePlace(page('Ciemupe','Ciemupes Tautas namā balle. Pasākuma dienā Ciemupes Tautas namā norēķini tikai skaidrā naudā'),'Ciemupe'),'Ciemupes tautas nams');
  assert.equal(pagePlace(page('Stradu pagasts','26. decembrī 15.00 Stāķu pamatskolā Stāķu erudīcijas viktorīna'),'Stradu pagasts'),'Stāķu pamatskola');
  assert.equal(pagePlace(page('Gulbene','Gulbenes novada kultūras centrā donoru diena'),'Gulbene'),'Gulbenes novada kultūras centrs');
+ assert.equal(pagePlace(page('Liepupe','Ziemassvētki Liepupes baznīcā'),'Liepupe'),'Liepupes baznīca');
+ assert.equal(pagePlace(page('Ikšķile','Ikšķiles Tautas namā balle. Biļetes Ikšķiles tautas namā'),'Ikšķile'),'Ikšķiles tautas nams');
  // Nothing more, or two halls: no guess.
  assert.equal(pagePlace(page('Talsi,','12.01.2027. notiks Attīstības komitejas sēde.'),'Talsi'),null);
  assert.equal(pagePlace(page('Ogre','Biļetes Ogres kultūras centrā un Lielvārdes kultūras namā'),'Ogre'),null);
