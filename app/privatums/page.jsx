@@ -36,6 +36,7 @@ const STORAGE=[
  ['meets_user_session_v1','Pieslēgšanās sesija, lai paliktu pieslēgts.','Līdz izrakstīšanās brīdim vai sesijas beigām.'],
  ['meets_favorites_v1','Saglabātie pasākumi, kamēr neesi pieslēdzies.','Līdz tos noņem vai notīri pārlūka datus.'],
  ['meets_tournament_draft_v1','Nesaglabāts turnīrs: nosaukums, komandas, treneri un grafiks. Uz serveri nonāk tikai tad, kad to saglabā kontā.','Līdz turnīru saglabā vai notīri pārlūka datus.'],
+ ['meets_demo_v1','Testa konta ieraksti. Uz serveri tos nesūtām.','Līdz pusnaktij vai līdz izej no testa konta.'],
  ['meets_location_choice_v1','Izvēlētā pilsēta vai “Mana atrašanās vieta” tuvāko pasākumu rādīšanai.','Līdz izvēli maini vai notīri pārlūka datus.'],
  ['meets_event_draft_v3, meets_venue_draft_v3','Nepabeigtu pasākumu un vietu melnraksti, lai ievadītais nepazustu.','Līdz pasākums ir iesniegts vai forma notīrīta.'],
  ['meets_reported_v1','Pasākumi, par kuru kļūdām jau esi ziņojis, lai ziņojums netiktu nosūtīts divreiz.','Līdz notīri pārlūka datus.'],

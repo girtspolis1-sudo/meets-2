@@ -25,6 +25,8 @@ export default function DoorPage({door,eyebrow,title,lead,actions,note='',plate,
   </header>
   <div className="door-body">
    {children}
+   <DoorSection className="door-single" title="Izmēģini ar testa kontu" text="Paraugi jau ielikti. Citi neredz, ko ievadi, un naktī viss izdzēšas."
+    aside={<Link className="button primary" href="/izmeginat">Atvērt testa kontu</Link>}/>
    <DoorSection title="Rīko ko citu?">
     <ul className="door-ways">{otherDoors(door).map(d=><li key={d.key}><Link href={d.href}>
      <Icon name={d.icon} size={26}/><span><strong>{d.label}</strong>{d.text}</span><i aria-hidden="true">→</i>

@@ -324,3 +324,5 @@ body:has(.meets-profile-auth:not(.meets-guest-auth)) .meets-auth-inline-alert{ma
 .meets-draft-card div{display:grid;gap:2px;min-width:0}
 .meets-draft-card strong{font-size:17px;overflow-wrap:anywhere}
 .meets-draft-card span{font-size:14px;color:var(--teksts-2)}
+.meets-auth-demo{margin:14px 0 0;font-size:14px;color:var(--teksts-2)}
+.meets-auth-demo a{color:var(--karmins);font-weight:700;text-decoration:underline;text-underline-offset:3px}

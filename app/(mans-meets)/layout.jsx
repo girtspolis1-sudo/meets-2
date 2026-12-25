@@ -36,6 +36,7 @@ export default function MansMeetsLayout({children}){
    <p className="meets-auth-intro">{intro}</p>
    {banner}
    <Authentication variant="profile" onSuccess={()=>{}}/>
+   <p className="meets-auth-demo">Rīko pasākumus un gribi vispirms pamēģināt? <a href="/izmeginat">Atver testa kontu</a></p>
   </section>;
   // Without an account: the events saved in this browser are shown, and following
   // says what it gives before asking to sign in.

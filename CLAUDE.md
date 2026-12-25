@@ -35,6 +35,11 @@ Next.js 16 App Router + React 19 (plain JavaScript), Supabase (project `MEETS 2`
 
 - "Tas ir mans pasākums" (`/organizators/pieteikt?event=<id>`, `meets_claim_event`): one imported event, approved by an admin (`meets_admin_decide_event_claim`). The catalogue names an organizer only while its profile is public, so a claim from a non-public organizer carries `publish_profile` (the person's consent) and approving makes the profile public. What can be claimed: `meets_private.event_claimable`. The plan for claiming a whole venue is in the project doc `claude/plan_pieteikums_vietai.md`.
 
+## Test account
+
+- `/izmeginat` opens "Testa konts": no password, no server account. `lib/demo/state.js` puts a session with a token the server refuses into the browser, `lib/demo/gate.js` (loaded by the layout and `lib/account-store.js`) answers every writing `/api/*` request there from `lib/demo/backend.js`, over samples from `lib/demo/seed.js`. Nothing reaches Supabase, the map, statistics or e-mail; the entries are removed after midnight in Rīga and the visitor's own hearts and drafts come back.
+- A new action in `/api/organizer`, `/api/tournaments`, `/api/venue-schedule` or `/api/registries` needs an answer in `lib/demo/backend.js` too (`tests/demo.test.js` checks). Links made there open from the browser through the "not found" pages (`demo-link-page.jsx`). Never turn it into a shared Supabase account: anyone could change its password, and submissions send e-mails.
+
 ## Tournaments and team roles
 
 - Sports tournaments: tables `meets_tournaments`, `meets_tournament_teams`, `meets_tournament_games`, `meets_tournament_scorers`. The rules (formats, schedule, tables, places, checks) are pure functions in `lib/tournament.js`, shared by `/api/tournaments`, the wizard `/registre-turnira`, the public page and the print sheets. Save a whole tournament only through `meets_tournament_save` (it keeps results of unchanged games). Formats: `round_robin` (Grupu turnīrs), `groups_places`, `groups_final` (final group, stage `final`, places `Z1…` in `settings.places`), `groups_knockout`, `knockout`, `custom` (own stages after the groups in `settings.stages`: final group, knockout or games for places, each taking a run of group places); every group format is built from `planStages()`. The wizard starts with the format.
