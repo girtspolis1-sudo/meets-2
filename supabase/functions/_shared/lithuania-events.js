@@ -3,7 +3,7 @@
 // culture centres of Pasvalys and Plungė and the calendar of Kaišiadorys. The halls of one house are one place
 // on the map; the hall stands in the summary. Pure functions, tested in tests/lithuania-events.test.js.
 //
-// Not read (25.12.2026): most Lithuanian municipalities ask whether the visitor is a robot (22 of 29 tried).
+// Not read (25.12.2026): most Lithuanian municipalities ask whether the visitor is a robot (23 of 29 tried).
 // kulturosuostas.lt (Klaipėda) lists every exhibition again for each day, 2.5 MB a month, and its feed gives
 // the wrong last day.
 import {CHILDREN,MEETING,hourInText,kindAbroad,span,tidy} from './abroad-events.js';
