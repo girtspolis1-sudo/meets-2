@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {COUNTRY_RULES,attendanceMode,classify,descriptionText,eventTimes,feedCountry,hiddenByImport,importKey,mapCategory,missingEvents,needsWrite,
+import {COUNTRY_RULES,attendanceMode,cancelledTitle,classify,descriptionText,eventTimes,feedCountry,hiddenByImport,importKey,mapCategory,missingEvents,needsWrite,
  normalizeAddress,normalizeTitle,pageIsPastWindow,pageUrl,parsePrice,possibleDuplicate,sampleOf,stripPersonal}
  from '../supabase/functions/_shared/fienta.js';
 
@@ -185,6 +185,17 @@ test('classify: the item MEETS writes, without organiser contacts',()=>{
  const json=JSON.stringify(classify([base()],OPT));
  assert.ok(!json.includes('info@example.lv')&&!json.includes('+37120000000')&&!json.includes('organizer'),'no organiser fields');
  assert.deepEqual(sampleOf(item).description,'Biļetes:');
+});
+
+test('cancelledTitle: a mark set apart, not a word in the title',()=>{
+ for(const t of ['[JÄÄB ÄRA] Jõuluaja kelgumatk','JÄÄB ÄRA: Kontsert','ATCELTS! Ziemas koncerts','Koncerts (atcelts)','Improv night - CANCELLED','(CANCELED) Yoga',
+  'Tühistatud – Talvelaager','ATŠAUKTA: Koncertas','Koncertas (atšauktas)','Спектакль – ОТМЕНЕН'])assert.equal(cancelledTitle(t),true,t);
+ for(const t of ['Cancelled Culture stand-up','Atceltais lidojums','Kui kõik jääb ära minemata','Koncerts','','Atceltās kāzas: komēdija'])assert.equal(cancelledTitle(t),false,t);
+ const r=classify([base({id:9,title:'[JÄÄB ÄRA] Kelgumatk',series_id:'k9'})],OPT);
+ assert.deepEqual([r.items.length,r.skipped,r.cancelledKeys],[0,{cancelled:1},['fienta:7:k9:2026-12-17']]);
+ // One session is off, the other is on: the day stays.
+ const part=classify([base({id:1,title:'[ATCELTS] Ekskursija',series_id:'s'}),base({id:2,title:'Ekskursija',series_id:'s'})],OPT);
+ assert.equal(part.items.length,1);assert.deepEqual(part.cancelledKeys,[]);
 });
 
 test('classify: sessions of one series on one day are one event; sold out sessions drop out',()=>{
