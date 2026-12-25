@@ -6,6 +6,7 @@ import {useEffect,useState} from 'react';
 import {usePathname} from 'next/navigation';
 import ProfileShell from '../components/profile-shell.jsx';
 import GuestSaved from './guest-saved.jsx';
+import TournamentDraftCard from './tournament-draft-card.jsx';
 import Authentication from '../components/account-auth-flow.jsx';
 import {saveSession,useAccountData,useAccountSession} from '../../lib/account-store.js';
 import {readAuthRedirect} from '../../lib/auth-client.js';
@@ -53,6 +54,7 @@ export default function MansMeetsLayout({children}){
   </div>;
   if(pathname==='/profils')return <div className="meets-guest-page">
    <h1 className="meets-guest-title">Mans profils</h1>
+   <TournamentDraftCard/>
    <GuestSaved title="Saglabātie" heading="h2" withCount/>
    {signIn('Pieslēdzies, lai saglabātie pasākumi, sekošana un konta iestatījumi būtu visās ierīcēs.','Pieslēgties','h2')}
   </div>;
