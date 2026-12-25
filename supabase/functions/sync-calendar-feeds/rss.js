@@ -168,3 +168,33 @@ export function rigaInstant(date,time){
  }
  return new Date(guess).toISOString();
 }
+
+// The feed often gives only the town or parish ("Kurmenes pagasts"), while the event page
+// names the hall ("Kurmenes pagasts, Kurmenes tautas nams"). A name of one word or one that
+// ends in pagasts, novads, pilsēta or ciems is such a town.
+export function isTownOnly(place){
+ const p=String(place||'').trim().replace(/,$/,'');
+ return /^\p{Lu}?[\p{L}-]+$/u.test(p)||/^[\p{L} -]+ (pagasts|novads|pilsēta|ciems)$/iu.test(p);
+}
+
+// The place written on a TVP event page: the field "Vieta" when it says more than the feed,
+// else a hall named in the text of the event, when there is exactly one ("25. decembrī 22.00
+// Stāmerienas tautas namā …" → "Stāmerienas tautas nams"). Null when the page says no more.
+const HALL_ENDS={'namā':'nams','centrā':'centrs','skolā':'skola','vidusskolā':'vidusskola','pamatskolā':'pamatskola','ģimnāzijā':'ģimnāzija',
+ 'bibliotēkā':'bibliotēka','baznīcā':'baznīca','muzejā':'muzejs','pilī':'pils','muižā':'muiža'};
+// One to three words with a capital, then words of the kind "novada kultūras".
+const HALL=new RegExp('(?<![\\p{L}\\d])((?:\\p{Lu}[\\p{L}.-]*\\s+){1,3}(?:(?:novada|pagasta|pilsētas|tautas|kultūras|saieta|ev\\.|lut\\.|luterāņu|katoļu|sporta)\\s+){0,4})([Nn]amā|[Cc]entrā|'
+ +Object.keys(HALL_ENDS).filter(w=>w!=='namā'&&w!=='centrā').join('|')+')(?!\\p{L})','gu');
+export function pagePlace(html,town){
+ const page=String(html||'');
+ const field=elementText(page.match(/describing-field">\s*Vieta\s*<\/span>\s*<span class="describing-field-value">([\s\S]*?)<\/span>/)?.[1]).replace(/\s+/g,' ').replace(/,\s*$/,'');
+ const said=String(town||'').trim().replace(/,$/,'');
+ if(field&&field.length>said.length&&!isTownOnly(field)&&normalize(field)!==normalize(said))return field;
+ const body=page.split(/Yahoo! Calendar/)[1]?.split(/Saistītas tēmas/)[0]||'';
+ const halls=new Set();
+ for(const m of elementText(body).replace(/\s+/g,' ').matchAll(HALL)){
+  // "Ciemupes Tautas namā" and "Ciemupes tautas namā" are one hall.
+  halls.add((m[1].trim()+' '+HALL_ENDS[m[2].toLowerCase()]).replace(/ (Tautas|Kultūras) (nams|centrs)$/,(_,k,h)=>' '+k.toLowerCase()+' '+h));
+ }
+ return halls.size===1?[...halls][0]:null;
+}

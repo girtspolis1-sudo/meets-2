@@ -1,6 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import {occurrences} from "./ics.js";
-import {isIcs,isRss,isSkipped,rigaInstant,rssOccurrences} from "./rss.js";
+import {isIcs,isRss,isSkipped,isTownOnly,pagePlace,rigaInstant,rssOccurrences} from "./rss.js";
 
 // Calendar feeds added in Admin → Avoti: iCalendar (.ics) and municipality RSS
 // (TVP /lv/rss/events). Every active feed daily, or one feed when the admin
@@ -60,6 +60,26 @@ function readFeed(feed:any,text:string,today:string,windowTo:string){
  return {format,items,skipped:all.length-items.length,feedItems:all.length,oldestPub:null};
 }
 
+// Event pages read for their place: at most PAGE_LIMIT a run and one at a time per feed, each
+// page once (the flag place_page_read), only when the feed names no more than a town.
+const PAGE_LIMIT=15,PAGE_FLAG="place_page_read";
+function pageReader(){
+ let left=PAGE_LIMIT,queue:Promise<unknown>=Promise.resolve();
+ return (url:string,town:string):Promise<{read:boolean,place:string|null}>=>{
+  const run=queue.then(async()=>{
+   if(left<=0)return {read:false,place:null};
+   left--;
+   try{
+    const r=await fetch(url,{headers:{"User-Agent":"MEETS/1.0 (+https://meets.lv)","Accept":"text/html"},signal:AbortSignal.timeout(15000)});
+    if(!r.ok){await r.body?.cancel();return {read:r.status===404,place:null};}
+    return {read:true,place:pagePlace(await r.text(),town)};
+   }catch{return {read:false,place:null};}
+  });
+  queue=run.catch(()=>{});
+  return run;
+ };
+}
+
 async function syncFeed(feed:any,today:string,windowTo:string){
  const run=await q("import_runs",{method:"POST",headers:{"Prefer":"return=representation"},body:JSON.stringify({
   source_key:(feed.feed_format==="rss"?"rss-":"ics-")+feed.id+"-"+new Date().toISOString().replace(/[:.]/g,"-"),
@@ -73,7 +93,8 @@ async function syncFeed(feed:any,today:string,windowTo:string){
   const {format,items,skipped,feedItems,oldestPub}=readFeed(feed,text,today,windowTo);
   await q("import_runs?id=eq."+rid,{method:"PATCH",body:JSON.stringify({expected_count:items.length})});
   const sourceId=await sourceFor(feed);
-  let created=0,updated=0,protectedCount=0,merged=0;
+  let created=0,updated=0,protectedCount=0,merged=0,placesRead=0;
+  const readPlace=pageReader();
   await inBatches(items,4,async(item:any)=>{
    const key=format+":"+feed.id+":"+item.key;
    const match=await rpc("meets_feed_event_match",{p_feed_id:feed.id,p_import_key:key,p_url:item.url||null,
@@ -106,6 +127,14 @@ async function syncFeed(feed:any,today:string,windowTo:string){
     body:JSON.stringify({event_id:eid,occurrence_key:"source",occurrence_kind:"confirmed_date",date_from:item.dateFrom,date_to:item.dateTo,
      time_from:timeFrom,time_to:timeTo,time_type:base.time_type,timezone:"Europe/Riga",
      starts_at:rigaInstant(item.dateFrom,item.timeFrom),ends_at:rigaInstant(item.dateTo,item.timeTo)})});
+   const existingLoc=await q("event_locations?event_id=eq."+eid+"&select=event_id,verified_at,venue_name,address_raw,venue_point,fallback_point,events(quality_flags)");
+   const flags:string[]=existingLoc[0]?.events?.quality_flags||match?.quality_flags||(match?.event_id?[]:["location_unverified","rss_feed"]);
+   let betterPlace=false;
+   if(format==="rss"&&item.url&&isTownOnly(item.location)&&!existingLoc[0]?.verified_at&&!flags.includes(PAGE_FLAG)){
+    const page=await readPlace(item.url,item.location);
+    if(page.place){item.location=page.place;betterPlace=true;placesRead++;}
+    if(page.read)await q("events?id=eq."+eid,{method:"PATCH",body:JSON.stringify({quality_flags:[...flags,PAGE_FLAG]})});
+   }
    const place=item.location||feed.label;
    const loc:any={venue_name:place.split(format==="rss"?/\n/:/,/)[0].trim().slice(0,250)||feed.label,address_raw:item.location||null,
     location_basis:(format==="rss"?"RSS plūsma: ":"calendar feed: ")+feed.label,location_source:item.url||feed.url};
@@ -114,16 +143,17 @@ async function syncFeed(feed:any,today:string,windowTo:string){
    if(item.geo)Object.assign(loc,{geocode_query:"Kalendāra saites koordinātas",geocode_suggested_at:new Date().toISOString(),
     geocode_candidates:[{id:"geo:"+feed.id,label:loc.venue_name,displayName:item.location||loc.venue_name,
      latitude:item.geo.latitude,longitude:item.geo.longitude,type:"feed_geo",category:"building",source:feed.label}]});
-   const existingLoc=await q("event_locations?event_id=eq."+eid+"&select=event_id,verified_at,venue_name,address_raw,venue_point,fallback_point");
    if(existingLoc.length){
     const old=existingLoc[0];
     const known=String(old.address_raw||old.venue_name||"").toLocaleLowerCase("lv");
     // A verified place is never changed. RSS also leaves a place that already has
     // a map point (it would be lost) or whose text already holds this name (the
     // HTML import gives the name with the street address, RSS only the name).
-    const keep=format==="rss"&&(old.venue_point||old.fallback_point||(known&&known.includes(loc.venue_name.toLocaleLowerCase("lv"))));
+    // The hall from the event page replaces the centre of the town.
+    const keep=format==="rss"&&!betterPlace&&(old.venue_point||old.fallback_point||(known&&known.includes(loc.venue_name.toLocaleLowerCase("lv"))));
     if(!old.verified_at&&!keep&&(old.venue_name!==loc.venue_name||(old.address_raw||null)!==loc.address_raw))
-     await q("event_locations?event_id=eq."+eid,{method:"PATCH",body:JSON.stringify(loc)});
+     await q("event_locations?event_id=eq."+eid,{method:"PATCH",body:JSON.stringify(betterPlace&&!old.venue_point
+      ?{...loc,fallback_point:null,location_precision:"unresolved"}:loc)});
    }else await q("event_locations",{method:"POST",body:JSON.stringify({event_id:eid,...loc,location_precision:"unresolved",
     country_code:"LV",location_note:"Pasākums no "+(format==="rss"?"pašvaldības RSS plūsmas":"kalendāra saites")+"; kartes punkts jāapstiprina adminā."})});
    await rpc("meets_import_publish_if_ready",{p_event_id:eid});
@@ -133,7 +163,7 @@ async function syncFeed(feed:any,today:string,windowTo:string){
    updated_count:updated,skipped_count:skipped+protectedCount,completed_at:new Date().toISOString(),error_text:null})});
   await rpc("meets_calendar_feed_finished",{p_feed_id:feed.id,p_status:"success",p_found:items.length,p_created:created,p_error:null,
    p_source_id:sourceId,p_updated:updated,p_skipped:skipped+protectedCount,p_format:format,p_feed_items:feedItems,p_oldest_pub:oldestPub});
-  return {feed:feed.id,ok:true,format,found:items.length,created,updated,skipped,protected:protectedCount,merged};
+  return {feed:feed.id,ok:true,format,found:items.length,created,updated,skipped,protected:protectedCount,merged,places_from_pages:placesRead};
  }catch(e){
   const error=String(e).replace(/^Error: /,"").slice(0,500);
   try{await q("import_runs?id=eq."+rid,{method:"PATCH",body:JSON.stringify({status:"failed",completed_at:new Date().toISOString(),error_text:error})});}catch{}
