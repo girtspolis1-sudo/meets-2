@@ -193,6 +193,40 @@ jobs:
           psql -v ON_ERROR_STOP=1 -q -f supabase/migrations/20261224141702_tvp_threshold_upcoming_events.sql
           psql -v ON_ERROR_STOP=1 -q -f tests/sql/tvp-threshold.test.sql
 
+  import-health-sql-tests:
+    name: import-health-sql-tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: postgres
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Test the import health check, the daily problem list and the paused sources
+        run: |
+          psql -v ON_ERROR_STOP=1 -q -f tests/sql/import-health-stub.sql
+          psql -v ON_ERROR_STOP=1 -q -f supabase/migrations/20261225055843_ljbl_import_timeout.sql
+          psql -v ON_ERROR_STOP=1 -q -f supabase/migrations/20261225055910_import_health_daily_and_paused.sql
+          psql -v ON_ERROR_STOP=1 -q -f supabase/migrations/20261225055920_pause_sources_closed_by_robots.sql
+          psql -v ON_ERROR_STOP=1 -q -f supabase/migrations/20261225055929_floorball_games_stale_note.sql
+          psql -v ON_ERROR_STOP=1 -q -f tests/sql/import-health.test.sql
+
   event-reports-sql-tests:
     name: event-reports-sql-tests
     runs-on: ubuntu-latest
