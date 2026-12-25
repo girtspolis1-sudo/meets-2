@@ -11,6 +11,7 @@ import {rigaDate} from '../../lib/meets-personal.js';
 import {resolveOrganizationId,canWriteOrganization,canEditItem,submissionDateLabel,organizerTodo,eventStatusMark,eventReach,eventFormat,ROLE_LABELS,ROLE_HINTS} from '../../lib/organizer-workspace.js';
 import {SPORTS} from '../../lib/tournament.js';
 import {refreshSession as renewToken} from '../../lib/auth-client.js';
+import {trackStep} from '../../lib/analytics.js';
 import {reasonLabel} from '../../lib/submission-review.js';
 import {whenLabel} from '../../lib/map-nearby.js';
 import {eventTerm} from '../../lib/event-term.js';
@@ -360,6 +361,7 @@ function OrganizerPageInner(){
   try{
    const created=await rpc('createOrganization',{name:newOrg.name,description:newOrg.description,kind:'organizer',address:newOrg.address,contacts:newOrg.contacts},session);
    const id=created.item?.id;if(!id)throw Error('Rīkotāju neizdevās izveidot.');
+   trackStep('org_create',{from:'profile'});
    step(steps,++n);
    const image_url=newLogo?await uploadOrgLogo(newLogo,id,session.access_token):'';
    if(newLogo)step(steps,++n);
@@ -574,8 +576,9 @@ function OrganizerPageInner(){
   <span className="org-skeleton-block"/><span className="org-skeleton-block"/>
  </div>;
  if(!session)return <ProfileShell><section className="org-workspace"><div className="org-empty-state">
-  <h1>Pasākumu rīkošana</h1><p>Lai reģistrētu un pārvaldītu pasākumus, vispirms pieslēdzies savam meets.lv kontam.</p>
+  <h1>Pasākumu rīkošana</h1><p>Te ir tavi pasākumi, turnīri un vietas. Lai tos redzētu, pieslēdzies savam meets.lv kontam.</p>
   <Link className="button primary" href="/profils">Pieslēgties →</Link>
+  <p>Esi te pirmo reizi? <Link href="/rikotajiem">Apskati, ko vari darīt kā rīkotājs</Link></p>
  </div></section></ProfileShell>;
 
  if(!orgId||creating){

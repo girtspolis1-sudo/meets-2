@@ -45,7 +45,7 @@ export default function AdminEventClaims({supabaseUrl,publishableKey}){
  return <section className="admin-panel admin-event-claims" aria-labelledby="admin-claims-title">
   <header className="admin-panel-head">
    <h2 id="admin-claims-title">“Tas ir mans pasākums” <span className="admin-count">{pending.length}</span></h2>
-   <p className="meets-muted">Rīkotāji piesaka importētus pasākumus. Pēc apstiprināšanas pasākums parādās ar rīkotāja vārdu, un rīkotājs to var papildināt savā vidē.</p>
+   <p className="meets-muted">Rīkotāji piesaka importētus pasākumus. Pēc apstiprināšanas pasākums parādās ar rīkotāja vārdu, viņa profils ir publisks, un rīkotājs pasākumu var papildināt savā vidē.</p>
   </header>
   {message&&<p className="admin-inline-ok" role="status">{message}</p>}
   {error&&<p className="meets-inline-error" role="alert">{error}</p>}
@@ -54,7 +54,7 @@ export default function AdminEventClaims({supabaseUrl,publishableKey}){
     <div className="admin-claim-main">
      <strong><a href={'/pasakumi/'+encodeURIComponent(claim.event_id)} target="_blank" rel="noreferrer">{claim.title}</a></strong>
      <small>{dateText(claim.date_from)}{claim.venue_name?' · '+claim.venue_name:''}{claim.source_url?<> · <a href={claim.source_url} target="_blank" rel="noreferrer">avots ↗</a></>:null}</small>
-     <p>Piesaka <strong>{claim.organization_name}</strong>{claim.organization_public?'':' (rīkotāja profils nav publisks)'} · {claim.user_email||'—'} · {dateText(claim.created_at)}</p>
+     <p>Piesaka <strong>{claim.organization_name}</strong>{claim.organization_public?'':claim.publish_profile?' (profils nav publisks; apstiprinot tas kļūs publisks)':' (profils nav publisks, un rīkotājs nav atļāvis to publicēt)'} · {claim.user_email||'—'} · {dateText(claim.created_at)}</p>
      {claim.message&&<blockquote>{claim.message}</blockquote>}
      {!claim.claimable&&<p className="meets-inline-error">Pasākumu vairs nevar piešķirt: tas jau pieder rīkotājam vai ir beidzies.</p>}
     </div>

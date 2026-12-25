@@ -131,6 +131,39 @@ jobs:
           psql -v ON_ERROR_STOP=1 -q -f supabase/migrations/20261224201958_follow_municipality.sql
           psql -v ON_ERROR_STOP=1 -q -f tests/sql/follow-municipality.test.sql
 
+  event-claim-sql-tests:
+    name: event-claim-sql-tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: postgres
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Test claiming an event
+        run: |
+          psql -v ON_ERROR_STOP=1 -q -f tests/sql/event-claims-stub.sql
+          psql -v ON_ERROR_STOP=1 -q -f supabase/migrations/20261112101556_event_claims.sql
+          psql -v ON_ERROR_STOP=1 -q -f supabase/migrations/20261224192039_event_claim_decided_at.sql
+          psql -v ON_ERROR_STOP=1 -q -f supabase/migrations/20261225132120_event_claim_public_profile.sql
+          psql -v ON_ERROR_STOP=1 -q -f tests/sql/event-claims.test.sql
+
   venue-schedule-sql-tests:
     name: venue-schedule-sql-tests
     runs-on: ubuntu-latest
