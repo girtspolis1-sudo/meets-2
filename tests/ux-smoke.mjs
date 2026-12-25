@@ -214,6 +214,15 @@ for(const width of cases){
   }
   await assertLayout(page,'personal',width);
   await page.screenshot({path:'ux-screenshots/'+width+'-personal.png',fullPage:true});
+  // "Cik tālu" by the place in the search bar: the panel stays on the screen, on tablets too.
+  for(const size of [width,820]){
+   await page.setViewportSize({width:size,height:844});
+   await page.goto(base+'/karte?lat=56.9496&lon=24.1052&radius=0&period=week',{waitUntil:'domcontentloaded',timeout:45000});
+   await page.locator('.msearch-radius').click({timeout:15000});
+   const radiusBounds=await page.locator('.mradius').boundingBox({timeout:5000});
+   if(!radiusBounds||radiusBounds.x<0||radiusBounds.x+radiusBounds.width>size){fails++;console.error('Radius panel clips viewport',size,radiusBounds);}
+   if(size===width)await page.screenshot({path:'ux-screenshots/'+width+'-map-radius.png'});
+  }
   if(errors.length){fails++;console.error('Client errors',width,errors.slice(0,3));}
  }catch(error){fails++;console.error('Smoke test failed',width,error.message,errors.slice(0,3));try{console.error('Body:',(await page.locator('body').innerText()).slice(0,1000));await page.screenshot({path:'ux-screenshots/'+width+'-failure.png',fullPage:true});}catch{}}
  await page.close();
