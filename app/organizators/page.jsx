@@ -576,8 +576,9 @@ function OrganizerPageInner(){
   <span className="org-skeleton-block"/><span className="org-skeleton-block"/>
  </div>;
  if(!session)return <ProfileShell><section className="org-workspace"><div className="org-empty-state">
-  <h1>Pasākumu rīkošana</h1><p>Lai reģistrētu un pārvaldītu pasākumus, vispirms pieslēdzies savam meets.lv kontam.</p>
+  <h1>Pasākumu rīkošana</h1><p>Te ir tavi pasākumi, turnīri un vietas. Lai tos redzētu, pieslēdzies savam meets.lv kontam.</p>
   <Link className="button primary" href="/profils">Pieslēgties →</Link>
+  <p>Esi te pirmo reizi? <Link href="/rikotajiem">Apskati, ko vari darīt kā rīkotājs</Link></p>
  </div></section></ProfileShell>;
 
  if(!orgId||creating){

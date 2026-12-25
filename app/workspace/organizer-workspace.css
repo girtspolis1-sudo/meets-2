@@ -20,6 +20,7 @@
 .org-panel-head p{margin:3px 0 0;color:#7f7087;font-size:13px;line-height:1.5}
 .org-empty-state{max-width:700px;margin:30px auto;text-align:center}
 .org-empty-state p{color:#776880;line-height:1.55}
+.org-empty-state p a{color:var(--karmins);font-weight:700;text-decoration:underline;text-underline-offset:3px}
 .org-card-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .org-card{border:1px solid #e7dfea;background:#fff;border-radius:17px;padding:16px;display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:13px;align-items:center}
 .org-card-image{width:52px;height:52px;border-radius:14px;background:#edf1f5;display:grid;place-items:center;overflow:hidden;color:#a33641;font-size:22px;font-weight:800}
