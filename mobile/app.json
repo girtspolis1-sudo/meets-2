@@ -45,6 +45,15 @@
     ],
     "runtimeVersion": {
       "policy": "sdkVersion"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "a85e0d6c-e480-4bf3-b182-7314f7352dcb"
+      }
+    },
+    "owner": "girtpoli",
+    "updates": {
+      "url": "https://u.expo.dev/a85e0d6c-e480-4bf3-b182-7314f7352dcb"
     }
   }
 }
