@@ -4,7 +4,7 @@ import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import EventMap from '../../src/event-map';
 import Icon from '../../src/icon.jsx';
 import PlaceButton from '../../src/place-button.jsx';
-import {Chip,ChipRow,EventRow,T} from '../../src/ui.jsx';
+import {Chip,ChipRow,EventRow,SourceNote,T} from '../../src/ui.jsx';
 import {useStore} from '../../src/store.jsx';
 import {findEvents} from '../../src/lists.js';
 import {C,DOCK_SPACE,F} from '../../src/theme.js';
@@ -17,8 +17,9 @@ export default function MapScreen(){
  const list=useMemo(()=>findEvents(events,{today,clock,choice,period,withLong:false}).filter(e=>Number(e.latitude)&&Number(e.longitude)),[events,today,clock,choice,period]);
  const choose=next=>{setPeriod(next);setPicked(null);};
  return <View style={{flex:1}}>
-  <EventMap events={list} choice={choice} today={today} picked={picked} onPick={setPicked} top={insets.top+66} bottom={insets.bottom+DOCK_SPACE}/>
+  <EventMap events={list} choice={choice} today={today} picked={picked} onPick={setPicked} top={insets.top+110} bottom={insets.bottom+DOCK_SPACE}/>
   <ChipRow style={[s.chips,{top:insets.top+12}]}>{PHONE_PERIODS.map(([key,label])=><Chip key={key} label={label} on={period===key} onPress={()=>choose(key)}/>)}<PlaceButton/></ChipRow>
+  <View pointerEvents="box-none" style={[s.chips,{top:insets.top+64}]}><SourceNote/></View>
   {picked?<View style={[s.sheet,{bottom:insets.bottom+DOCK_SPACE}]}>
     <View style={s.head}><View style={{flex:1}}><T style={s.title} numberOfLines={1}>{picked.title}</T><T style={s.count}>{countLabel(picked.events.length)}</T></View>
      <Pressable onPress={()=>setPicked(null)} accessibilityRole="button" accessibilityLabel="Aizvērt" style={s.close}><Icon name="close" size={20}/></Pressable></View>
