@@ -8,8 +8,10 @@ saved events (kept on the phone) and the event page. No accounts, following or n
 - Events come from `https://meets.lv/api/events` (`?window=8` first, then all) and `/api/events/[id]`. Without
   a connection the last week kept on the phone is shown, else `data/snapshot.json`
   (`scripts/make-snapshot.mjs`). The web demo always shows the snapshot.
-- The phone map is `react-native-maps` (`src/event-map.jsx`), the web demo draws an outline
-  (`src/event-map.web.jsx`). An Android store build needs a Google Maps key.
+- The phone map (`src/event-map.jsx`) is the website's: MapLibre with OpenFreeMap tiles, in a web view, because
+  the native MapLibre package does not run in Expo Go. Its page is `scripts/map-page.html`; run
+  `node scripts/make-map-page.mjs` after changing it. When it cannot start, `src/system-map.jsx` (Apple or Google
+  Maps) is shown. The web demo draws an outline (`src/event-map.web.jsx`).
 
 ## Commands
 

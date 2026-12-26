@@ -1,0 +1,39 @@
+<!DOCTYPE html><html lang="lv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<style>/*MAPLIBRE_CSS*/
+html,body,#map{height:100%;margin:0;background:#f2f3f0}*{-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+.pin{box-sizing:border-box;min-width:34px;height:34px;border-radius:17px;padding:0 5px;border:2px solid #fff;display:flex;align-items:center;justify-content:center;font:800 13px -apple-system,Roboto,sans-serif;box-shadow:0 2px 6px rgba(7,23,49,.28);cursor:pointer}
+.pin::after{content:'';position:absolute;inset:-6px}.pin.on{transform-origin:center;z-index:5}
+.maplibregl-ctrl-attrib{font:10px -apple-system,Roboto,sans-serif}</style></head>
+<body><div id="map"></div><script>/*MAPLIBRE_JS*/</script><script>
+// The map of the phone app (src/event-map.jsx). It draws what the app sends and tells the app
+// what was touched; which events make a pin is decided in the app.
+(function(){
+ var send=function(m){if(window.ReactNativeWebView)window.ReactNativeWebView.postMessage(JSON.stringify(m));};
+ var map,pins=[],loaded=false,failed=false;
+ var fail=function(why){if(!loaded&&!failed){failed=true;send({type:'error',why:String(why).slice(0,200)});}};
+ try{
+  map=new maplibregl.Map({container:'map',style:window.__style||'https://tiles.openfreemap.org/styles/positron',bounds:[[20.7,55.6],[28.5,58.15]],
+   maxBounds:[[14,52.5],[34,61.5]],minZoom:4.5,maxZoom:17,pixelRatio:Math.min(window.devicePixelRatio||1,2),attributionControl:false,dragRotate:false,pitchWithRotate:false,touchPitch:false,fadeDuration:100});
+ }catch(e){fail(e&&e.message);return;}
+ map.touchZoomRotate.disableRotation();
+ map.addControl(new maplibregl.AttributionControl({compact:false}),'bottom-left');
+ var region=function(){var b=map.getBounds(),c=map.getCenter();send({type:'region',latitude:c.lat,longitude:c.lng,latitudeDelta:b.getNorth()-b.getSouth(),longitudeDelta:b.getEast()-b.getWest()});};
+ map.on('moveend',region);
+ map.on('load',function(){loaded=true;send({type:'ready'});region();});
+ map.on('error',function(e){fail(e&&e.error&&e.error.message);});
+ map.on('click',function(){send({type:'tap'});});
+ window.meetsMap={
+  pad:function(p){document.querySelector('.maplibregl-ctrl-bottom-left').style.bottom=p.bottom+'px';map.setPadding({top:p.top,bottom:p.bottom,left:0,right:0});},
+  pins:function(list){pins.forEach(function(p){p.remove();});
+   pins=list.map(function(g){
+    var el=document.createElement('div');el.className='pin'+(g.on?' on':'');el.setAttribute('role','button');el.setAttribute('aria-label',g.label);
+    el.style.background=g.bg;el.style.color=g.color;
+    if(g.svg)el.innerHTML=g.svg;else el.textContent=g.n;
+    el.addEventListener('click',function(e){e.stopPropagation();send({type:'pin',key:g.key});});
+    return new maplibregl.Marker({element:el}).setLngLat([g.lon,g.lat]).addTo(map);
+   });},
+  fit:function(b,max){map.fitBounds(b,{padding:{top:26,bottom:26,left:26,right:26},maxZoom:max||14,duration:500});}
+ };
+ send({type:'boot'});
+})();
+</script></body></html>

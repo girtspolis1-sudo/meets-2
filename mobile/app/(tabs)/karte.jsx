@@ -25,7 +25,7 @@ export default function MapScreen(){
      <Pressable onPress={()=>setPicked(null)} accessibilityRole="button" accessibilityLabel="Aizvērt" style={s.close}><Icon name="close" size={20}/></Pressable></View>
     <FlatList key={picked.key} data={picked.events} keyExtractor={e=>String(e.id)} contentContainerStyle={{gap:8,paddingBottom:12}} style={{maxHeight:290}} initialNumToRender={4} renderItem={({item})=><EventRow event={item}/>}/>
    </View>
-   :<View pointerEvents="none" style={[s.hint,{bottom:insets.bottom+DOCK_SPACE}]}><T style={s.hintText}>{events?(list.length?countLabel(list.length)+' kartē. Pieskaries punktam.':'Šajā laikā kartē pasākumu nav.'):'Ielādējam pasākumus…'}</T></View>}
+   :<View pointerEvents="none" style={[s.hint,{bottom:insets.bottom+DOCK_SPACE+24}]}><T style={s.hintText}>{events?(list.length?countLabel(list.length)+' kartē. Pieskaries punktam.':'Šajā laikā kartē pasākumu nav.'):'Ielādējam pasākumus…'}</T></View>}
  </View>;
 }
 const s=StyleSheet.create({
