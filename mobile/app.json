@@ -1,0 +1,50 @@
+{
+  "expo": {
+    "name": "meets.lv",
+    "slug": "meets-lv",
+    "version": "0.1.0",
+    "scheme": "meetslv",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "icon": "./assets/icon.png",
+    "backgroundColor": "#f7f7f2",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "lv.meets.app"
+    },
+    "android": {
+      "package": "lv.meets.app",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icon-foreground.png",
+        "backgroundColor": "#142543"
+      }
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single",
+      "favicon": "./assets/icon.png"
+    },
+    "plugins": [
+      [
+        "expo-router",
+        {
+          "asyncRoutes": {
+            "web": false
+          }
+        }
+      ],
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/icon-foreground.png",
+          "imageWidth": 180,
+          "backgroundColor": "#142543"
+        }
+      ]
+    ],
+    "runtimeVersion": {
+      "policy": "sdkVersion"
+    }
+  }
+}
