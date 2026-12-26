@@ -97,7 +97,9 @@ body:not(.admin-environment) .button{border-radius:13px}
  .header{padding:11px 15px;min-height:64px}
 
  .header nav{margin-left:auto}
- body:not(.admin-environment) main#saturs{padding:0 11px}
+ /* The page edge on phones: 16 px. */
+ body:not(.admin-environment) main#saturs{margin-left:0;margin-right:0;padding:0 16px}
+ body:not(.admin-environment)>footer{margin-left:16px;margin-right:16px}
  .meets-discovery-home{padding-top:3px}
  .meets-discovery-hero{grid-template-columns:minmax(0,1fr) 110px;gap:0;min-height:0;padding:24px 17px 17px;border-radius:23px}
  .meets-hero-message h1{font-size:clamp(25px,6.4vw,35px);letter-spacing:-1.4px}

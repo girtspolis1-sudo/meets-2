@@ -16,7 +16,7 @@ import {sportIcon} from '../lib/event-map-icons.js';
 import {SPORTS_PATH,YOUTH_SPORTS_PATH} from '../lib/nav-sections.js';
 import DiscoveryEventCard from './components/discovery-event-card.jsx';
 import CategoryIcon from './components/category-icon.jsx';
-import HomePhone from './home-phone.jsx';
+import HomePhone,{HomePhoneDays,HomePhoneTop,usePhoneHome} from './home-phone.jsx';
 import HomeSearchBar from './home-search-bar.jsx';
 
 const FAVORITES='meets_favorites_v1';
@@ -27,8 +27,8 @@ function readFavorites(){const ids=readJson(FAVORITES,[]);return Array.isArray(i
 
 // The top of the home page (design B, 2026-12-02): the hero with one search bar
 // (Kur · Kad · Ko), the theme tiles, then on wider screens "Ko piedzīvot" with the
-// saved and followed cards beside it and "Tuvākās spēles"; phones get HomePhone
-// under the tiles. Kur is the place for the whole site (lib/location-store.js):
+// saved and followed cards beside it and "Tuvākās spēles"; phones get the parts of
+// home-phone.jsx: a search and the place in the hero, the days, then the lists. Kur is the place for the whole site (lib/location-store.js):
 // nothing chosen = every country. initial* are the same lists rendered on the
 // server (no place, no period), shown until the catalogue loads here, so the page
 // does not jump and works without JavaScript. initialLastDays: "Pēdējās dienas
@@ -56,6 +56,7 @@ export default function HomeFeatured({initialPicks=[],initialLastDays=[],initial
  },[]);
 
  const all=data?.events,today=rigaTodayIso();
+ const phone=usePhoneHome({events:all,today,topic});
  const selection=useMemo(()=>all?homeSelection(all,today,{choice,period,topic}):{events:initialPicks,radius:0},[all,today,choice,period,topic,initialPicks]);
  const lastDays=useMemo(()=>all?lastDaysList(all,today,{choice,period,topic}):initialLastDays,[all,today,choice,period,topic,initialLastDays]);
  // A game already in "Tuvākajās dienās" is not repeated below.
@@ -80,15 +81,17 @@ export default function HomeFeatured({initialPicks=[],initialLastDays=[],initial
    <p className="hb-eyebrow">Latvija · Igaunija · Lietuva</p>
    <h1 id="meets-welcome-title">Kas notiek tev blakus?</h1>
    <p className="hb-lead">Izvēlies vietu un laiku. Pārējo atradīsim mēs: koncertus, izrādes, izstādes un spēles.</p>
+   <HomePhoneTop phone={phone}/>
    <HomeSearchBar className="desktop-only" choice={choice} onChoice={setChoice} period={period} onPeriod={setPeriod}
     topic={topic} onTopic={setTopic} events={all} today={today}/>
   </section>
+  <HomePhoneDays phone={phone}/>
   <section className="hb-topics" aria-label="Tēmas">
    <div className="hb-topic-grid">{HOME_GROUP_KEYS.map(k=><button key={k} type="button" className="hb-topic" aria-pressed={topic===k}
     onClick={()=>setTopic(topic===k?'':k)}><CategoryIcon name={k}/><span>{HOME_CATEGORY_FILTERS[k].title}</span></button>)}</div>
   </section>
-  {/* Phones get their own list (home-phone.jsx) with the place sheet; the rest is drawn for wider screens. */}
-  <HomePhone events={all} today={today} initialPicks={initialPicks} initialLastDays={initialLastDays} initialGames={initialGames} topic={topic} onTopic={setTopic}/>
+  {/* Phones get their own list (home-phone.jsx); the rest is drawn for wider screens. */}
+  <HomePhone phone={phone} events={all} today={today} initialPicks={initialPicks} initialLastDays={initialLastDays} initialGames={initialGames} topic={topic} onTopic={setTopic}/>
   <div className="desktop-only meets-home-desktop">
   <section className="meets-home-discovery" aria-labelledby="featured-events-title">
    <div className={'meets-home-featured-layout'+(side?'':' no-side')}>
