@@ -13,7 +13,7 @@ function storeLocal(ids,owner){try{if(owner)localStorage.setItem(FAVORITE_OWNER,
 export default function MyEvents(){
  const {session}=useAccountSession();
  const {data:list,error:loadError,loading:listLoading,reload}=useAccountData('list');
- const {data,loading}=useEvents();
+ const {data,loading}=useEvents({abroad:true});
  const [busy,setBusy]=useState(false),[error,setError]=useState('');
  const merged=useRef('');
  const favorites=list?.favorites||[],plans=list?.plans||[],visits=list?.visits||[];

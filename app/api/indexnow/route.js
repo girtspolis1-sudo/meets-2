@@ -6,7 +6,7 @@ import {searchIndexable} from '../../../lib/sport-level.js';
 export const dynamic='force-dynamic';
 
 // Vercel Cron, daily (vercel.json; daily also works on the Hobby plan): events changed
-// in the last 26 hours (youth games excepted, they are noindex) are sent
+// in the last 26 hours (youth games and events abroad excepted, they are noindex) are sent
 // to IndexNow. Only in Production with indexing on; Vercel sends CRON_SECRET.
 export async function GET(request){
  const secret=process.env.CRON_SECRET;

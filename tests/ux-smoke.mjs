@@ -60,6 +60,10 @@ for(const width of cases){
   // The row title opens the event page; the heart saves it.
   if(!await homeRow.locator('a.cev-link[href^="/pasakumi/"]').count()){fails++;console.error('Home row link missing',width);}
   if(!await homeRow.getByRole('button',{name:'Saglabāt pasākumu'}).count()){fails++;console.error('Home row favorite missing',width);}
+  // The heart is in the middle of the row's height, and the hero has the search and the place.
+  const heartOff=await homeRow.evaluate(row=>{const r=row.getBoundingClientRect(),h=row.querySelector('.meets-card-favorite').getBoundingClientRect();return h.top+h.height/2-r.top-r.height/2;});
+  if(Math.abs(heartOff)>1){fails++;console.error('Home row heart is off the middle',width,heartOff);}
+  if(!await page.locator('.hb-hero form[action="/pasakumi"] input[name="q"]').isVisible()||!await page.locator('.hb-hero .loc-pill').isVisible()){fails++;console.error('Home hero lacks the search or the place',width);}
   if(!await page.getByRole('navigation',{name:'Galvenā izvēlne'}).isVisible()){fails++;console.error('Mobile bottom navigation missing',width);}
   // On phones the hero has no buttons; the near list ends in "Skatīt visus".
   if(!(await page.getByRole('link',{name:/Skatīt pasākumus|Skatīt visus/}).count())){fails++;console.error('Missing link to the event list',width);}
@@ -152,10 +156,16 @@ for(const width of cases){
   await assertLayout(page,'catalog',width);
   await page.screenshot({path:'ux-screenshots/'+width+'-catalog.png',fullPage:true});
   // The old catalogue deep link (?event=) leads to the event's own page. (The page
-  // itself reads the database on the server, which CI does not have.)
+  // itself reads the database on the server, which CI does not have: the visitor sees the
+  // site's error page, app/error.jsx, and React reports that failed render as error #441.)
+  const errorsBefore=errors.length;
   await page.goto(base+'/pasakumi?event='+mockEvent.id,{waitUntil:'domcontentloaded',timeout:45000});
   await page.waitForURL(/\/pasakumi\/[a-z0-9-]+-9847198c/,{timeout:20000})
    .catch(()=>{fails++;console.error('Catalogue deep link does not open the event page',width,page.url());});
+  await page.locator('h1').first().waitFor({timeout:15000})
+   .catch(()=>{fails++;console.error('The event page shows neither the event nor the error page',width);});
+  await page.waitForTimeout(300);
+  errors.push(...errors.splice(errorsBefore).filter(text=>!/React error #441\b/.test(text)));
 
   // Following a place, without touching real user records: the account API is mocked.
   let followed=[];
@@ -214,6 +224,15 @@ for(const width of cases){
   }
   await assertLayout(page,'personal',width);
   await page.screenshot({path:'ux-screenshots/'+width+'-personal.png',fullPage:true});
+  // "Cik tālu" by the place in the search bar: the panel stays on the screen, on tablets too.
+  for(const size of [width,820]){
+   await page.setViewportSize({width:size,height:844});
+   await page.goto(base+'/karte?lat=56.9496&lon=24.1052&radius=0&period=week',{waitUntil:'domcontentloaded',timeout:45000});
+   await page.locator('.msearch-radius').click({timeout:15000});
+   const radiusBounds=await page.locator('.mradius').boundingBox({timeout:5000});
+   if(!radiusBounds||radiusBounds.x<0||radiusBounds.x+radiusBounds.width>size){fails++;console.error('Radius panel clips viewport',size,radiusBounds);}
+   if(size===width)await page.screenshot({path:'ux-screenshots/'+width+'-map-radius.png'});
+  }
   if(errors.length){fails++;console.error('Client errors',width,errors.slice(0,3));}
  }catch(error){fails++;console.error('Smoke test failed',width,error.message,errors.slice(0,3));try{console.error('Body:',(await page.locator('body').innerText()).slice(0,1000));await page.screenshot({path:'ux-screenshots/'+width+'-failure.png',fullPage:true});}catch{}}
  await page.close();

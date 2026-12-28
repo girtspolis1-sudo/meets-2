@@ -28,7 +28,8 @@ import {useEvents} from '../../lib/use-events.js';
 import {eventDateState,hasEventEnded,rigaClockMinutes,rigaTodayIso} from '../../lib/event-date.js';
 import {addRasterLayer,enableMapLibre,hasWebGL,loadLeaflet,removeLayerSafe,requestedMapMode} from '../../lib/leaflet-runtime.js';
 import {eventPath} from '../../lib/seo.js';
-import {WHOLE_COUNTRY,choiceForMunicipality,parseLocationChoice} from '../../lib/location-choice.js';
+import {ALL_COUNTRIES,WHOLE_COUNTRY,choiceForMunicipality,countryOfEvent,parseLocationChoice} from '../../lib/location-choice.js';
+import {abroadCountries,placeAbroad,viewAbroad} from '../../lib/abroad.js';
 import {saveLocationChoice} from '../../lib/location-store.js';
 import {scheduleDots,scheduleText} from '../../lib/pin-schedule.js';
 import {suggestionAction,matchesText,eventSuggestions,placeSuggestions,whatFilterCount,shortWhen} from '../../lib/map-search.js';
@@ -63,7 +64,7 @@ function norm(v=''){return String(v).toLocaleLowerCase('lv').normalize('NFD').re
 // Phones have 3 screen pixels per CSS pixel; drawing the map at 2 looks the same
 // and is less than half the GPU work on every move.
 function mapPixelRatio(){return Math.min(typeof window!=='undefined'&&window.devicePixelRatio||1,2);}
-function countryLabel(code){return ({LV:'Latvija',EE:'Igaunija',LT:'Lietuva'})[code]||'';}
+function countryLabel(code){return ({LV:'Latvija',EE:'Igaunija',LT:'Lietuva',[ALL_COUNTRIES]:'Visas valstis'})[code]||'';}
 function insideBalticView(lat,lon){return lat>=BALTIC_VIEW.south&&lat<=BALTIC_VIEW.north&&lon>=BALTIC_VIEW.west&&lon<=BALTIC_VIEW.east;}
 function isSupportedMapEvent(e){
  const code=String(e.country_code||'').toUpperCase();
@@ -189,8 +190,9 @@ export default function OsmEventMap(){
  useEffect(()=>{if(placeList.length!==1)setAreaFilter('');},[municipality]);
  const [mapZoom,setMapZoom]=useState(0);
  const hidePinsRef=useRef(false),areaLayerRef=useRef(null);
- // ?country=ALL ("Visas valstis" on the home page): every country, as without a filter.
- const [country,setCountry]=useState(()=>{const c=String(searchParams.get('country')||'').toUpperCase();return c==='ALL'?'':c;});
+ // As in the catalogue: without a country and a place the map is Latvia; ?country=ALL ("Visas
+ // valstis" on the home page) is every country.
+ const [country,setCountry]=useState(()=>{const c=String(searchParams.get('country')||'').toUpperCase();return c==='LV'?'':c;});
  const [from,setFrom]=useState(searchParams.get('from')||'');
  const [to,setTo]=useState(searchParams.get('to')||'');
  // null until we know whether a place was chosen: then 30 km around it, otherwise all of Latvia.
@@ -230,7 +232,9 @@ export default function OsmEventMap(){
  const [mapRetry,setMapRetry]=useState(0);
  const {isAdmin:isAdminSession}=useAdminSession();
  const [clockNow,setClockNow]=useState(()=>new Date());
- const {data,loading,error,refresh}=useEvents();
+ // Estonia and Lithuania are read when the choice or the map's view reaches there (below).
+ const [abroad,setAbroad]=useState(false),[lookedAbroad,setLookedAbroad]=useState(false);
+ const {data,loading,error,refresh}=useEvents({abroad});
  const mapEl=useRef(null),mapRef=useRef(null),leafletRef=useRef(null),baseMapLayerRef=useRef(null),baseLayerCleanupRef=useRef(null),backgroundLayerRef=useRef(null),activeLayerRef=useRef(null),focusLayerRef=useRef(null);
  const defaultsSetRef=useRef(false);
  const focusEventId=searchParams.get('event')||'';
@@ -251,9 +255,9 @@ export default function OsmEventMap(){
     known=true;savedRadius=0;
     if(!searchParams.has('municipality'))setPlaceList([saved.municipality]);
    }else if(saved?.source==='country'){
-    // A country chosen on the home page: the whole map, Igaunija or Lietuva as the country filter.
+    // A country chosen on the home page: the whole map with that country filter.
     known=true;wholeCountry=true;savedRadius=0;
-    if(saved.country!=='ALL'&&!searchParams.has('country'))setCountry(saved.country);
+    if(!searchParams.has('country'))setCountry(saved.country);
    }else if(saved&&Number.isFinite(saved.lat)&&Number.isFinite(saved.lon)&&insideBalticView(saved.lat,saved.lon)){
     known=true;wholeCountry=saved.source==='fallback';savedRadius=saved.radiusKm;
     setUserLocation(saved);setLocationQuery(wholeCountry?'':saved.label);
@@ -299,7 +303,7 @@ export default function OsmEventMap(){
   else saveLocationChoice({...userLocation,radiusKm:radiusKm??0});
  },[userLocation,radiusKm,placeList]);
  // "Visa Latvija": no centre point, no radius.
- function chooseRiga(){touchPlace();setUserLocation(DEFAULT_LOCATION);setRadiusKm(0);setLocationQuery('');setLocationResults([]);setLocationPrompt(false);}
+ function chooseRiga(){touchPlace();setCountry('');setUserLocation(DEFAULT_LOCATION);setRadiusKm(0);setLocationQuery('');setLocationResults([]);setLocationPrompt(false);}
  function calendarDownload(event){
   const from=String(event.date_from||'');if(!/^\d{4}-\d{2}-\d{2}$/.test(from))return;
   const escapeIcs=value=>String(value||'').replace(/\\/g,'\\\\').replace(/\n/g,'\\n').replace(/,/g,'\\,').replace(/;/g,'\\;');
@@ -354,15 +358,30 @@ export default function OsmEventMap(){
  // A shared /karte?event=… link must show that event even outside the default week.
  useEffect(()=>{
   if(focusDatesSetRef.current||!focusEventId||!events.length)return;
-  focusDatesSetRef.current=true;
   const target=events.find(e=>String(e.id)===focusEventId);
+  // It may be abroad: those events come a moment later.
+  if(target||(abroad&&!loading))focusDatesSetRef.current=true;
   if(!target?.date_from)return;
   setPeriodMode('manual');setFrom(target.date_from);setTo(target.date_to||target.date_from);
- },[events,focusEventId]);
+ },[events,focusEventId,abroad,loading]);
 
  // The organizer view covers all of the organizer's coming events, whatever their dates.
  const orgEvents=useMemo(()=>orgFilter?events.filter(e=>e.organization_id===orgFilter):[],[events,orgFilter]);
  const orgName=orgEvents[0]?.organizer_name||'';
+ // Whether the events abroad are needed: the chosen country, local government or radius, an
+ // organizer or a league (away games), a shared event or venue that is not in Latvia, or a
+ // view moved there. Once looked at, they stay (as grey dots under "Visa Latvija").
+ useEffect(()=>{
+  const missing=Boolean(data)&&((focusEventId&&!data.events.some(e=>String(e.id)===focusEventId))||(placeFilter&&!data.events.some(e=>placeFromEvent(e)?.key===placeFilter)));
+  if(lookedAbroad||missing||orgFilter||competition||placeAbroad(data?.abroad,{country,municipalities:placeList,point:userLocation,radiusKm:radiusKm||0}))setAbroad(true);
+ },[data,lookedAbroad,focusEventId,placeFilter,orgFilter,competition,country,municipality,userLocation,radiusKm]);
+ const abroadRef=useRef(null);
+ const lookAround=useCallback(()=>{
+  const map=mapRef.current;if(!map||!abroadRef.current)return;
+  const b=map.getBounds(),c=map.getCenter();
+  if(viewAbroad(abroadRef.current,{zoom:map.getZoom(),center:{lat:c.lat,lon:c.lng},south:b.getSouth(),north:b.getNorth(),west:b.getWest(),east:b.getEast()}))setLookedAbroad(true);
+ },[]);
+ useEffect(()=>{abroadRef.current=data?.abroad||null;if(mapReady)lookAround();},[data?.abroad,mapReady,lookAround]);
  useEffect(()=>{
   if(orgDatesRef.current||!orgFilter||!orgEvents.length)return;
   orgDatesRef.current=true;
@@ -389,7 +408,7 @@ export default function OsmEventMap(){
 
  const scopedEvents=useMemo(()=>competition?typedEvents.filter(e=>e.competition_key===competition):typedEvents,[typedEvents,competition]);
  const categories=useMemo(()=>[...new Set(scopedEvents.map(e=>e.primary_category).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'lv')),[scopedEvents]);
- const countries=useMemo(()=>[...new Set(scopedEvents.map(e=>e.country_code).filter(Boolean))],[scopedEvents]);
+ const countries=useMemo(()=>[ALL_COUNTRIES,...abroadCountries(data?.abroad)],[data?.abroad]);
  const sourceCounts=useMemo(()=>events.reduce((acc,e)=>{const type=sourceType(e);acc[type]=(acc[type]||0)+1;return acc;},Object.fromEntries(SOURCE_TYPES.map(t=>[t,0]))),[events]);
 
  const locationChoices=useMemo(()=>{
@@ -427,7 +446,10 @@ export default function OsmEventMap(){
   if(!anyPrice&&price&&!matchesPriceChoice(e,price,{paidIncludesMixed:true}))return false;
   if(!anyPlace&&placeSet.size&&!placeSet.has(e.municipality))return false;
   if(!anyPlace&&!anyArea&&areaFilter&&(areaOf(e)||'Citur')!==areaFilter)return false;
-  if(country&&e.country_code!==country)return false;
+  // No country and no place: Latvia, with the national teams' games and finals of the other countries.
+  // An organizer, a venue, a league or a shared event is itself, wherever it is.
+  if(country){if(country!==ALL_COUNTRIES&&countryOfEvent(e)!==country)return false;}
+  else if((anyPlace||!placeSet.size)&&!(userLocation&&radius>0)&&!placeFilter&&!orgFilter&&!competition&&countryOfEvent(e)!=='LV'&&!mapHighlight(e)&&String(e.id)!==focusEventId)return false;
   if(start&&(e.date_to||e.date_from)<start)return false;
   if(end&&e.date_from>end)return false;
   if(userLocation&&radius>0){
@@ -436,7 +458,7 @@ export default function OsmEventMap(){
    if(distanceKm(userLocation.lat,userLocation.lon,lat,lon)>radius)return false;
   }
   return true;
- },[homeCategory,audience,placeFilter,orgFilter,showLong,onlineOnly,highlightOnly,eventTypeFilter,eventTypes,competition,category,eventSearch,price,municipality,areaFilter,country,from,to,userLocation,radiusKm]);
+ },[homeCategory,audience,placeFilter,orgFilter,showLong,onlineOnly,highlightOnly,eventTypeFilter,eventTypes,competition,category,eventSearch,price,municipality,areaFilter,country,from,to,userLocation,radiusKm,focusEventId]);
  const matchesEvent=useMemo(()=>e=>matchesWith(e),[matchesWith]);
  // How many events each price choice leaves; most sources do not state a price.
  const priceCounts=useMemo(()=>{
@@ -528,6 +550,7 @@ export default function OsmEventMap(){
     // Only a drag by the visitor offers "Meklēt šajā apgabalā", not our own zooming.
     map.on('dragend',()=>setAreaMoved(true));
     map.on('zoomend',()=>setMapZoom(map.getZoom()));
+    map.on('moveend',lookAround);
 
     const requested=requestedMapMode();
     let vectorError=null;
@@ -948,7 +971,7 @@ export default function OsmEventMap(){
  const nearby=useMemo(()=>nearbyGroups(activeEvents,today,origin),[activeEvents,today,origin]);
  const placeName=origin?(userLocation.label||'izvēlētā vieta'):'';
  // With a country filter (Igaunija, Lietuva) "the whole map" is that country.
- const wholeArea=country&&country!=='LV'?countryLabel(country)||country:'visa Latvija';
+ const wholeArea=country===ALL_COUNTRIES?'visas valstis':country&&country!=='LV'?countryLabel(country)||country:'visa Latvija';
  const periodText=periodPhrase(periodMode,from,to);
  const summary=(periodText.charAt(0).toUpperCase()+periodText.slice(1))+
   (placeList.length?' · '+(areaFilter?(areaFilter==='Citur'?'citur, ':areaFilter+', '):'')+placeList.join(', '):radiusKm>0&&origin?' · līdz '+radiusKm+' km no: '+placeName:origin?' · '+wholeArea+', attālums no: '+placeName:' · '+wholeArea);
@@ -1069,7 +1092,7 @@ export default function OsmEventMap(){
 
  return <>
   <div className="map-layout">
-  <NearbyList groups={nearby} total={activeEvents.length} today={today} clock={rigaClockMinutes(clockNow)} summary={summary} loading={loading&&!events.length}
+  <NearbyList groups={nearby} total={activeEvents.length} today={today} clock={rigaClockMinutes(clockNow)} summary={summary} loading={loading&&!activeEvents.length}
    failed={error&&!data?.events?.length?<div className="nearby-empty" role="alert">
     <strong>Pasākumus šobrīd neizdevās ielādēt.</strong>
     <span>Serveris neatbildēja laikā. Pamēģini vēlreiz pēc brīža.</span>
@@ -1105,7 +1128,7 @@ export default function OsmEventMap(){
       toggleType:toggleEventType,competition:v=>{setCompetition(v);setCategory('');},subcategory:setCategory,country:v=>{setCountry(v);setMunicipality('');}}}
      periodMode={periodMode} changePeriod={changePeriod} from={from} to={to} today={today} publicTo={publicTo} setFrom={setFrom} setTo={setTo} setPeriodMode={setPeriodMode}
      audienceOptions={audienceOptions} sportTypes={SPORT_TYPES} sourceCounts={sourceCounts} singleEventType={singleEventType} competitionOptions={competitionOptions}
-     categories={categories} countries={countries} countryLabel={countryLabel} onReset={resetFilters} onlineCount={onlineCount} highlightCount={highlightCount}/>)}
+     categories={categories} countries={countries} countryNone="Latvija" countryLabel={countryLabel} onReset={resetFilters} onlineCount={onlineCount} highlightCount={highlightCount}/>)}
 
     {panel==='where'&&onTop(<WherePanel portal={isPhone} panelRef={wherePanelRef} onClose={()=>setPanel('')} query={locationQuery} setQuery={v=>{setLocationQuery(v);setLocationResults([]);}}
      onSearch={searchLocation} searching={locationSearching} places={placeSuggestions(locationChoices,locationQuery)} results={locationResults}

@@ -5,7 +5,7 @@ import {usePathname,useSearchParams} from 'next/navigation';
 import {isEmbedPath} from '../../lib/nav-sections.js';
 import {isEnPath} from '../../lib/en/paths.js';
 import {EN} from '../../lib/en/texts.js';
-import {CONSENT_EVENT,GA_ID,analyticsHost,pageLocation,pageTitle,readConsent,saveConsent,trackedPath} from '../../lib/analytics.js';
+import {CONSENT_EVENT,GA_ID,analyticsHost,pageLocation,pageReferrer,pageTitle,readConsent,saveConsent,trackedPath} from '../../lib/analytics.js';
 
 // Loads Google Analytics only after "Pieņemt". Google signals and ad
 // personalisation stay off; page views are sent here with masked addresses.
@@ -16,7 +16,8 @@ function loadAnalytics(){
  window.gtag('consent','default',{analytics_storage:'granted',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});
  window.gtag('js',new Date());
  window.gtag('config',GA_ID,{send_page_view:false,allow_google_signals:false,allow_ad_personalization_signals:false,
-  page_location:pageLocation(window.location.href),page_title:pageTitle(window.location.pathname,document.title)});
+  page_location:pageLocation(window.location.href),page_title:pageTitle(window.location.pathname,document.title),
+  page_referrer:pageReferrer(document.referrer)});
  const script=document.createElement('script');
  script.async=true;script.src='https://www.googletagmanager.com/gtag/js?id='+GA_ID;
  document.head.appendChild(script);

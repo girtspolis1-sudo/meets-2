@@ -6,6 +6,7 @@ import {createPortal} from 'react-dom';
 import Link from 'next/link';
 import {columns,display,filterEventsByColumns,prices} from '../../lib/catalog.js';
 import {useEvents} from '../../lib/use-events.js';
+import {abroadCountries,placeAbroad} from '../../lib/abroad.js';
 import EventQuickActions from '../components/event-quick-actions.jsx';
 import DiscoveryEventCard from '../components/discovery-event-card.jsx';
 import EventVenueFavorite from '../components/event-venue-favorite.jsx';
@@ -76,7 +77,9 @@ function eventCountLabel(n){
 
 // fallback = the server-rendered nearest events, shown until the catalogue loads here.
 export default function EventCatalog({fallback=null}){
- const {data,loading,error,refresh}=useEvents();
+ // Estonia and Lithuania are read when the chosen place reaches there (lib/abroad.js).
+ const [abroad,setAbroad]=useState(false);
+ const {data,loading,error,refresh}=useEvents({abroad});
  const [columnFilters,setColumnFilters]=useState({});
  const [page,setPage]=useState(0);
  const [sort,setSort]=useState('date_from');
@@ -163,16 +166,19 @@ export default function EventCatalog({fallback=null}){
   window.history.replaceState(window.history.state,'',url.pathname+url.search+url.hash);
  },[columnFilters,period,placeFilter,viewMode,shared,sharedOrigin,level,onlineOnly]);
 
+ const needsAbroad=useMemo(()=>placeAbroad(data?.abroad,{country:String(columnFilters.country_code||'').toUpperCase(),municipalities:[String(columnFilters.municipality||'').trim()],
+  point:shared.radius>0?sharedOrigin||nearPlace('riga'):null,radiusKm:shared.radius||0}),[data?.abroad,columnFilters.country_code,columnFilters.municipality,shared.radius,sharedOrigin]);
+ useEffect(()=>{setAbroad(needsAbroad);},[needsAbroad]);
  const allRows=data?.events||[];
  // Youth competitions are out of the list, the calendar, the table and every count unless chosen.
  const rows=useMemo(()=>allRows.filter(event=>matchesLevel(event,level)),[allRows,level]);
  const availablePlaces=useMemo(()=>placesFromEvents(rows),[rows]);
  const options=useMemo(()=>({
   municipalities:[...new Set(rows.map(event=>event.municipality).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'lv')),
-  countries:[...new Set(rows.map(event=>event.country_code).filter(Boolean))].sort(),
+  countries:['LV',...abroadCountries(data?.abroad)],
   prices:[...new Set(rows.map(event=>event.price_status).filter(Boolean))].sort(),
   eventTypes:[...new Set(rows.map(event=>event.event_type).filter(Boolean))].sort((a,b)=>String(a).localeCompare(String(b),'lv'))
- }),[rows]);
+ }),[rows,data?.abroad]);
 
  // Every filter except the place and the time window: the calendar picks its own days.
  const baseMatching=useMemo(()=>{
@@ -233,7 +239,8 @@ export default function EventCatalog({fallback=null}){
  const calendarSplit=useMemo(()=>splitForList(matching,today,clock),[matching,today,clock]);
  // Until the events load, the page's outline (fallback) stands in for the calendar and the
  // list; an empty calendar under it would jump up into its place when they come.
- const waiting=!data&&loading&&Boolean(fallback);
+ const pending=!data||(needsAbroad&&!matching.length&&(loading||!abroad));
+ const waiting=pending&&loading&&Boolean(fallback);
  const tableRows=useMemo(()=>filtered.filter(event=>!isOver(event,today,clock)),[filtered,today,clock]);
  const dayCounts=useMemo(()=>{const counts=new Map();for(const event of listed.current){const day=listDay(event,today);counts.set(day,(counts.get(day)||0)+1);}return counts;},[listed,today]);
  const pages=Math.max(1,Math.ceil(tableRows.length/pageSize));
@@ -527,7 +534,7 @@ export default function EventCatalog({fallback=null}){
   {shared.group==='sport'&&<LevelSwitch level={level} onLevel={changeLevel} className="catalog-level-switch"/>}
 
   <div className="mcat-result phone-only">
-   <p aria-live={isPhone?'polite':'off'}>{data?<strong>{resultPhrase(resultCount,currentChoice,viewMode==='calendar'?'':period)}</strong>:'Ielādē pasākumus…'}
+   <p aria-live={isPhone?'polite':'off'}>{!pending?<strong>{resultPhrase(resultCount,currentChoice,viewMode==='calendar'?'':period)}</strong>:'Ielādē pasākumus…'}
     {/* Long exhibitions as on the map ("+ 11 ilgstoši"): opens the list of them below. */}
     {viewMode==='cards'&&data&&listed.longRunning.length>0&&<button type="button" className="mcat-long" aria-expanded={showLong} aria-controls="long-running-list"
      onClick={()=>setShowLong(open=>!open)}><span>{showLong?'− ':'+ '}{listed.longRunning.length} ilgstoši</span></button>}</p>
@@ -535,7 +542,7 @@ export default function EventCatalog({fallback=null}){
     <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="5" cy="12" r="1.8" fill="currentColor"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><circle cx="19" cy="12" r="1.8" fill="currentColor"/></svg></button>
   </div>
   <div className="catalog-result-line desktop-only">
-   <p aria-live={isPhone?'off':'polite'}>{data?<><strong>{countLabel(resultCount)}</strong>{period!=='all'&&viewMode!=='calendar'?' '+PERIOD_CHIPS.find(([key])=>key===period)?.[1].toLocaleLowerCase('lv'):''}</>:'Ielādē pasākumus…'}</p>
+   <p aria-live={isPhone?'off':'polite'}>{!pending?<><strong>{countLabel(resultCount)}</strong>{period!=='all'&&viewMode!=='calendar'?' '+PERIOD_CHIPS.find(([key])=>key===period)?.[1].toLocaleLowerCase('lv'):''}</>:'Ielādē pasākumus…'}</p>
    <div className="catalog-result-links">
     <a href={mapHref}>Skatīt kartē</a>
     <button type="button" className="text-button catalog-excel" title="Lejupielādēt atlasītos pasākumus Excel failā" disabled={!data||!tableRows.length||exporting} onClick={exportExcel}>
@@ -564,7 +571,7 @@ export default function EventCatalog({fallback=null}){
   {/* The page's outline (calendar-skeleton.jsx) until the events load; for the list and the
       table without the calendar's part. */}
   {waiting?<div className={'catalog-fallback'+(viewMode==='calendar'?'':' is-list')}>{fallback}</div>
-   :!data&&loading&&<div className="catalog-card-grid catalog-skeleton" aria-hidden="true">{Array.from({length:6},(_,i)=><div key={i} className="catalog-skeleton-card"/>)}</div>}
+   :pending&&loading&&<div className="catalog-card-grid catalog-skeleton" aria-hidden="true">{Array.from({length:6},(_,i)=><div key={i} className="catalog-skeleton-card"/>)}</div>}
 
   {viewMode==='cards'&&data&&listed.longRunning.length>0&&<section className={'catalog-long-running'+(showLong?' open':' is-closed')} aria-labelledby="long-running-title">
    <button type="button" className="catalog-long-running-toggle" aria-expanded={showLong} onClick={()=>setShowLong(open=>!open)}>
@@ -576,7 +583,7 @@ export default function EventCatalog({fallback=null}){
     :<DiscoveryEventCard key={event.id} event={event} actions/>)}</div>}
   </section>}
 
-  {waiting?null:data&&resultCount===0
+  {waiting?null:!pending&&resultCount===0
    ?<div className="empty catalog-empty"><h2>{rows.length?'Šādu pasākumu nav':'Pasākumu vēl nav'}</h2>
      <p>{rows.length?'Pamēģini citu laiku vai noņem kādu filtru.':'Tiklīdz pasākums tiks publicēts, tas parādīsies šeit.'}</p>
      {rows.length>0&&<div className="catalog-empty-actions">

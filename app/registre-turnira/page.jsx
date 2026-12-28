@@ -5,6 +5,7 @@ import {Suspense,useEffect,useMemo,useRef,useState} from 'react';
 import {useSearchParams} from 'next/navigation';
 import ProfileShell from '../components/profile-shell.jsx';
 import {accountRequest,useAccountSession} from '../../lib/account-store.js';
+import {trackStep} from '../../lib/analytics.js';
 import {rigaDate} from '../../lib/meets-personal.js';
 import {canWriteOrganization,eventReach,eventStatusMark,submissionDateLabel} from '../../lib/organizer-workspace.js';
 import {DEFAULT_STAGES,FORMATS,GROUP_KEYS,SPORTS,STAGE_TYPES,advanceOf,breakStarts,buildGames,dayPlan,placeGame,shiftGame,toTime,cleanStages,planStages,cleanTournament,estimateEnd,formatProblem,groupsOf,hasScore,newTeamKey,parseTeamLines,schedule,scheduleProblems,snakeGroups,sportOf,toMin,usesGroups} from '../../lib/tournament.js';
@@ -296,6 +297,8 @@ function Wizard(){
    const next={...t,status:status||t.status};
    cleanTournament({...next,teams,games});
    const r=await accountRequest(API,'save',{tournament:next,teams,games});
+   trackStep('tournament_save',{first:!t.id});
+   if(next.status==='published'&&t.status!=='published')trackStep('tournament_publish');
    if(!t.id){
     try{localStorage.removeItem(DRAFT(session?.user?.id));}catch{}
     window.history.replaceState(null,'','/registre-turnira?id='+r.id);

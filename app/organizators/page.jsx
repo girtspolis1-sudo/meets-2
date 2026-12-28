@@ -11,6 +11,7 @@ import {rigaDate} from '../../lib/meets-personal.js';
 import {resolveOrganizationId,canWriteOrganization,canEditItem,submissionDateLabel,organizerTodo,eventStatusMark,eventReach,eventFormat,ROLE_LABELS,ROLE_HINTS} from '../../lib/organizer-workspace.js';
 import {SPORTS} from '../../lib/tournament.js';
 import {refreshSession as renewToken} from '../../lib/auth-client.js';
+import {trackStep} from '../../lib/analytics.js';
 import {reasonLabel} from '../../lib/submission-review.js';
 import {whenLabel} from '../../lib/map-nearby.js';
 import {eventTerm} from '../../lib/event-term.js';
@@ -360,6 +361,7 @@ function OrganizerPageInner(){
   try{
    const created=await rpc('createOrganization',{name:newOrg.name,description:newOrg.description,kind:'organizer',address:newOrg.address,contacts:newOrg.contacts},session);
    const id=created.item?.id;if(!id)throw Error('Rīkotāju neizdevās izveidot.');
+   trackStep('org_create',{from:'profile'});
    step(steps,++n);
    const image_url=newLogo?await uploadOrgLogo(newLogo,id,session.access_token):'';
    if(newLogo)step(steps,++n);
