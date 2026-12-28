@@ -20,7 +20,7 @@ async function refreshSession(account){
 
 function ListsInner(){
  const params=useSearchParams(),orgId=params.get('org')||'';
- const {data}=useEvents(),events=data?.events||[];
+ const {data}=useEvents({abroad:true}),events=data?.events||[];
  const [session,setSession]=useState(null),[registries,setRegistries]=useState([]),[profile,setProfile]=useState(''),[editing,setEditing]=useState(null);
  const [organizations,setOrganizations]=useState([]),[activeOrg,setActiveOrg]=useState(null);
  const [busy,setBusy]=useState(false),[loading,setLoading]=useState(true),[error,setError]=useState(''),[notice,setNotice]=useState(''),[pickQuery,setPickQuery]=useState('');

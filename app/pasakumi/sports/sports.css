@@ -6,6 +6,14 @@
 .sport-type-chips a{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border:1px solid var(--migla);border-radius:999px;background:white;color:var(--tinte);font-size:14px;font-weight:700;text-decoration:none}
 .sport-type-chips a:hover{border-color:var(--tinte)}
 .sport-type-chips small{font-size:12px;color:var(--teksts-2)}
+/* Phones: one row that scrolls (the leagues start higher); the chosen level in Tinte, like the
+   other chips. The room under the row is for the glass chips' shadow. */
+@media(max-width:760px){
+ .sport-level-links a[aria-current="true"]{background:var(--tinte);border-color:var(--tinte)}
+ .sport-type-chips{flex-wrap:nowrap;margin:8px -16px -12px;padding:4px 16px 20px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-inline:contain}
+ .sport-type-chips::-webkit-scrollbar{display:none}
+ .sport-type-chips a{flex:none;min-height:44px;font-size:13px;font-weight:600}
+}
 .sport-section{margin-top:26px}
 .sport-section>h2{margin:0 0 12px;font-size:20px}
 .sport-leagues{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px}

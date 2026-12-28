@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {decodeEntities,detectClock,elementText,isRss,isSkipped,itemBlocks,parseRss,rigaTime,rssOccurrences,tvpUrlKey}
+import {decodeEntities,detectClock,elementText,isRss,isSkipped,isTownOnly,itemBlocks,pagePlace,parseRss,rigaTime,rssOccurrences,tvpUrlKey}
  from '../supabase/functions/sync-calendar-feeds/rss.js';
 
 const item=fields=>'<item>\n'+Object.entries(fields).map(([k,v])=>`  <${k}>${v}</${k}>`).join('\n')+'\n</item>';
@@ -145,4 +145,27 @@ test('Valka sittings are skipped with the list of its feed (migration 2026122414
  assert.equal(isSkipped({title:'Valkas novada pašvaldības domes sēde (28.12.2026.)',categories:['Domes sēdes']},valka),true);
  assert.equal(isSkipped({title:'Sportiskie Ziemassvētki',categories:['Sports']},valka),false);
  assert.equal(isSkipped({title:'Pasākums senioriem Kārķos',categories:['Senioriem']},valka),false);
+});
+
+const page=(vieta,text)=>`<h1>x</h1><span class="describing-field">Vieta</span>
+          <span class="describing-field-value">${vieta}</span><li>Yahoo! Calendar</li><p>${text}</p><h3>Saistītas tēmas</h3><p>Rīgas kultūras namā</p>`;
+
+test('isTownOnly: a town or parish, not a hall',()=>{
+ for(const p of ['Bauska','Kurmenes pagasts','Vecumnieku pagasts','Cits','bērzkalne','Talsi,','Liepājas pilsēta'])assert.equal(isTownOnly(p),true,p);
+ for(const p of ['Stāmerienas pils','Bauskas Kultūras centrs','Iecava, Iecavas kultūras nams','Raiņa bulvāris 22',''])assert.equal(isTownOnly(p),false,p);
+});
+
+test('pagePlace: the hall from the event page (pages of 25.12.2026.)',()=>{
+ assert.equal(pagePlace(page('Kurmenes pagasts, Kurmenes tautas nams',''),'Kurmenes pagasts'),'Kurmenes pagasts, Kurmenes tautas nams');
+ assert.equal(pagePlace(page('Bauska, Restorāns &quot;MežsKungs&quot;',''),'Bauska'),'Bauska, Restorāns "MežsKungs"');
+ assert.equal(pagePlace(page('Stāmeriena','25. decembrī 22.00 Stāmerienas tautas namā&nbsp; Ziemassvētku balle ar Mareku Pelsi'),'Stāmeriena'),'Stāmerienas tautas nams');
+ assert.equal(pagePlace(page('Ciemupe','Ciemupes Tautas namā balle. Pasākuma dienā Ciemupes Tautas namā norēķini tikai skaidrā naudā'),'Ciemupe'),'Ciemupes tautas nams');
+ assert.equal(pagePlace(page('Stradu pagasts','26. decembrī 15.00 Stāķu pamatskolā Stāķu erudīcijas viktorīna'),'Stradu pagasts'),'Stāķu pamatskola');
+ assert.equal(pagePlace(page('Gulbene','Gulbenes novada kultūras centrā donoru diena'),'Gulbene'),'Gulbenes novada kultūras centrs');
+ assert.equal(pagePlace(page('Liepupe','Ziemassvētki Liepupes baznīcā'),'Liepupe'),'Liepupes baznīca');
+ assert.equal(pagePlace(page('Ikšķile','Ikšķiles Tautas namā balle. Biļetes Ikšķiles tautas namā'),'Ikšķile'),'Ikšķiles tautas nams');
+ // Nothing more, or two halls: no guess.
+ assert.equal(pagePlace(page('Talsi,','12.01.2027. notiks Attīstības komitejas sēde.'),'Talsi'),null);
+ assert.equal(pagePlace(page('Ogre','Biļetes Ogres kultūras centrā un Lielvārdes kultūras namā'),'Ogre'),null);
+ assert.equal(pagePlace('','Ogre'),null);
 });

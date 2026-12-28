@@ -179,6 +179,13 @@ export function importKey(feedId,e,date){
  return 'fienta:'+feedId+':'+String(e?.series_id||e?.id)+':'+date;
 }
 
+// An organiser often leaves the event on sale and writes in the title that it will not take
+// place: "[JÄÄB ÄRA] Jõuluaja kelgumatk", "ATCELTS: Koncerts", "Contsert – cancelled". Only a
+// mark set apart by brackets or punctuation counts, not the word inside a title.
+const OFF='j[äa][äa]b\\s+[äa]ra|t[üu]histatud|atcelt[sai]?|cancell?ed|at[šs]aukt[as]s?|отмен[её]?н[оаы]?';
+const OFF_TITLE=new RegExp('[\\[(*]\\s*(?:'+OFF+')\\s*!*\\s*[\\])*]|^\\s*(?:'+OFF+')\\s*(?:[!:|/–—-]|$)|[!:|/–—-]\\s*(?:'+OFF+')\\s*!*\\s*$','iu');
+export const cancelledTitle=title=>OFF_TITLE.test(String(title||''));
+
 const bump=(o,k,n=1)=>{o[k]=(o[k]||0)+n;};
 // Sale states in which no ticket can be bought, with their skip reason.
 const CLOSED={soldOut:'sold_out',salesEnded:'sales_ended'};
@@ -204,7 +211,7 @@ export function classify(events,{feedId,today,windowTo,country='LV'}){
   if(!rules.online&&isOnlineEvent(e)){bump(skipped,'online_abroad');continue;}
   if(rules.region&&!rules.region.test(String(e.address||''))){bump(skipped,'outside_region');continue;}
   const key=importKey(feedId,e,t.dateFrom);
-  if(String(e.event_status||'').toLowerCase()==='cancelled'){cancelled.add(key);bump(skipped,'cancelled');continue;}
+  if(String(e.event_status||'').toLowerCase()==='cancelled'||cancelledTitle(title)){cancelled.add(key);bump(skipped,'cancelled');continue;}
   if(GIFT.test(title)){bump(skipped,'gift_card');continue;}
   if(daysBetween(t.dateFrom,t.dateTo)>MAX_DAYS){bump(skipped,'too_long');continue;}
   if(!groups.has(key))groups.set(key,[]);
@@ -243,7 +250,8 @@ export function classify(events,{feedId,today,windowTo,country='LV'}){
   });
  }
  items.sort((a,b)=>a.dateFrom.localeCompare(b.dateFrom)||String(a.timeFrom||'').localeCompare(String(b.timeFrom||''))||a.key.localeCompare(b.key));
- return {items,skipped,soldOutKeys:[...soldOut],cancelledKeys:[...cancelled],values};
+ return {items,skipped,soldOutKeys:[...soldOut],// A day of a series is cancelled only when none of its sessions is still on.
+  cancelledKeys:[...cancelled].filter(k=>!groups.has(k)),values};
 }
 
 // Pages are read until a whole page starts after the window (the list is sorted by start)

@@ -69,6 +69,18 @@ function shownHours(start,end,lengthDays){
  return {timeFrom:start.time,timeTo:timeTo===start.time?null:timeTo};
 }
 
+// The Events Calendar (WordPress) puts the hours of an event into its UID as the site shows them:
+// "93025-1798394400-1798394400@rezekne.lv" is 27.12.2026 18:00, written as if it were UTC. Where the time zone
+// of the site is set wrong, DTSTART comes out an hour or two away (rezekne.lv in winter): the UID is right.
+export function hoursOfUid(uid,start,end){
+ const m=String(uid||'').match(/^\d+-(\d{10})-(\d{10})@/);
+ if(!m||!start||start.allDay||!start.time)return {start,end};
+ const wall=seconds=>{const iso=new Date(seconds*1000).toISOString();return {date:iso.slice(0,10),time:iso.slice(11,16),allDay:false};};
+ const own=wall(Number(m[1])),apart=Math.abs(Date.parse(own.date+'T'+own.time+'Z')-Date.parse(start.date+'T'+start.time+'Z'));
+ if(!apart||apart>3*36e5)return {start,end};
+ return {start:own,end:end&&!end.allDay&&end.time?wall(Number(m[2])):end};
+}
+
 function parseRule(value){
  const rule=Object.fromEntries(String(value||'').split(';').map(p=>p.split('=')).filter(p=>p[0]).map(([k,v])=>[k.toUpperCase(),v]));
  return {freq:rule.FREQ,interval:Math.max(1,Number(rule.INTERVAL)||1),count:Number(rule.COUNT)||null,
@@ -128,8 +140,7 @@ export function occurrences(text,{from,to}){
  const overridden=new Set(events.filter(e=>e['RECURRENCE-ID']).map(e=>e.UID+'@'+e['RECURRENCE-ID'].date));
  const out=[];
  for(const e of events){
-  const start=e.DTSTART;
-  let end=e.DTEND||null;
+  const {start,end}=hoursOfUid(e.RRULE||e['RECURRENCE-ID']?'':e.UID,e.DTSTART,e.DTEND||null);
   // An all-day DTEND is the day after the last day.
   const lengthDays=end?Math.max(0,Math.round((Date.parse(end.date)-Date.parse(start.date))/864e5)-(start.allDay?1:0)):0;
   const geo=String(e.GEO||'').split(/[;,]/).map(Number);

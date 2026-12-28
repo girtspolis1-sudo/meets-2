@@ -79,6 +79,27 @@
 .cev-row .meets-card-favorite-button.is-saved svg{fill:var(--karmins-soft)}
 .cev-row .meets-card-favorite-status{position:absolute;right:0;top:100%;z-index:2;white-space:nowrap;font-size:12px}
 
+/* Phones: a calmer row with more air (the look of the phone app, 26.12.2026). The date is
+   a chip in its term colour on one line, the texts are a step lighter. */
+@media(max-width:760px){
+ .cev-list{gap:9px}
+ .cev-row{grid-template-columns:46px minmax(0,1fr) 44px;gap:12px;padding:11px 4px 11px 12px;border-radius:16px}
+ .cev-link::after{border-radius:16px}
+ .cev-icon{border-radius:13px;background:var(--navy)}
+ .cev-main{gap:2px}
+ .cev-when{gap:8px;min-width:0}
+ .cev-when .when-chip{display:block;min-width:0;padding:2px 8px;border-radius:8px;background:var(--velak-soft);font-weight:700;line-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .cev-when .when-chip.term-today{background:var(--sodien-soft)}
+ .cev-when .when-chip.term-tomorrow,.cev-when .when-chip.term-lastdays{background:var(--rit-soft);color:var(--rit-text)}
+ .cev-when .when-chip.term-long,.cev-when .when-chip.term-ended{background:var(--priede-soft);color:var(--teksts-2)}
+ .cev-free,.cev-when .sport-stage{flex:none}
+ .cev-title{font-size:14px;font-weight:700;line-height:18px}
+ .cev-place{font-size:12.5px;font-weight:500;line-height:17px}
+ /* The heart's place on a picture card (right and top 9px) moved it off the row's middle. */
+ .cev-row .meets-card-favorite{right:auto;top:auto}
+ .cev-row .meets-card-favorite-button svg{width:22px;height:22px;stroke-width:1.8}
+}
+
 /* ---------- Home page on phones ---------- */
 .meets-home-desktop{display:contents}
 .phone-collapse-toggle{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:48px;padding:0 14px;border:1px solid var(--migla);
@@ -103,7 +124,7 @@
  .meets-discovery-hero .meets-hero-message>p{margin:0;font-size:13px}
  .meets-discovery-hero .meets-hero-ctas,.meets-discovery-hero .meets-hero-chips{display:none}
 }
-.mhome{display:flex;flex-direction:column;gap:12px;margin:12px 0 8px}
+.mhome{display:flex;flex-direction:column;gap:9px;margin:18px 0 8px}
 .mhome-ask{display:flex;flex-direction:column;gap:8px;padding:14px;border:1.5px solid var(--karmins);border-radius:16px;background:white}
 .mhome-ask h2{margin:0;font-family:var(--font-body);font-size:17px;font-weight:800;letter-spacing:0}
 .mhome-ask p{margin:0 0 2px;font-size:13.5px;line-height:1.45;color:var(--teksts-2)}
@@ -112,16 +133,17 @@
 .mhome-ask-primary:disabled{opacity:.75}
 .mhome-ask-secondary{border:1px solid var(--migla);background:white;color:var(--tinte)}
 .mhome-note{font-size:13px;color:var(--teksts-2)}
-.mhome-bar{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
-.mhome-days{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;width:100%;padding:3px;border:1px solid var(--migla);border-radius:13px;background:white}
-.mhome-days button{min-height:40px;border:0;border-radius:10px;background:transparent;color:var(--teksts-2);font:inherit;font-size:13.5px;font-weight:750;cursor:pointer}
-.mhome-days button.on{background:var(--tinte);color:white}
-.mhome-head{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin-top:4px}
-.mhome-head h2{margin:0;font-size:19px;line-height:1.2;letter-spacing:-.02em}
-.mhome-head p{margin:2px 0 0;font-size:12.5px;color:var(--teksts-2);line-height:1.3}
+/* The days, above the themes: chips of the same size in a row that scrolls. */
+.mhome-days{display:flex;gap:8px;margin:18px -16px 0;padding:0 16px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-inline:contain}
+.mhome-days::-webkit-scrollbar{display:none}
+.mhome-days button{flex:none;min-height:44px;padding:0 15px;border:1px solid var(--migla);border-radius:999px;background:white;color:var(--tinte);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.mhome-days button.on{border-color:var(--tinte);background:var(--tinte);color:white}
+.mhome-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.mhome-head h2{margin:0;font-size:17px;line-height:22px;letter-spacing:-.02em}
+.mhome-head p{margin:0;font-size:12.5px;font-weight:500;color:var(--teksts-2);line-height:18px}
 .mhome-count{color:var(--teksts-2);font-weight:600}
-.mhome-all{display:inline-flex;align-items:center;min-height:44px;flex:none;color:var(--karmins);font-size:13.5px;font-weight:800;text-decoration:none}
-.mhome-section{display:flex;flex-direction:column;gap:10px;margin-top:8px}
+.mhome-all{display:inline-flex;align-items:center;justify-content:flex-end;min-width:44px;min-height:44px;flex:none;color:var(--karmins);font-size:13px;font-weight:700;text-decoration:none}
+.mhome-section{display:flex;flex-direction:column;gap:9px;margin-top:14px}
 .mhome-empty{display:flex;flex-direction:column;gap:6px;padding:16px;border:1px dashed var(--migla);border-radius:14px;background:white}
 .mhome-empty p{margin:0;font-size:13.5px;color:var(--teksts-2)}
 .mhome-loading{padding:16px;color:var(--teksts-2);font-size:14px}
@@ -158,7 +180,8 @@
  .catalog .catalog-day-heading .day-number{font-size:30px}
  .catalog .catalog-day-heading .day-label{font-size:15px}
  .catalog .catalog-day-heading .day-count{font-size:12px}
- .mcat-bar{position:sticky;top:0;z-index:6;display:grid;grid-template-columns:minmax(0,1fr) auto auto 44px;gap:5px;align-items:center;
+ /* The place takes what the buttons leave: three of them, or two in the calendar (no "Kad"). */
+ .mcat-bar{position:sticky;top:0;z-index:6;display:grid;grid-template-columns:minmax(0,1fr);grid-auto-flow:column;grid-auto-columns:auto;gap:5px;align-items:center;
   margin:0 -16px;padding:8px 16px;background:var(--sniegs);border-bottom:1px solid transparent}
  .mcat-bar .loc-pill{width:100%;gap:5px;padding:0 10px 0 9px;font-size:13.5px}
  .mcat-bar .loc-pill>svg:last-child{display:none}

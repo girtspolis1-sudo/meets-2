@@ -1,6 +1,7 @@
 import {readCatalogDetails,readEventsCached} from '../../../lib/events-server.js';
 import {HOME_WINDOW_DAYS,catalogWindow,encodeCatalog,catalogEtag,sameEtag} from '../../../lib/catalog-wire.js';
 import {rigaTodayIso} from '../../../lib/event-date.js';
+import {CATALOG_AREAS,catalogArea} from '../../../lib/catalog-area.js';
 
 export const dynamic='force-dynamic';
 
@@ -20,6 +21,13 @@ function partOf(catalog,today){
  parts.set(catalog,{today,part});
  return part;
 }
+// Latvia and the rest apart (?area=lv, ?area=abroad, lib/catalog-area.js): once per catalogue copy.
+const areas=new WeakMap();
+function areaOf(catalog,area){
+ if(!areas.has(catalog))areas.set(catalog,{});
+ const kept=areas.get(catalog);
+ return kept[area]||=catalogArea(catalog,area);
+}
 
 export async function GET(request){
  try{
@@ -32,8 +40,13 @@ export async function GET(request){
   const days=params.get('window');
   if(days!==null&&(days!==String(HOME_WINDOW_DAYS)||full))
    return Response.json({error:'window var būt tikai '+HOME_WINDOW_DAYS+'.'},{status:400,headers:{'Cache-Control':'public, max-age=3600'}});
+  // ?area=lv: what the map and the list need first; ?area=abroad: Estonia and Lithuania, read when
+  // the visitor looks there. Without it, everything (one file, as before).
+  const area=params.get('area');
+  if(area!==null&&(!CATALOG_AREAS.includes(area)||full||days!==null))
+   return Response.json({error:'area var būt tikai '+CATALOG_AREAS.join(' vai ')+'.'},{status:400,headers:{'Cache-Control':'public, max-age=3600'}});
   const whole=full?await readCatalogDetails():await readEventsCached();
-  const catalog=days?partOf(whole,rigaTodayIso()):whole;
+  const catalog=days?partOf(whole,rigaTodayIso()):area?areaOf(whole,area):whole;
   // Public data: the CDN may answer for a minute, and for up to an hour after that it
   // answers at once from its last copy while it fetches a fresh one in the background.
   // So a visitor does not wait for a server instance that has to read the whole

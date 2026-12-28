@@ -465,6 +465,13 @@ body:not(.admin-environment) .meets-home-side-icon{color:var(--karmins)}
 .listing-follow .button{min-height:44px}
 .listing-chips a{padding:7px 12px;border:1px solid var(--migla);border-radius:999px;font-size:13px;font-weight:600;background:#fff}
 .listing-chips a[aria-current="page"]{background:var(--karmins);border-color:var(--karmins);color:#fff}
+@media(max-width:760px){
+ /* One row that scrolls; the room under it is for the glass chips' shadow. */
+ .listing-chips:not(.sport-level-links){flex-wrap:nowrap;margin:12px -16px -12px;padding:4px 16px 20px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-inline:contain}
+ .listing-chips::-webkit-scrollbar{display:none}
+ .listing-chips a{flex:none;display:inline-flex;align-items:center;min-height:44px;padding:0 15px}
+ .listing-chips a[aria-current="page"]{background:var(--tinte);border-color:var(--tinte)}
+}
 .listing-day{margin-top:26px}
 /* The rest of a long first day, folded on phones (phone-more.jsx): no second heading. */
 .listing-day.is-continued{margin-top:0}
