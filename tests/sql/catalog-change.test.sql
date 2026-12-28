@@ -1,6 +1,6 @@
--- Tests of 20261228102000_catalog_rebuild_only_on_rows.sql in an empty Postgres:
+-- Tests of 20261228103353_catalog_rebuild_only_on_rows.sql in an empty Postgres:
 --   psql -d scratch -f tests/sql/catalog-change-stub.sql
---   psql -d scratch -f supabase/migrations/20261228102000_catalog_rebuild_only_on_rows.sql
+--   psql -d scratch -f supabase/migrations/20261228103353_catalog_rebuild_only_on_rows.sql
 --   psql -d scratch -f tests/sql/catalog-change.test.sql
 \set ON_ERROR_STOP 1
 create function pg_temp.noted(p_what text, p_sql text, p_want boolean) returns void language plpgsql as $$
