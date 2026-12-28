@@ -9,10 +9,11 @@
 .demo-page{max-width:1000px;margin:0 auto;padding:clamp(28px,5vw,56px) 0 48px;display:grid;gap:24px}
 .demo-page h1{margin:0;font-family:var(--font-display);font-size:clamp(28px,4.4vw,44px);line-height:1.12;letter-spacing:-.03em}
 .demo-page p{margin:0;max-width:640px;font-size:16px;line-height:1.5;color:var(--teksts-2)}
-.demo-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:0;padding:0;list-style:none}
+.demo-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:0;padding:0;list-style:none}
 .demo-cards>li{display:grid;align-content:start;gap:10px;padding:20px;border:1px solid var(--migla);border-radius:20px;background:white}
 .demo-cards svg{color:var(--karmins)}
 .demo-cards h2{margin:0;font-family:var(--font-display);font-size:19px;letter-spacing:-.01em}
+.demo-cards h2 small{display:inline-block;margin-left:10px;padding:3px 10px;border-radius:999px;background:var(--dzintars-soft);color:var(--rit-text);font-family:var(--font-body);font-size:13px;font-weight:700;letter-spacing:0;vertical-align:middle;white-space:nowrap}
 .demo-cards ul{list-style:disc;display:grid;gap:6px;margin:0;padding:0 0 0 18px;font-size:15px;line-height:1.4;color:var(--teksts-2)}
 .demo-cards .button{justify-self:start;min-height:48px;margin-top:4px}
 .demo-limits{padding:18px 20px;border-radius:16px;background:color-mix(in srgb,var(--migla) 45%,white)}
