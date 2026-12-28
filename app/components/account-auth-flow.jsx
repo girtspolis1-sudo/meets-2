@@ -3,6 +3,7 @@ import {track} from '../../lib/analytics.js';
 import {useState} from 'react';
 import {requestPasswordReset,signIn,signUp,startGoogle} from '../../lib/auth-client.js';
 import {saveSession} from '../../lib/account-store.js';
+import {rememberNext} from '../../lib/next-step.js';
 
 // mode: login | register | reset. The profile variant asks for the e-mail first.
 // The Google "G", as Google asks sign-in buttons to show it.
@@ -14,7 +15,8 @@ export function GoogleMark(){
   <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
  </svg>;
 }
-export default function Authentication({onSuccess,variant='default'}){
+// title null: the page has its own heading and reason.
+export default function Authentication({onSuccess,variant='default',title='Pieslēgties un turpināt'}){
  const compact=variant==='profile';
  const [step,setStep]=useState('email');
  const [mode,setMode]=useState('login'),[email,setEmail]=useState(''),[password,setPassword]=useState(''),[repeat,setRepeat]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[show,setShow]=useState(false);
@@ -34,6 +36,7 @@ export default function Authentication({onSuccess,variant='default'}){
    const result=mode==='register'?await signUp(email,password):await signIn(email,password);
    if(mode==='register')track('sign_up',{method:'email'});
    if(result.requiresConfirmation){
+    keepPlace();
     setNotice('Konts izveidots. Nosūtījām apstiprinājuma saiti uz '+email.trim()+' — atver to, lai aktivizētu kontu.');
     setMode('login');setPassword('');setRepeat('');
     return;
@@ -43,17 +46,19 @@ export default function Authentication({onSuccess,variant='default'}){
   }catch(e){setError(e.message);}
   finally{setBusy(false);}
  }
+ // Both ways lead to /profils; from there the person gets back here.
+ function keepPlace(){try{rememberNext(localStorage,window.location.pathname+window.location.search);}catch{}}
  // Google returns to the profile, which reads the session (see the Mans profils layout).
  async function google(){
   setError('');setNotice('');setBusy('google');
-  try{track('login',{method:'google'});await startGoogle({returnTo:'/profils'});}
+  try{keepPlace();track('login',{method:'google'});await startGoogle({returnTo:'/profils'});}
   catch(e){setError(e.message);setBusy(false);}
  }
  const submitLabel=busy?'Lūdzu, uzgaidi…':mode==='reset'?'Nosūtīt saiti':compact&&step==='email'?'Turpināt →':mode==='register'?'Izveidot kontu':'Pieslēgties →';
  return <div className={'quick-flow-auth'+(compact?' meets-auth-compact meets-auth-step-'+(mode==='reset'?'email':step):'')}>
-  {!compact&&<><h2>{mode==='register'?'Izveidot meets.lv kontu':mode==='reset'?'Atjaunot paroli':'Pieslēgties un turpināt'}</h2><p className="meets-muted">Tava aizpildītā informācija paliks saglabāta. Pieslēgšanās nepieciešama tikai iesniegšanai.</p></>}
+  {!compact&&(title||mode!=='login')&&<h2>{mode==='register'?'Izveidot meets.lv kontu':mode==='reset'?'Atjaunot paroli':title}</h2>}{!compact&&title&&<p className="meets-muted">Tava aizpildītā informācija paliks saglabāta. Pieslēgšanās nepieciešama tikai iesniegšanai.</p>}
   {compact&&mode==='reset'&&<p className="meets-muted">Ievadi sava konta e-pastu, un nosūtīsim saiti jaunas paroles iestatīšanai.</p>}
-  {compact&&step==='email'&&mode!=='reset'&&<div className="meets-auth-google-area"><button type="button" className="meets-auth-google" disabled={Boolean(busy)} onClick={google}><GoogleMark/> {busy==='google'?'Atver Google…':'Turpināt ar Google'}</button><div className="meets-auth-divider"><span>vai ar e-pastu</span></div></div>}
+  {(!compact||step==='email')&&mode!=='reset'&&<div className="meets-auth-google-area"><button type="button" className="meets-auth-google" disabled={Boolean(busy)} onClick={google}><GoogleMark/> {busy==='google'?'Atver Google…':'Turpināt ar Google'}</button><div className="meets-auth-divider"><span>vai ar e-pastu</span></div></div>}
   <form onSubmit={submit} className="quick-flow-stack">
    {compact&&step==='password'&&mode!=='reset'?<div className="meets-auth-selected-email"><span>{email}</span><button type="button" onClick={()=>{setStep('email');setError('');}}>Mainīt</button></div>:
     <label>E-pasts<input type="email" autoComplete="email" required maxLength={254} value={email} onChange={e=>setEmail(e.target.value)}/></label>}

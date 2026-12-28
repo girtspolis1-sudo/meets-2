@@ -2,6 +2,7 @@ import localFont from 'next/font/local';
 import SiteNav from './site-nav.jsx';
 import MobileBottomNav from './mobile-bottom-nav.jsx';
 import AnalyticsConsent from './components/analytics-consent.jsx';
+import DemoBar from './components/demo-bar.jsx';
 import AuthReturn from './components/auth-return.jsx';
 import SiteFooter,{Brand,SkipLink} from './site-footer.jsx';
 import {SITE_URL,siteRobots} from '../lib/seo.js';
@@ -66,6 +67,7 @@ export default function RootLayout({ children }) {
       <Brand/>
       <SiteNav/>
     </header>
+    <DemoBar/>
     <main id="saturs">{children}</main>
     <MobileBottomNav/>
     <AnalyticsConsent/>

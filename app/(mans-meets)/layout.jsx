@@ -6,6 +6,7 @@ import {useEffect,useState} from 'react';
 import {usePathname} from 'next/navigation';
 import ProfileShell from '../components/profile-shell.jsx';
 import GuestSaved from './guest-saved.jsx';
+import TournamentDraftCard from './tournament-draft-card.jsx';
 import Authentication from '../components/account-auth-flow.jsx';
 import {saveSession,useAccountData,useAccountSession} from '../../lib/account-store.js';
 import {readAuthRedirect} from '../../lib/auth-client.js';
@@ -35,6 +36,7 @@ export default function MansMeetsLayout({children}){
    <p className="meets-auth-intro">{intro}</p>
    {banner}
    <Authentication variant="profile" onSuccess={()=>{}}/>
+   <p className="meets-auth-demo">Rīko pasākumus un gribi vispirms pamēģināt? <a href="/izmeginat">Atver testa kontu</a></p>
   </section>;
   // Without an account: the events saved in this browser are shown, and following
   // says what it gives before asking to sign in.
@@ -53,6 +55,7 @@ export default function MansMeetsLayout({children}){
   </div>;
   if(pathname==='/profils')return <div className="meets-guest-page">
    <h1 className="meets-guest-title">Mans profils</h1>
+   <TournamentDraftCard/>
    <GuestSaved title="Saglabātie" heading="h2" withCount/>
    {signIn('Pieslēdzies, lai saglabātie pasākumi, sekošana un konta iestatījumi būtu visās ierīcēs.','Pieslēgties','h2')}
   </div>;

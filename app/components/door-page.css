@@ -1,0 +1,174 @@
+/* The door pages (door-page.jsx): /turniri, /rikotajiem, /vietam and the sample tournament.
+   Loaded only there. Colours are the tokens of meets-theme.css: rozā is the accent on navy,
+   karmīns on light ground, never the other way round. */
+body:not(.admin-environment) main#saturs:has(>.door){max-width:none;margin:0;padding-inline:0}
+.door{--door-pad:clamp(18px,5vw,64px);font-size:16px;line-height:1.5}
+.door h1,.door h2,.door p,.door ul,.door ol,.door dl,.door dd,.door figure{margin:0;padding:0}
+.door ul,.door ol{list-style:none}
+.door strong{font-weight:800}
+
+/* Hero --------------------------------------------------------------------- */
+.door-hero{position:relative;overflow:hidden;padding:clamp(32px,5.4vw,70px) var(--door-pad);background:var(--navy-gradient);color:white}
+.door-hero::before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.2) 1px,transparent 1.4px);background-size:28px 28px;
+ -webkit-mask-image:linear-gradient(200deg,black 0%,rgba(0,0,0,.5) 30%,transparent 58%);mask-image:linear-gradient(200deg,black 0%,rgba(0,0,0,.5) 30%,transparent 58%)}
+.door-hero-in{position:relative;max-width:1152px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:clamp(32px,4.4vw,56px)}
+.door-copy{display:flex;flex-direction:column;align-items:flex-start;gap:16px;min-width:0}
+.door-eyebrow{font-size:15px;font-weight:700;color:rgba(255,255,255,.82)}
+.door-hero h1{font-family:var(--font-display);font-weight:700;font-size:clamp(28px,3.6vw,46px);line-height:1.12;letter-spacing:-.03em;color:white}
+.door-hero h1 em{display:block;font-style:normal;color:var(--roza)}
+.door-lead{max-width:480px;font-size:clamp(17px,1.5vw,19px);color:rgba(255,255,255,.9);text-wrap:pretty}
+.door-note{font-size:15px;color:rgba(255,255,255,.82)}
+.door-hero :is(a,button,input):focus-visible{outline:2px solid white;outline-offset:3px}
+.door-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;padding-top:4px}
+.door-cta,.door-cta-second{display:inline-flex;align-items:center;justify-content:center;border-radius:16px;text-decoration:none;cursor:pointer}
+.door-cta{min-height:54px;padding:0 28px;border:0;background:var(--roza);color:var(--navy-dzilais);font-weight:800;font-size:17px}
+.door-cta:hover{background:color-mix(in srgb,var(--roza) 84%,white)}
+.door-cta-second{min-height:51px;padding:0 20px;border:1.5px solid rgba(255,255,255,.5);color:white;font-weight:700;font-size:16px}
+.door-cta-second:hover{border-color:white}
+.door-link{display:inline-flex;align-items:center;min-height:44px;font-weight:700;color:white;text-decoration:underline;text-underline-offset:4px}
+.door-search{display:grid;gap:8px;width:100%;max-width:520px;padding-top:4px}
+.door-search label{font-weight:700}
+.door-search div{display:flex;flex-wrap:wrap;gap:10px}
+.door-search input{flex:1 1 200px;min-width:0;height:54px;padding:0 18px;border:0;border-radius:16px;background:white;color:var(--tinte);font-size:16px;font-weight:600}
+.door-search input::placeholder{color:var(--teksts-2);opacity:1}
+
+/* The plate: a real result of the tool -------------------------------------- */
+.door-plate{min-width:0;width:100%;max-width:560px;justify-self:end;border-radius:22px;background:white;color:var(--tinte);scroll-margin-top:16px}
+.door-plate>*{padding:clamp(16px,1.9vw,24px)}
+.door-plate-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.door-plate-head strong{display:block;font-size:18px;line-height:1.3}
+.door-plate-head span{font-size:14px;color:var(--teksts-2)}
+.door-plate-head small,.door-badge{flex:none;padding:4px 12px;border-radius:999px;background:color-mix(in srgb,var(--migla) 45%,white);color:var(--teksts-2);font-size:13px;font-weight:700}
+.door .door-tournament{display:grid;gap:14px;max-width:none;margin:0;padding:clamp(16px,1.9vw,24px)}
+.door-tournament h2,.door-tournament .tn-table h3{font-size:16px;font-family:var(--font-display);font-weight:600}
+.door-tournament .tn-table table{border:0;border-radius:0}
+.door-venue>.door-map{display:block;width:calc(100% + 2*(clamp(16px,1.9vw,24px) - 10px));height:clamp(150px,15vw,190px);margin:calc(10px - clamp(16px,1.9vw,24px)) calc(10px - clamp(16px,1.9vw,24px)) 18px;border-radius:14px;background:var(--navy)}
+.door-venue ul{margin-top:12px}
+.door-venue li{display:flex;gap:14px;padding:9px 0;border-top:1px solid var(--migla)}
+.door-venue li b{flex:none;width:74px;font-weight:800}
+.door-venue li span{flex:1;min-width:0;display:grid}
+.door-venue li strong{font-weight:700}
+.door-venue li i{font-style:normal;font-size:15px;font-weight:700;color:var(--karmins)}
+.door-venue time{color:var(--teksts-2);font-size:15px}
+.door-venue>p{padding-top:10px;border-top:1px solid var(--migla);font-size:15px;color:var(--teksts-2)}
+.door-schedule{display:grid;gap:16px}
+.door-halls{display:flex;flex-wrap:wrap;gap:8px}
+.door-halls button{min-height:44px;padding:0 18px;border:1.5px solid var(--migla);border-radius:999px;background:white;color:var(--tinte);font-weight:700;font-size:15px}
+.door-halls button[aria-pressed="true"]{background:var(--tinte);border-color:var(--tinte);color:white}
+.door .door-halls button:focus-visible{outline-color:var(--karmins)}
+.door-days{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px 10px;min-height:206px;align-content:start}
+.door-days h2{margin-bottom:6px;font-family:var(--font-display);font-weight:600;font-size:14px;letter-spacing:-.01em}
+.door-days ul{display:grid;gap:6px}
+.door-days li{padding:8px 10px;border-radius:10px;background:color-mix(in srgb,var(--navy) 11%,white);line-height:1.35;overflow-wrap:anywhere}
+.door-days li.is-reserved{background:color-mix(in srgb,var(--migla) 45%,white)}
+.door-days time{display:block;font-size:13px;font-weight:700;color:var(--teksts-2)}
+.door-days li strong{font-size:14px}
+.door-days li.is-reserved strong{font-weight:600}
+
+/* What the search of /rikotajiem found, in the place of the sample. */
+/* A long answer must not push the field down the page. */
+.door-hero-in:has(.door-found){align-items:start}
+.door-found{display:grid;gap:14px}
+.door-found h2{scroll-margin-top:24px;font-family:var(--font-display);font-weight:600;font-size:clamp(19px,1.7vw,22px);line-height:1.25;letter-spacing:-.02em;outline:0}
+.door-found p{color:var(--teksts-2)}
+.door-found p a{color:var(--karmins);font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.door-plate .door-found :is(a,summary):focus-visible{outline:2px solid var(--karmins);outline-offset:2px}
+.door-found>.button.primary{justify-self:start;display:inline-flex;align-items:center;min-height:50px;padding:0 24px;border-radius:16px;font-weight:800}
+.door-found>ul>li{border-top:1px solid var(--migla)}
+.door-found summary{display:flex;align-items:center;gap:12px;min-height:44px;padding:12px 0;cursor:pointer;list-style:none}
+.door-found summary::-webkit-details-marker{display:none}
+.door-found summary::after{content:"";flex:none;width:9px;height:9px;margin:0 4px;border:solid var(--karmins);border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}
+.door-found details[open]>summary::after{transform:translateY(2px) rotate(225deg)}
+.door-found summary span{flex:1;min-width:0;display:grid}
+.door-found summary strong{line-height:1.3;overflow-wrap:anywhere}
+.door-found summary small{font-size:14px;color:var(--teksts-2)}
+.door-found summary b{flex:none;max-width:88px;font-size:14px;font-weight:700;line-height:1.3;text-align:right;color:var(--teksts-2)}
+.door-found details li{display:flex;gap:12px;padding:6px 0;border-top:1px solid var(--migla)}
+.door-found details li>b{flex:none;width:68px;padding-top:9px;font-weight:800;font-size:15px}
+.door-found details li>span{flex:1;min-width:0;display:grid;justify-items:start}
+.door-found details li a{display:inline-flex;align-items:center;min-height:44px;color:var(--tinte);font-weight:700;line-height:1.3;overflow-wrap:anywhere}
+.door-found details li a:hover{text-decoration:underline}
+.door-found details li .door-claim{color:var(--karmins);text-decoration:underline;text-underline-offset:3px;font-size:15px}
+.door-found details li i{padding-bottom:8px;font-style:normal;font-size:14px;color:var(--teksts-2)}
+.door-found details li time{padding-top:10px;font-size:15px;color:var(--teksts-2)}
+.door-found details .door-more{margin-bottom:10px}
+
+/* The light page ------------------------------------------------------------ */
+.door-body{box-sizing:border-box;max-width:calc(1152px + 2*var(--door-pad));margin:0 auto;padding:clamp(44px,6vw,80px) var(--door-pad);display:grid;gap:clamp(52px,7vw,88px)}
+.door-section{display:grid;gap:24px;min-width:0}
+.door-section-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px}
+.door-section-head>div{display:grid;gap:8px;max-width:640px}
+.door-section h2{font-family:var(--font-display);font-weight:600;font-size:clamp(22px,2.5vw,32px);line-height:1.22;letter-spacing:-.02em;text-wrap:balance}
+.door-section p,.door-section span{text-wrap:pretty}
+.door-section-head p{color:var(--teksts-2)}
+.door-more{display:inline-flex;align-items:center;min-height:44px;font-weight:800;color:var(--karmins);text-decoration:underline;text-underline-offset:3px}
+.door-section .button.primary{display:inline-flex;align-items:center;justify-content:center;min-height:54px;padding:0 28px;border-radius:16px;font-weight:800;font-size:17px}
+.door-formats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(10px,1.6vw,20px)}
+.door-formats li{display:grid;align-content:start;gap:6px;padding:clamp(12px,1.5vw,20px);border:1px solid var(--migla);border-radius:16px;background:white}
+.door-formats svg{margin-bottom:6px;max-width:100%;height:auto}
+.door-formats strong{line-height:1.3}
+.door-formats span{font-size:15px;line-height:1.4;color:var(--teksts-2)}
+.door-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px}
+.door-steps li{display:flex;gap:16px}
+.door-steps b{flex:none;display:grid;place-items:center;width:44px;height:44px;border:2px solid var(--karmins);border-radius:50%;font-family:var(--font-display);font-weight:700;font-size:18px}
+.door-steps div{display:grid;gap:4px;padding-top:8px}
+.door-steps strong{font-size:18px}
+.door-steps span{color:var(--teksts-2)}
+.door-events{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.door-pictures{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px}
+.door-picture{display:grid;align-content:start;gap:8px}
+.door-picture>div{display:flex;align-items:flex-end;justify-content:center;height:176px;margin-bottom:6px;overflow:hidden;border-radius:16px;background:color-mix(in srgb,var(--migla) 60%,white)}
+.door-picture svg{display:block;height:156px;max-width:88%}
+.door-picture svg.is-sheet{height:142px;align-self:center}
+.door-picture>strong{font-size:18px}
+.door-picture>span{color:var(--teksts-2)}
+.door-picture dl{align-self:center;display:grid;gap:8px;width:100%;padding:0 20px;box-sizing:border-box;font-size:15px;font-weight:700}
+.door-picture dl div{display:flex;justify-content:space-between;gap:8px;padding:9px 14px;border-radius:12px;background:white}
+.door-picture dd{color:var(--teksts-2)}
+.door-change{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr);align-items:start}
+.door-change .door-section-head{align-self:center}
+.door-change figcaption{margin-bottom:10px;font-weight:800;color:var(--teksts-2)}
+.door-change figure:last-child figcaption{color:var(--tinte)}
+.door-event{display:grid;gap:5px;padding-bottom:16px;overflow:hidden;border:1px solid var(--migla);border-radius:22px;background:white}
+.door-event>:not(:first-child){margin:0 16px}
+.door-event>strong{font-size:17px}
+.door-event>span{font-size:15px;color:var(--teksts-2)}
+.door-event>p{font-size:15px}
+.door-event-art,.door-event-photo{display:grid;place-items:center;height:136px;margin-bottom:11px}
+.door-event-art{background:var(--art-karmins)}
+.door-event-art svg{height:112px}
+.door-event-photo{background:var(--migla);font-weight:700}
+.door-event-chips{display:flex;flex-wrap:wrap;gap:8px;padding-top:5px;font-size:14px}
+.door-event-chips b{padding:4px 12px;border-radius:999px;font-weight:700;background:color-mix(in srgb,var(--migla) 45%,white)}
+.door-event-chips b:first-child{background:var(--karmins-soft);color:var(--karmins-dark)}
+.door-single{padding:clamp(22px,3vw,36px);border:1px solid var(--migla);border-radius:22px;background:white}
+.door-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px clamp(32px,6vw,80px)}
+.door-ways{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.door-ways a{display:flex;align-items:center;gap:14px;height:100%;box-sizing:border-box;padding:16px 18px;border:1px solid var(--migla);border-radius:16px;background:white;color:var(--tinte)}
+.door-ways a:hover{border-color:var(--karmins)}
+.door-ways svg{flex:none;color:var(--karmins)}
+.door-ways span{flex:1;min-width:0;font-size:15px;color:var(--teksts-2)}
+.door-ways strong{display:block;font-size:16px;color:var(--tinte)}
+.door-ways i{font-style:normal;font-weight:800;font-size:18px}
+
+/* The sample tournament (/turniri/paraugs) ---------------------------------- */
+.door-sample{display:grid;gap:28px;padding-top:24px}
+.door-sample header{display:grid;justify-items:start;gap:10px}
+.door-sample header p{margin:0;color:var(--teksts-2)}
+.door-sample header .door-badge{margin-right:6px}
+.door-sample h1{margin:0;font-size:clamp(28px,4.4vw,42px);line-height:1.12}
+.door-sample section>h2{margin:0 0 12px;font-size:20px}
+.door-sample .button.primary{display:inline-flex;align-items:center;min-height:48px;padding:0 24px}
+
+@media(max-width:900px){
+ .door-hero-in{grid-template-columns:minmax(0,1fr)}
+ .door-plate{justify-self:center}
+ .door-change{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .door-change .door-section-head{grid-column:1/-1}
+ .door-steps,.door-pictures,.door-events,.door-ways{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:640px){
+ .door-formats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .door-days{grid-template-columns:repeat(2,minmax(0,1fr));min-height:430px}
+ .door-change,.door-pair{grid-template-columns:minmax(0,1fr)}
+}

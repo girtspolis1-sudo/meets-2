@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import {usePathname,useSearchParams} from 'next/navigation';
 import {Suspense,useEffect,useMemo,useRef,useState} from 'react';
+import {isDemoSession} from '../../lib/demo/state.js';
 
 const symbols={
  home:<><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></>,
@@ -37,6 +38,8 @@ const organizerPanels=[
  {panel:'team',label:'Komanda',icon:'users'},
  {panel:'profile',label:'Profils',icon:'building'}
 ];
+// The training register is a trial: only the test account has it.
+const TRIAL_PANEL={panel:'trainings',label:'Treniņi',icon:'list',path:'/registre-treninu'};
 
 const INITIALS=(name='')=>String(name).trim().slice(0,1).toLocaleUpperCase('lv')||'M';
 
@@ -67,10 +70,11 @@ function Inner({children,session,displayName='',avatarUrl='',subtitle='',activeO
  const orgId=params.get('org')||activeOrganization?.id||'';
  const linkOrg=orgId||sidebarOrganization?.id||'';
  const panel=params.get('panel')||'overview';
- const organizerLinks=useMemo(()=>organizerPanels.map(item=>({
+ const trial=isDemoSession(identity);
+ const organizerLinks=useMemo(()=>(trial?[...organizerPanels.slice(0,4),TRIAL_PANEL,...organizerPanels.slice(4)]:organizerPanels).map(item=>({
   ...item,
-  href:'/organizators?panel='+item.panel+(linkOrg?'&org='+encodeURIComponent(linkOrg):'')
- })),[linkOrg]);
+  href:item.path?item.path+(linkOrg?'?org='+encodeURIComponent(linkOrg):''):'/organizators?panel='+item.panel+(linkOrg?'&org='+encodeURIComponent(linkOrg):'')
+ })),[linkOrg,trial]);
  const eventHref='/registre-pasakumu/vienkarsi'+(linkOrg?'?org='+encodeURIComponent(linkOrg):'');
  const tournamentHref='/registre-turnira'+(linkOrg?'?org='+encodeURIComponent(linkOrg):'');
 

@@ -31,6 +31,9 @@ test('events are grouped by day, ongoing ones count as today',()=>{
  assert.equal(whenLabel({date_from:'2026-10-31',time_from:'14:00:00'},today,{withDate:true}),'Pēc 3 dienām 14:00 · S 31.10.');
  assert.equal(whenLabel({date_from:'2026-11-18'},today),'Pēc 21 dienas');
  assert.equal(whenLabel({date_from:'2026-10-29'},today,{withDate:true}),'Rīt');
+ // Over: never "Pēc -7 dienām".
+ assert.equal(whenLabel({date_from:'2026-10-21',time_from:'11:00:00'},today),'Beidzies · 21.10.');
+ assert.equal(whenLabel({date_from:'2026-10-20',date_to:'2026-10-27'},today,{withDate:true}),'Beidzies · 27.10.');
  assert.equal(whenLabel({date_from:'2026-10-20',date_to:'2026-11-02',time_from:'10:00:00'},today),'Notiek līdz 2. nov. · vēl 5 dienas');
  assert.equal(whenLabel({date_from:'2026-10-27',date_to:'2026-10-29'},today),'Notiek šodien · 2. diena no 3');
  assert.equal(whenLabel({date_from:'2026-09-01',date_to:'2027-01-07'},today),'Apskatāms līdz 7. janv.');

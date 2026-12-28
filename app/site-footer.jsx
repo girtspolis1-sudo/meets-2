@@ -8,6 +8,7 @@ import {CONTROLLER} from '../lib/legal.js';
 import {SPORTS_PATH} from '../lib/nav-sections.js';
 import {isEnPath} from '../lib/en/paths.js';
 import {EN} from '../lib/en/texts.js';
+import {DOOR_PAGES} from '../lib/doors.js';
 
 export function Wordmark(){
   return <span className="meets-wordmark">meets<span>.</span>lv</span>;
@@ -51,7 +52,7 @@ export default function SiteFooter(){
       <Link href={SPORTS_PATH}>Sports</Link>
       <Link href="/pasakumi?period=weekend">Brīvdienās</Link>
       <Link href="/registre-pasakumu">Pievienot pasākumu</Link>
-      <Link href="/organizators">Rīkotājiem</Link>
+      {DOOR_PAGES.map(d=><Link key={d.key} href={d.href}>{d.label}</Link>)}
       <Link href="/privatums">Privātums</Link>
       <ConsentSettingsLink/>
     </nav>

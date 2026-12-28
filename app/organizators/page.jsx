@@ -13,13 +13,14 @@ import {SPORTS} from '../../lib/tournament.js';
 import {refreshSession as renewToken} from '../../lib/auth-client.js';
 import {trackStep} from '../../lib/analytics.js';
 import {reasonLabel} from '../../lib/submission-review.js';
-import {whenLabel} from '../../lib/map-nearby.js';
+import {plural,whenLabel} from '../../lib/map-nearby.js';
 import {eventTerm} from '../../lib/event-term.js';
 import {SOCIAL_NETWORKS,cleanSocialLinks,socialLabel} from '../../lib/social-links.js';
 import {organizerPath} from '../../lib/organizer-path.js';
 import {flyerPath,sharePath} from '../../lib/shared-event.js';
 import CreateChoice from './quick-event.jsx';
 import EventClaims from './event-claims.jsx';
+import {rememberNext} from '../../lib/next-step.js';
 
 const SESSION='meets_user_session_v1';
 const PANELS=new Set(['overview','events','tournaments','venues','team','profile']);
@@ -60,7 +61,7 @@ function StatusMark({item,archived=false}){
  return <span className={'org-mark org-mark-'+mark.tone} title={mark.hint||undefined}>
   <span className="org-mark-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">{MARK_ICONS[mark.tone]}</svg></span>
   <span className="org-mark-label">{mark.label}</span>
-  <span className="org-mark-vis">{mark.visibility}</span>
+  {mark.label!=='Privāts'&&<span className="org-mark-vis">{mark.visibility}</span>}
   {mark.tone==='red'&&mark.hint&&<span className="sr-only">: {mark.hint}</span>}
  </span>;
 }
@@ -227,7 +228,8 @@ function OrganizerPageInner(){
  const [filters,setFilters]=useState({status:'all',time:'upcoming',query:'',venue:''});
 
  async function load(startSession=sessionRead()){
-  if(!startSession?.access_token){setLoaded(true);return;}
+  // An invitation opened without an account: signing in leads away from this address.
+  if(!startSession?.access_token){try{rememberNext(localStorage,window.location.pathname+window.location.search);}catch{}setLoaded(true);return;}
   let current=startSession;
   try{
    let data;
@@ -549,7 +551,7 @@ function OrganizerPageInner(){
   const venues=items.venues.filter(x=>x.organization_id===org.id);
   const own=tournaments.filter(t=>t.organization_id===org.id);
   const live=own.filter(t=>t.status==='published').length;
-  const counts=[['published','publicēti',count('published')],['private','privāti',count('private')],['pending_review','pārbaudē',count('pending_review')],['draft','melnraksti',count('draft')]].filter(([,,n],i)=>n||i===0);
+  const counts=[['published',['publicēts','publicēti']],['private',['privāts','privāti']],['pending_review',['pārbaudē','pārbaudē']],['draft',['melnraksts','melnraksti']]].map(([key,words])=>[key,plural(count(key),...words),count(key)]).filter(([,,n],i)=>n||i===0);
   return <article className="org-card" key={org.id}>
    <header className="org-card-head">
     <div className="org-card-image">{org.image_url?<img src={org.image_url} alt=""/>:<span>{org.name.slice(0,1).toLocaleUpperCase('lv')}</span>}</div>
@@ -558,8 +560,8 @@ function OrganizerPageInner(){
    <p className="org-card-text">{org.description||'Apraksts vēl nav pievienots.'}</p>
    <dl className="org-card-counts">
     <div><dt>Pasākumi</dt><dd>{counts.map(([status,label,n])=><Link key={status} href={'/organizators?org='+org.id+'&panel=events&status='+status}><strong>{n}</strong> {label}</Link>)}</dd></div>
-    <div><dt>Turnīri</dt><dd>{[['publicēti',live],['melnraksti',own.length-live]].filter(([,n],i)=>n||i===0).map(([label,n])=><Link key={label} href={'/organizators?org='+org.id+'&panel=tournaments'}><strong>{n}</strong> {label}</Link>)}</dd></div>
-    <div><dt>Vietas</dt><dd><Link href={'/organizators?org='+org.id+'&panel=venues'}><strong>{venues.length}</strong> vietas</Link></dd></div>
+    <div><dt>Turnīri</dt><dd>{[[plural(live,'publicēts','publicēti'),live],[plural(own.length-live,'melnraksts','melnraksti'),own.length-live]].filter(([,n],i)=>n||i===0).map(([label,n])=><Link key={label} href={'/organizators?org='+org.id+'&panel=tournaments'}><strong>{n}</strong> {label}</Link>)}</dd></div>
+    <div><dt>Vietas</dt><dd><Link href={'/organizators?org='+org.id+'&panel=venues'}><strong>{venues.length}</strong> {plural(venues.length,'vieta','vietas')}</Link></dd></div>
    </dl>
    <p className={'org-card-profile'+(org.is_public?' is-public':'')}>{org.is_public?'Publisks profils: publicētie pasākumi redzami arī rīkotāja lapā':'Profils nav publisks: pasākumi redzami kartē, bet ne rīkotāja lapā'}</p>
    <div className="org-card-actions">
@@ -576,8 +578,9 @@ function OrganizerPageInner(){
   <span className="org-skeleton-block"/><span className="org-skeleton-block"/>
  </div>;
  if(!session)return <ProfileShell><section className="org-workspace"><div className="org-empty-state">
-  <h1>Pasākumu rīkošana</h1><p>Lai reģistrētu un pārvaldītu pasākumus, vispirms pieslēdzies savam meets.lv kontam.</p>
+  <h1>Pasākumu rīkošana</h1><p>Te ir tavi pasākumi, turnīri un vietas. Lai tos redzētu, pieslēdzies savam meets.lv kontam.</p>
   <Link className="button primary" href="/profils">Pieslēgties →</Link>
+  <p>Esi te pirmo reizi? <Link href="/rikotajiem">Apskati, ko vari darīt kā rīkotājs</Link> vai <Link href="/izmeginat">izmēģini testa kontu</Link></p>
  </div></section></ProfileShell>;
 
  if(!orgId||creating){
@@ -602,7 +605,7 @@ function OrganizerPageInner(){
     <div className="org-actions"><button className="button" type="button" onClick={()=>setCreating(false)}>Atcelt</button><button className="button primary" disabled={busy}>Izveidot rīkotāju →</button></div>
    </form>:<>
     <CreateChoice organizations={organizations} heading={organizations.length?'Jauns pasākums':'Izveido pirmo pasākumu'}/>
-    {organizations.length?<div className="org-card-grid">{organizations.map(orgCard)}</div>:<p className="org-empty org-first-note">Rīkotāja profils izveidosies kopā ar pirmo pasākumu — pietiek ierakstīt tā nosaukumu redaktorā. Vai arī <button type="button" className="text-button" onClick={()=>setCreating(true)}>izveido rīkotāju atsevišķi</button>.</p>}
+    {organizations.length?<div className="org-card-grid">{organizations.map(orgCard)}</div>:<p className="org-empty org-first-note">Rīkotāja profils izveidosies kopā ar pirmo pasākumu — pietiek ierakstīt tā nosaukumu redaktorā. Vai arī <button type="button" className="text-button" onClick={()=>setCreating(true)}>izveido rīkotāju atsevišķi</button>. Rīko turnīru vai nodarbības? <Link className="text-button" href="/registre-turnira">Izveido turnīru</Link> vai <Link className="text-button" href="/registre-vietu/grafiks">nodarbību grafiku</Link>.</p>}
    </>}
   </section></ProfileShell>;
  }

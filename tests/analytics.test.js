@@ -55,6 +55,7 @@ test('a step sends only its listed parameters and values',()=>{
  assert.deepEqual(stepParams('tournament_save',{first:true,id:TOKEN,token:TOKEN}),{first:true});
  assert.deepEqual(stepParams('tournament_publish',{token:TOKEN}),{});
  assert.deepEqual(stepParams('org_create',{from:'event',name:'Biedrība'}),{from:'event'});
+ assert.deepEqual(stepParams('org_create',{from:'claim'}),{from:'claim'});
  assert.deepEqual(stepParams('claim_submit',{message:'janis@example.com'}),{});
  for(const params of Object.values(STEPS))for(const values of Object.values(params))assert.ok(Array.isArray(values)&&values.length);
  assert.deepEqual(DOORS,['turniri','rikotajiem','vietam']);

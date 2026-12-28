@@ -197,7 +197,8 @@ export async function POST(request){
   if(action==='claimEvent'){
    if(!UUID.test(data.event_id||''))return NextResponse.json({error:'Nederīgs pasākums.'},{status:400});
    const message=typeof data.message==='string'?data.message.trim().slice(0,1000):'';
-   const result=await rpcCall('meets_claim_event',token,{p_event:data.event_id,p_org:data.organization_id,p_message:message});
+   const result=await rpcCall('meets_claim_event',token,{p_event:data.event_id,p_org:data.organization_id,p_message:message,
+    p_publish_profile:data.publish_profile===true});
    return NextResponse.json({claim:result});
   }
 

@@ -60,6 +60,7 @@ footer .meets-wordmark{font-size:28px}
 /* Buttons: one flat accent, no gradients ----------------------------------- */
 .primary,body:not(.admin-environment) .button.primary{background:var(--karmins);border-color:var(--karmins);color:#fff;box-shadow:none;filter:none}
 .primary:hover,body:not(.admin-environment) .button.primary:hover{background:var(--karmins-dark);border-color:var(--karmins-dark);filter:none}
+:where(button.button){background:white}
 .button:hover{background:#eef1f4;border-color:var(--migla)}
 
 /* Time chips: selected = ink, like the map filters ------------------------- */

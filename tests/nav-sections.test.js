@@ -24,6 +24,9 @@ test('one section is marked for each page',()=>{
  assert.equal(navSection('/pasakumi/k/sports/riga'),'sport');
  assert.equal(navSection('/pasakumi/sports/optibet-hokeja-liga'),'sport');
  assert.equal(navSection('/turniri/abc'),'sport');
+ assert.equal(navSection('/turniri'),'sport');
+ assert.equal(navSection('/rikotajiem'),'profile');
+ assert.equal(navSection('/vietam'),'profile');
  assert.equal(navSection('/mani-pasakumi'),'profile');
  assert.equal(navSection('/sekosana'),'profile');
  assert.equal(navSection('/organizators/pieteikt'),'profile');
