@@ -152,10 +152,16 @@ for(const width of cases){
   await assertLayout(page,'catalog',width);
   await page.screenshot({path:'ux-screenshots/'+width+'-catalog.png',fullPage:true});
   // The old catalogue deep link (?event=) leads to the event's own page. (The page
-  // itself reads the database on the server, which CI does not have.)
+  // itself reads the database on the server, which CI does not have: the visitor sees the
+  // site's error page, app/error.jsx, and React reports that failed render as error #441.)
+  const errorsBefore=errors.length;
   await page.goto(base+'/pasakumi?event='+mockEvent.id,{waitUntil:'domcontentloaded',timeout:45000});
   await page.waitForURL(/\/pasakumi\/[a-z0-9-]+-9847198c/,{timeout:20000})
    .catch(()=>{fails++;console.error('Catalogue deep link does not open the event page',width,page.url());});
+  await page.locator('h1').first().waitFor({timeout:15000})
+   .catch(()=>{fails++;console.error('The event page shows neither the event nor the error page',width);});
+  await page.waitForTimeout(300);
+  errors.push(...errors.splice(errorsBefore).filter(text=>!/React error #441\b/.test(text)));
 
   // Following a place, without touching real user records: the account API is mocked.
   let followed=[];

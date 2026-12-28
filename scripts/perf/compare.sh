@@ -20,7 +20,7 @@ mock(){ (cd "$HERE" && REPO="$1" PORT="$2" nohup node mock-supabase.mjs > "$LOG/
   for i in $(seq 1 120); do curl -s -o /dev/null "http://127.0.0.1:$2/__stats" && return; sleep 1; done; echo "mock $2 did not start"; exit 1; }
 serve(){ # dir port mock [env...]
   local dir=$1 port=$2 m=$3; shift 3
-  rm -rf "$dir/.next/cache" "$dir"/.next/server/app/pasakumi/*.html "$dir"/.next/server/app/pasakumi/*.rsc 2>/dev/null
+  rm -rf "$dir/.next/cache" "$dir/.next/server/route-cache" "$dir"/.next/server/app/pasakumi/*.html "$dir"/.next/server/app/pasakumi/*.rsc 2>/dev/null
   (cd "$dir" && env SUPABASE_URL="$m" "$@" nohup npx next start -p "$port" > "$LOG/compare-server-$port.log" 2>&1 &)
   for i in $(seq 1 60); do curl -s -o /dev/null "http://127.0.0.1:$port/robots.txt" && return; sleep 1; done; echo "server $port did not start"; exit 1; }
 mock "$BR" 54331; mock "$BR" 54332; mock "$MAIN" 54333

@@ -22,7 +22,7 @@ stop_app(){ pkill -f "next start -p $PORT" 2>/dev/null; pkill -f "next-server.*$
 start_app(){ fuser -n tcp "$PORT" >/dev/null 2>&1 && { echo "port $PORT is still taken"; exit 1; }
   (cd "$DIR" && nohup npx next start -p "$PORT" >> "$HERE/results/$LABEL-server.log" 2>&1 &)
   for i in $(seq 1 60); do curl -s -o /dev/null "$APP/robots.txt" && return; sleep 1; done; echo "server did not start"; exit 1; }
-fresh(){ stop_app; rm -rf "$DIR/.next/cache" "$DIR"/.next/server/app/pasakumi/*.html "$DIR"/.next/server/app/pasakumi/*.rsc 2>/dev/null; start_app; }
+fresh(){ stop_app; rm -rf "$DIR/.next/cache" "$DIR/.next/server/route-cache" "$DIR"/.next/server/app/pasakumi/*.html "$DIR"/.next/server/app/pasakumi/*.rsc 2>/dev/null; start_app; }
 
 # The mock for this repo's migrations (a fresh one: earlier runs change its data).
 fuser -k -n tcp "$MPORT" >/dev/null 2>&1 && sleep 1
