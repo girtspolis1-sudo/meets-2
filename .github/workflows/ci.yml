@@ -193,6 +193,37 @@ jobs:
           psql -v ON_ERROR_STOP=1 -q -f supabase/migrations/20261224141702_tvp_threshold_upcoming_events.sql
           psql -v ON_ERROR_STOP=1 -q -f tests/sql/tvp-threshold.test.sql
 
+  stage-sources-sql-tests:
+    name: stage-sources-sql-tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: postgres
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Test the theatre and concert sources, their jobs and their admin rows
+        run: |
+          psql -v ON_ERROR_STOP=1 -q -f tests/sql/stage-sources-stub.sql
+          psql -v ON_ERROR_STOP=1 -q -f supabase/migrations/20261225071500_stage_event_sources.sql
+          psql -v ON_ERROR_STOP=1 -q -f tests/sql/stage-sources.test.sql
+
   import-health-sql-tests:
     name: import-health-sql-tests
     runs-on: ubuntu-latest
