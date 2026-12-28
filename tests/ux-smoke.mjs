@@ -60,6 +60,10 @@ for(const width of cases){
   // The row title opens the event page; the heart saves it.
   if(!await homeRow.locator('a.cev-link[href^="/pasakumi/"]').count()){fails++;console.error('Home row link missing',width);}
   if(!await homeRow.getByRole('button',{name:'Saglabāt pasākumu'}).count()){fails++;console.error('Home row favorite missing',width);}
+  // The heart is in the middle of the row's height, and the hero has the search and the place.
+  const heartOff=await homeRow.evaluate(row=>{const r=row.getBoundingClientRect(),h=row.querySelector('.meets-card-favorite').getBoundingClientRect();return h.top+h.height/2-r.top-r.height/2;});
+  if(Math.abs(heartOff)>1){fails++;console.error('Home row heart is off the middle',width,heartOff);}
+  if(!await page.locator('.hb-hero form[action="/pasakumi"] input[name="q"]').isVisible()||!await page.locator('.hb-hero .loc-pill').isVisible()){fails++;console.error('Home hero lacks the search or the place',width);}
   if(!await page.getByRole('navigation',{name:'Galvenā izvēlne'}).isVisible()){fails++;console.error('Mobile bottom navigation missing',width);}
   // On phones the hero has no buttons; the near list ends in "Skatīt visus".
   if(!(await page.getByRole('link',{name:/Skatīt pasākumus|Skatīt visus/}).count())){fails++;console.error('Missing link to the event list',width);}
