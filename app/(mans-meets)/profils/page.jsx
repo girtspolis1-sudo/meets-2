@@ -11,7 +11,7 @@ import {useAccountData} from '../../../lib/account-store.js';
 function Metric({number,label,icon,href}){return <Link href={href} className="meets-profile-stat"><ProfileIcon name={icon} size={19}/><strong className="meets-profile-stat-number">{number??'–'}</strong><span className="meets-profile-stat-label">{label}</span></Link>;}
 
 export default function ProfilePage(){
- const {data:eventData}=useEvents();
+ const {data:eventData}=useEvents({abroad:true});
  const list=useAccountData('list'),dash=useAccountData('dashboard');
  const personal=list.data||{},dashboard=dash.data||{};
  const events=eventData?.events||[];

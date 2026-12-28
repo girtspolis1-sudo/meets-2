@@ -21,7 +21,7 @@ export function useSavedHere(){
   update();window.addEventListener('meets-favorites-changed',update);window.addEventListener('storage',update);
   return()=>{window.removeEventListener('meets-favorites-changed',update);window.removeEventListener('storage',update);};
  },[]);
- const {data,loading}=useEvents();
+ const {data,loading}=useEvents({abroad:true});
  const today=rigaTodayIso();
  const events=useMemo(()=>{
   const chosen=new Set(ids||[]);
