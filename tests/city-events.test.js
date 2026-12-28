@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {dayMonth,splitPlace,parseDaugavpils,parseJelgava,parseValmiera,parseCesis,parseLiepaja,groupRunning,sameGame,parseKuldiga,kuldigaRequest,shortText,parseJelgavaDescription,uniqueItems,parseRezekne,parseRezekneEvent,priceOf,parseOlaineMonth,olaineMonthPage,parseOlaineEvent,mergeDetail,parseVentspils,parseVentspilsEvent,nearTime,parseMadona,madonaMonthPage,parseMadonaEvent,
- parseAluksne,aluksneIndex,mergeOpenRuns,readWhen,placeName,titleFrom,sentences,withoutContacts,parseKoncertzale,parseKoncertzaleDescription,sameTitle,nightTails,endsAfterMidnight,SITES} from '../supabase/functions/_shared/city-events.js';
+ parseAluksne,aluksneIndex,mergeOpenRuns,readWhen,placeName,titleFrom,sentences,withoutContacts,parseKoncertzale,parseKoncertzaleDescription,sameTitle,nightTails,endsAfterMidnight,isOpeningHours,SITES} from '../supabase/functions/_shared/city-events.js';
 
 test('dayMonth picks the year nearest after today',()=>{
  assert.equal(dayMonth('12','Nov','2026-11-12'),'2026-11-12');
@@ -118,6 +118,15 @@ test('Liepāja: which rows may be the second day of a night out',()=>{
   row('/e/6','2027-02-01',null),row('/e/6','2027-02-02',null),
   row('/e/7','2027-01-02'),row('/e/8','2027-01-03')]);
  assert.deepEqual(tails.map(t=>[t.key,t.dateFrom]),[['/e/1','2027-01-01'],['/e/2','2027-01-10'],['/e/3','2027-01-16'],['/e/3','2027-01-23']]);
+});
+
+test('Liepāja: the opening hours of a place are not an event',()=>{
+ const row=(key,title,venue)=>({key,title,venue,dateFrom:'2026-12-30',dateTo:'2026-12-30',timeFrom:'13:00'});
+ const hours=row('/e/51696','Pneimatiska šautuve "Lodīte"','Pneimatiskā šautuve "Lodīte"');
+ const cup=row('/e/51697','Amatieru šaušanas turnīrs','Pneimatiskā šautuve "Lodīte"');
+ assert.deepEqual(SITES.liepaja.group([hours,cup],new Set()).map(i=>i.key),['/e/51697']);
+ assert.equal(isOpeningHours(row('/e/1','Koncerts Lodītē','Lodīte')),false);
+ assert.equal(isOpeningHours(row('/e/2','Koncerts',null)),false);
 });
 
 test('Liepāja event page: does the evening end after midnight',()=>{

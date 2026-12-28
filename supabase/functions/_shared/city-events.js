@@ -166,6 +166,13 @@ export function parseLiepaja(html){
  return items;
 }
 
+// A row named after its own place (Pneimatiska šautuve "Lodīte" at Pneimatiskā šautuve "Lodīte") is
+// the place's opening hours, not an event; what happens there has a name of its own.
+export const isOpeningHours=i=>{
+ const bare=v=>plain(v).replace(/[^a-z0-9]/g,'');
+ return !!i.venue&&bare(i.title)===bare(i.venue);
+};
+
 // An evening that ends after midnight is in Liepāja's list twice: 31.12. 22.00 and, with the same
 // event id and hour, 01.01. 22.00. The rows give no end, so a row looks like such a second day when
 // the same event is listed the day before at the same evening hour and not the day after (of three
@@ -733,7 +740,7 @@ export const SITES={
   pages:(n,today,windowTo)=>'https://kalendars.liepaja.lv/lv/page:'+n+',date_from:'+nextDay(today,-1)+',date_until:'+windowTo+',a:f',
   nightTails,endsAfterMidnight,
   // The list also has the league games of Liepāja teams, which the sports imports bring.
-  parse:parseLiepaja,group:groupRunning,sportsTwins:true,homeWords:['liepaja','liepajas'],maxPages:80},
+  parse:parseLiepaja,group:(items,running)=>groupRunning(items.filter(i=>!isOpeningHours(i)),running),sportsTwins:true,homeWords:['liepaja','liepajas'],maxPages:80},
  // ~190 upcoming cards, 50 a page; the exhibitions page lists the running ones with their dates.
  kuldiga:{domain:'kalendars.kuldigasnovads.lv',municipality:'Kuldīgas novads',calendar:'https://kalendars.kuldigasnovads.lv/',
   request:kuldigaRequest,json:true,parse:parseKuldiga,maxPages:10,sportsTwins:true,homeWords:['kuldiga','kuldigas'],
