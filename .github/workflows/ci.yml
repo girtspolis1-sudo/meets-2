@@ -225,6 +225,37 @@ jobs:
           psql -v ON_ERROR_STOP=1 -q -f supabase/migrations/20261225071500_stage_event_sources.sql
           psql -v ON_ERROR_STOP=1 -q -f tests/sql/stage-sources.test.sql
 
+  catalog-change-sql-tests:
+    name: catalog-change-sql-tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: postgres
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Test which writes make the public catalogue be rebuilt
+        run: |
+          psql -v ON_ERROR_STOP=1 -q -f tests/sql/catalog-change-stub.sql
+          psql -v ON_ERROR_STOP=1 -q -f supabase/migrations/20261228103353_catalog_rebuild_only_on_rows.sql
+          psql -v ON_ERROR_STOP=1 -q -f tests/sql/catalog-change.test.sql
+
   import-health-sql-tests:
     name: import-health-sql-tests
     runs-on: ubuntu-latest
