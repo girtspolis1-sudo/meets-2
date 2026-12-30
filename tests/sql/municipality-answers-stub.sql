@@ -1,7 +1,7 @@
 -- A minimal copy of the production objects the weekly municipality read uses, as they were on
 -- 30.12.2026, so that repeated pg_net request numbers can be tested in an empty Postgres:
 --   psql -d scratch -f tests/sql/municipality-answers-stub.sql
---   psql -d scratch -f supabase/migrations/20261230060500_municipality_repeated_request_ids.sql
+--   psql -d scratch -f supabase/migrations/20261230061851_municipality_repeated_request_ids.sql
 --   psql -d scratch -f tests/sql/municipality-answers.test.sql
 create schema if not exists meets_private;
 create schema if not exists cron;

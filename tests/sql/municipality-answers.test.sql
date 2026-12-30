@@ -1,4 +1,4 @@
--- Tests of 20261230060500_municipality_repeated_request_ids.sql (see tests/sql/municipality-answers-stub.sql).
+-- Tests of 20261230061851_municipality_repeated_request_ids.sql (see tests/sql/municipality-answers-stub.sql).
 -- Everything is rolled back at the end. A failed check stops the script with an exception.
 \set ON_ERROR_STOP 1
 begin;

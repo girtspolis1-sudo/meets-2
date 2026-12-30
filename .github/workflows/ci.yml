@@ -318,7 +318,7 @@ jobs:
       - name: Test the weekly municipality read when pg_net request numbers repeat
         run: |
           psql -v ON_ERROR_STOP=1 -q -f tests/sql/municipality-answers-stub.sql
-          psql -v ON_ERROR_STOP=1 -q -f supabase/migrations/20261230060500_municipality_repeated_request_ids.sql
+          psql -v ON_ERROR_STOP=1 -q -f supabase/migrations/20261230061851_municipality_repeated_request_ids.sql
           psql -v ON_ERROR_STOP=1 -q -f tests/sql/municipality-answers.test.sql
 
   event-reports-sql-tests:
